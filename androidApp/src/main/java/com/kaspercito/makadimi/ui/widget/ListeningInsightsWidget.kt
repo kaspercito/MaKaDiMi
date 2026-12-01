@@ -9,10 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,12 +18,11 @@ import androidx.glance.ColorFilter
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -49,23 +44,13 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.kmpalette.rememberPaletteState
-import com.kaspercito.common.Config
 import com.kaspercito.domain.repository.AnalyticsRepository
 import com.kaspercito.domain.repository.ArtistRepository
 import com.kaspercito.domain.repository.SongRepository
-import com.kaspercito.makadimi.MainActivity
 import com.kaspercito.makadimi.R
-import com.kaspercito.makadimi.extension.getColorFromPalette
-import com.kaspercito.makadimi.viewModel.SharedViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.koin.core.qualifier.named
 
 /** How many days of history the two top charts cover. */
 private const val INSIGHTS_WINDOW_DAYS = 30
@@ -94,14 +79,6 @@ private val SONG_TILE_SIZE = 58.dp
  */
 private const val TILE_DECODE_PX = 256
 
-/**
- * Secondary text, as white at 60%.
- *
- * A fixed grey only works against a fixed background; now that the surface is the
- * artwork's palette it has to be derived from white so it stays legible whatever the
- * cover happens to be. The palette colour is already chosen dark enough for white.
- */
-private val mutedOnPalette = Color.White.copy(alpha = 0.6f)
 private val ARTIST_TILE_SIZE = 52.dp
 
 private data class SongTile(
@@ -142,110 +119,57 @@ class ListeningInsightsWidget :
     private val analyticsRepository by inject<AnalyticsRepository>()
     private val songRepository by inject<SongRepository>()
     private val artistRepository by inject<ArtistRepository>()
-    private val sharedViewModel by inject<SharedViewModel>()
-    private val serviceScope by inject<CoroutineScope>(named(Config.SERVICE_SCOPE))
 
     @SuppressLint("RestrictedApi")
     override suspend fun provideGlance(
         context: Context,
         id: GlanceId,
     ) {
-        serviceScope.launch {
-            sharedViewModel.nowPlayingScreenData.collectLatest { refresh(context) }
-        }
-
         provideContent {
             GlanceTheme {
-                val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsState()
-
-                // The background is the palette of whatever is playing, the same source the
-                // Turntable and Playlists widgets read. It used to be a hardcoded plum that
-                // matched nothing: with all three widgets on one screen, two of them shifted
-                // with the music while this one sat still and read as another app's.
-                val paletteState = rememberPaletteState()
-                var paletteArtwork by remember { mutableStateOf<Bitmap?>(null) }
-                var bgColor by remember { mutableStateOf(Color.Black) }
-                val thumbUrl by remember { derivedStateOf { screenDataState.thumbnailURL } }
-
-                LaunchedEffect(bgColor) { refresh(context) }
-
-                LaunchedEffect(paletteArtwork) {
-                    paletteArtwork?.asImageBitmap()?.let { paletteState.generate(it) }
-                }
-
-                LaunchedEffect(Unit) {
-                    snapshotFlow { paletteState.palette }
-                        .distinctUntilChanged()
-                        .collectLatest { bgColor = it.getColorFromPalette() }
-                }
-
-                LaunchedEffect(thumbUrl) {
-                    // The shared "BIGGER" cache key, so all three widgets decode the identical
-                    // bitmap — a different key can hand back another scaling, which is enough to
-                    // move the palette onto a different colour.
-                    paletteArtwork = context.loadBitmap(thumbUrl, thumbUrl + "BIGGER", TILE_DECODE_PX)
-                }
+                val height = LocalSize.current.height
+                val showSongs = height >= 166.dp
+                val showArtists = height >= 247.dp
 
                 var listeningTime by remember { mutableStateOf<Long?>(null) }
                 var plays by remember { mutableStateOf<Long?>(null) }
                 var topSongs by remember { mutableStateOf<List<SongTile>>(emptyList()) }
                 var topArtists by remember { mutableStateOf<List<ArtistTile>>(emptyList()) }
 
-                LaunchedEffect(Unit) {
+                LaunchedEffect(showSongs, showArtists) {
                     listeningTime = analyticsRepository.getTotalListeningTimeInSeconds().firstOrNull()
                     plays = analyticsRepository.getTotalPlaybackEventCount().firstOrNull()
 
-                    val ranked =
-                        analyticsRepository
-                            .queryTopPlayedSongsLastXDays(INSIGHTS_WINDOW_DAYS)
-                            .firstOrNull()
-                            .orEmpty()
-                            .take(INSIGHTS_QUERY_DEPTH)
-                    if (ranked.isNotEmpty()) {
-                        val byId =
-                            songRepository
-                                .getSongsByListVideoId(ranked.map { it.videoId })
-                                .firstOrNull()
-                                .orEmpty()
-                                .associateBy { it.videoId }
-                        // Re-sorted by the ranking, not by what the database hands back, so the
-                        // number on each cover matches the cover it sits on.
-                        topSongs =
-                            ranked
-                                .mapNotNull { byId[it.videoId] }
-                                .take(INSIGHTS_TILE_COUNT)
-                                .map {
-                                    SongTile(
-                                        artwork = context.loadBitmap(it.thumbnails, it.videoId + "INSIGHT", TILE_DECODE_PX),
-                                        title = it.title,
-                                    )
-                                }
+                    if (showSongs) {
+                        val ranked = analyticsRepository.queryTopPlayedSongsLastXDays(INSIGHTS_WINDOW_DAYS)
+                            .firstOrNull().orEmpty().take(INSIGHTS_QUERY_DEPTH)
+                        val byId = if (ranked.isEmpty()) emptyMap() else {
+                            songRepository.getSongsByListVideoId(ranked.map { it.videoId })
+                                .firstOrNull().orEmpty().associateBy { it.videoId }
+                        }
+                        topSongs = ranked.mapNotNull { byId[it.videoId] }.take(INSIGHTS_TILE_COUNT).map {
+                            SongTile(context.loadBitmap(it.thumbnails, it.videoId + "INSIGHT", TILE_DECODE_PX), it.title)
+                        }
                     }
-
-                    topArtists =
-                        analyticsRepository
-                            .queryTopArtistsLastXDays(INSIGHTS_WINDOW_DAYS)
-                            .firstOrNull()
-                            .orEmpty()
-                            .take(INSIGHTS_QUERY_DEPTH)
+                    if (showArtists) {
+                        topArtists = analyticsRepository.queryTopArtistsLastXDays(INSIGHTS_WINDOW_DAYS)
+                            .firstOrNull().orEmpty().take(INSIGHTS_QUERY_DEPTH)
                             .mapNotNull { artistRepository.getArtistById(it.channelId).firstOrNull() }
                             .take(INSIGHTS_TILE_COUNT)
                             .map {
-                                ArtistTile(
-                                    artwork = context.loadBitmap(it.thumbnails, it.channelId + "INSIGHT", TILE_DECODE_PX),
-                                    name = it.name,
-                                )
+                                ArtistTile(context.loadBitmap(it.thumbnails, it.channelId + "INSIGHT", TILE_DECODE_PX), it.name)
                             }
+                    }
                 }
 
                 Column(
                     modifier =
                         GlanceModifier
                             .fillMaxSize()
-                            .background(ColorProvider(bgColor))
+                            .background(ColorProvider(widgetSurface))
                             .padding(12.dp)
                             .clickable(
-                                actionStartActivity<MainActivity>(),
+                                actionStartActivity(context.openAppIntent("makadimi://analytics")),
                                 rippleOverride = R.drawable.no_ripple,
                             ),
                 ) {
@@ -253,7 +177,7 @@ class ListeningInsightsWidget :
                         Image(
                             provider = ImageProvider(R.drawable.rounded_insights_24),
                             contentDescription = null,
-                            colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
+                            colorFilter = ColorFilter.tint(ColorProvider(widgetAccent)),
                             modifier = GlanceModifier.size(18.dp),
                         )
                         Spacer(GlanceModifier.width(8.dp))
@@ -268,7 +192,7 @@ class ListeningInsightsWidget :
                         )
                     }
 
-                    Spacer(GlanceModifier.height(20.dp))
+                    Spacer(GlanceModifier.height(8.dp))
 
                     Row(modifier = GlanceModifier.fillMaxWidth()) {
                         StatTile(
@@ -282,13 +206,17 @@ class ListeningInsightsWidget :
                         )
                     }
 
-                    if (topSongs.isNotEmpty()) {
+                    if (showSongs && topSongs.isNotEmpty()) {
                         SectionLabel(context.getString(R.string.widget_insights_top_songs))
                         // Shrink-only: five fixed squares plus the container's 24.dp of padding
                         // can outgrow a narrow cell (5 × 58 = 290.dp against a 250.dp widget),
                         // which used to push the fifth tile past the edge. Growing stays the
                         // spacers' job, so wide cells keep square tiles with wider gaps.
-                        val songSide = minOf(SONG_TILE_SIZE, (LocalSize.current.width - 36.dp) / 5)
+                        val songSide = minOf(
+                            SONG_TILE_SIZE,
+                            (LocalSize.current.width - 44.dp) / INSIGHTS_TILE_COUNT,
+                            height - 124.dp,
+                        )
                         // Weighted spacers between fixed-size tiles, never weighted tiles: in
                         // Glance defaultWeight() takes its width from the row while the height
                         // stays as declared, which turns a square cover into a rectangle.
@@ -316,9 +244,9 @@ class ListeningInsightsWidget :
                         }
                     }
 
-                    if (topArtists.isNotEmpty()) {
+                    if (showArtists && topArtists.isNotEmpty()) {
                         SectionLabel(context.getString(R.string.widget_insights_top_artists))
-                        val artistSide = minOf(ARTIST_TILE_SIZE, (LocalSize.current.width - 36.dp) / 5)
+                        val artistSide = minOf(ARTIST_TILE_SIZE, (LocalSize.current.width - 44.dp) / INSIGHTS_TILE_COUNT)
                         Row(modifier = GlanceModifier.fillMaxWidth()) {
                             topArtists.forEachIndexed { index, tile ->
                                 if (index > 0) Spacer(GlanceModifier.defaultWeight())
@@ -339,11 +267,11 @@ class ListeningInsightsWidget :
                                         maxLines = 1,
                                         style =
                                             TextStyle(
-                                                color = ColorProvider(mutedOnPalette),
+                                                color = ColorProvider(widgetSecondary),
                                                 fontSize = 10.sp,
                                                 textAlign = TextAlign.Center,
                                             ),
-                                        modifier = GlanceModifier.width(artistSide + 14.dp),
+                                        modifier = GlanceModifier.width(artistSide),
                                     )
                                 }
                             }
@@ -355,18 +283,13 @@ class ListeningInsightsWidget :
         }
     }
 
-    suspend fun refresh(context: Context) {
-        val manager = GlanceAppWidgetManager(context)
-        manager.getGlanceIds(this@ListeningInsightsWidget.javaClass).forEach { glanceId ->
-            this@ListeningInsightsWidget.update(context, glanceId)
-        }
-    }
+
 }
 
 @SuppressLint("RestrictedApi")
 @Composable
 private fun SectionLabel(text: String) {
-    Spacer(GlanceModifier.height(34.dp))
+    Spacer(GlanceModifier.height(8.dp))
     Text(
         text = text,
         style =
@@ -434,7 +357,7 @@ private fun RowScope.StatTile(
             GlanceModifier
                 .defaultWeight()
                 .background(ImageProvider(R.drawable.widget_shortcut_tile))
-                .padding(vertical = 12.dp),
+                .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -448,7 +371,7 @@ private fun RowScope.StatTile(
         )
         Text(
             text = label,
-            style = TextStyle(color = ColorProvider(mutedOnPalette), fontSize = 10.sp),
+            style = TextStyle(color = ColorProvider(widgetSecondary), fontSize = 10.sp),
         )
     }
 }

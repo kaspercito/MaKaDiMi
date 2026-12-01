@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_turntable_label">Sonando ahora</string>
+    <string name="widget_turntable_description">Carátula, título y controles de reproducción</string>
+    <string name="widget_playlists_label">Reproductor y biblioteca</string>
+    <string name="widget_playlists_description">Controla tu música y vuelve a lo que agregaste recientemente</string>
+    <string name="widget_insights_label">Estadísticas de escucha</string>
+    <string name="widget_insights_description">Tiempo, reproducciones y favoritos de los últimos 30 días</string>
+    <string name="widget_insights_time">Tiempo escuchado</string>
+    <string name="widget_insights_plays">Reproducciones</string>
+    <string name="widget_insights_top_songs">Canciones más escuchadas · 30 días</string>
+    <string name="widget_insights_top_artists">Artistas más escuchados · 30 días</string>
+    <string name="widget_recently_added">Agregado recientemente</string>
+    <string name="widget_recently_empty">Aquí aparecerá lo que agregues a tu biblioteca</string>
+    <string name="widget_now_playing">Sonando ahora</string>
+    <string name="widget_previous">Canción anterior</string>
+    <string name="widget_play">Reproducir</string>
+    <string name="widget_pause">Pausar</string>
+    <string name="widget_next">Canción siguiente</string>
+</resources>

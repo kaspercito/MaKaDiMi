@@ -3,13 +3,14 @@ package com.kaspercito.media3.service.download
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.media3.common.util.NotificationUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
-import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.PlatformScheduler
 import androidx.media3.exoplayer.scheduler.Scheduler
@@ -25,7 +26,7 @@ internal class MusicDownloadService :
         NOTIFICATION_ID,
         1000L,
         CHANNEL_ID,
-        R.string.download,
+        R.string.download_channel_name,
         0,
     ) {
     private val downloadUtil: DownloadHandler by inject<DownloadHandler>()
@@ -48,53 +49,47 @@ internal class MusicDownloadService :
     ): Notification {
         val utils = downloadUtil as DownloadUtils
         // El video de una canción es otra descarga aparte; el conteo es por canción.
-        val active =
-            downloads.filter {
-                !it.request.id.startsWith(MERGING_DATA_TYPE.VIDEO) && it.state != Download.STATE_REMOVING
-            }
-        if (active.isEmpty()) {
-            // Solo video o solo borrados: lo de siempre.
-            return utils.downloadNotificationHelper.buildProgressNotification(
-                this,
-                R.drawable.mono,
-                null,
-                resources.getQuantityString(R.plurals.n_song, downloads.size, downloads.size),
-                downloads,
-                notMetRequirements,
-            )
-        }
-        val processed = utils.terminalNotificationHelper.processedCount
+        val pending = downloads.filter { it.state != Download.STATE_REMOVING }
+        val audio = pending.filterNot { it.request.id.startsWith(MERGING_DATA_TYPE.VIDEO) }
+        val active = audio.ifEmpty { pending }
+        val processed = if (audio.isEmpty()) 0 else utils.terminalNotificationHelper.processedCount
         val total = processed + active.size
         var fraction = processed.toFloat()
         active.forEach {
             // percentDownloaded es -1 mientras no se conoce el tamaño.
             fraction += (it.percentDownloaded.coerceAtLeast(0f) / 100f).coerceAtMost(1f)
         }
-        val percent = ((fraction / total) * 100f).toInt().coerceIn(0, 100)
+        val percent = if (total == 0) 0 else ((fraction / total) * 100f).toInt().coerceIn(0, 100)
         val current = (processed + 1).coerceAtMost(total)
-        val title =
-            if (notMetRequirements != 0) {
-                getString(R.string.download_waiting)
-            } else {
-                getString(R.string.download_progress, current, total)
-            }
-        val songTitle = (active.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: active.first()).let {
-            Util.fromUtf8Bytes(it.request.data)
+        val title = when {
+            notMetRequirements != 0 -> getString(R.string.download_waiting)
+            total == 0 -> getString(R.string.download_preparing)
+            else -> getString(R.string.download_progress, current, total)
         }
+        val currentDownload = active.firstOrNull { it.state == Download.STATE_DOWNLOADING } ?: active.firstOrNull()
+        val songTitle = currentDownload?.let { Util.fromUtf8Bytes(it.request.data) }
+            ?.takeIf { it.isNotBlank() } ?: getString(R.string.download_track_fallback)
         // "37 %" y, si hay más esperando, cuántas quedan detrás de la actual.
-        val waiting = (active.size - 1).coerceAtLeast(0)
-        val subText =
-            if (waiting > 0) "$percent %  ·  ${getString(R.string.download_queue_left, waiting)}" else "$percent %"
+        val waiting = active.count { it != currentDownload && it.state == Download.STATE_QUEUED }
+        val detail = if (waiting > 0) "$songTitle\n${getString(R.string.download_queue_left, waiting)}" else songTitle
+        val progressKnown = processed > 0 || active.any { it.percentDownloaded >= 0f }
+        val openDownloads = openDownloadsIntent(this)
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.mono)
+            .setSmallIcon(R.drawable.ic_notification_download)
             .setColor(ACCENT_COLOR)
             .setContentTitle(title)
             .setContentText(songTitle)
-            .setSubText(subText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(songTitle))
-            .setProgress(100, percent, notMetRequirements == 0 && percent == 0)
-            .setContentIntent(openAppIntent(this))
+            .setSubText(if (progressKnown) "$percent %" else null)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+            .setProgress(if (progressKnown) 100 else 0, percent, !progressKnown && notMetRequirements == 0)
+            .setContentIntent(openDownloads)
+            .apply {
+                if (openDownloads != null) {
+                    addAction(R.drawable.ic_notification_download, getString(R.string.download_open), openDownloads)
+                }
+            }
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -119,7 +114,6 @@ internal class MusicDownloadService :
      */
     class TerminalStateNotificationHelper(
         private val context: Context,
-        private val notificationHelper: DownloadNotificationHelper,
         /** Devuelve true si la descarga fallida se va a reintentar sola: entonces todavía no es un fallo. */
         private val willRetry: (Download) -> Boolean = { false },
     ) : DownloadManager.Listener {
@@ -217,14 +211,15 @@ internal class MusicDownloadService :
     }
 
     companion object {
-        /** Violeta Aurora, el mismo acento de la app. */
-        const val ACCENT_COLOR = 0xFF3DFFA2.toInt()
-        const val ERROR_COLOR = 0xFFFF5C7A.toInt()
+        const val ACCENT_COLOR = 0xFFB4D5F1.toInt()
+        const val ERROR_COLOR = 0xFFE9B6AA.toInt()
 
-        /** Al tocar la notificación se abre la app. */
-        fun openAppIntent(context: Context): PendingIntent? =
+        private fun openDownloadsIntent(context: Context): PendingIntent? =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
-                PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+                launch.action = Intent.ACTION_VIEW
+                launch.data = "makadimi://library?type=downloaded".toUri()
+                launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                PendingIntent.getActivity(context, NOTIFICATION_ID, launch, PendingIntent.FLAG_IMMUTABLE)
             }
 
         /** Aviso final de una tanda (completada o fallida): se cierra al tocarlo y abre la app. */
@@ -242,7 +237,8 @@ internal class MusicDownloadService :
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(openAppIntent(context))
+                .setContentIntent(openDownloadsIntent(context))
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(true)

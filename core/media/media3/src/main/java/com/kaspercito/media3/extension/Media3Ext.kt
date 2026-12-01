@@ -139,7 +139,7 @@ fun GenericCommandButton.toCommandButton(context: Context): CommandButton =
                     },
                 ).setDisplayName(
                     if (liked) {
-                        context.getString(R.string.liked)
+                        context.getString(R.string.notification_remove_favorite)
                     } else {
                         context.getString(
                             R.string.like,

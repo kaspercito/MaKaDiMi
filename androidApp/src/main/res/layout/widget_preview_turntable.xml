@@ -26,7 +26,8 @@
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:contentDescription="@null"
-            android:src="@drawable/rounded_fast_rewind_24" />
+            android:src="@drawable/rounded_skip_previous_24"
+            android:tint="#B4D5F1" />
 
         <ImageView
             android:layout_width="30dp"
@@ -35,12 +36,14 @@
             android:background="@drawable/widget_play_disc"
             android:contentDescription="@null"
             android:padding="6dp"
-            android:src="@drawable/rounded_play_arrow_24" />
+            android:src="@drawable/rounded_play_arrow_24"
+            android:tint="#0B0F17" />
 
         <ImageView
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:contentDescription="@null"
-            android:src="@drawable/rounded_fast_forward_24" />
+            android:src="@drawable/rounded_skip_next_24"
+            android:tint="#B4D5F1" />
     </LinearLayout>
 </FrameLayout>

@@ -49,7 +49,12 @@ class MakadimiApplication :
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val dataStoreManager: DataStoreManager by inject()
+    private val widgetViewModel: com.kaspercito.makadimi.viewModel.SharedViewModel by inject()
     private lateinit var autoBackupScheduler: AutoBackupScheduler
+
+    internal fun startPlaybackWidgetUpdates() {
+        com.kaspercito.makadimi.ui.widget.PlaybackWidgetUpdates.start(this, applicationScope) { widgetViewModel }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -86,6 +91,7 @@ class MakadimiApplication :
         applicationScope.launch {
             autoBackupScheduler.observeAndSchedule()
         }
+        applicationScope.launch { startPlaybackWidgetUpdates() }
 
         CaocConfig.Builder
             .create()
@@ -126,6 +132,7 @@ class MakadimiApplication :
             ImageLoader
                 .Builder(context)
                 .components {
+                    add(com.kaspercito.media3.utils.DownloadedArtwork.interceptor(context))
                     add(NetworkFirstInterceptor { imageLoader })
                     add(
                         OkHttpNetworkFetcherFactory(

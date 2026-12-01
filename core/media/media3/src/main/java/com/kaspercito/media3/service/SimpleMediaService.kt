@@ -12,6 +12,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.kaspercito.common.MEDIA_NOTIFICATION
+import com.kaspercito.domain.data.player.GenericCommandButton
 import com.kaspercito.domain.mediaservice.handler.MediaPlayerHandler
 import com.kaspercito.logger.Logger
 import com.kaspercito.media3.R
@@ -75,7 +76,7 @@ internal class SimpleMediaService :
                 MEDIA_NOTIFICATION.NOTIFICATION_CHANNEL_ID,
                 R.string.notification_channel_name,
             ).apply {
-                setSmallIcon(R.drawable.mono)
+                setSmallIcon(R.drawable.ic_notification_playback)
             },
         )
 
@@ -152,6 +153,16 @@ internal class SimpleMediaService :
                 player,
                 callback,
             ).setId(this.javaClass.name)
+            .setMediaButtonPreferences(
+                simpleMediaServiceHandler.controlState.value.let { state ->
+                    listOf(
+                        GenericCommandButton.Like(state.isLiked),
+                        GenericCommandButton.Shuffle(state.isShuffle),
+                        GenericCommandButton.Repeat(state.repeatState),
+                        GenericCommandButton.Radio,
+                    ).map { it.toCommandButton(service) }
+                },
+            )
             // Capped at the platform's own artwork limit so the framework never rescales the shared
             // bitmap in setMetadata — see sizeLimitedForSession (#2500). Falls back to the plain
             // loader if the limit cannot be read.

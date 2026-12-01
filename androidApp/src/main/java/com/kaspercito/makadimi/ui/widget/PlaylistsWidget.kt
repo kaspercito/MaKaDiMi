@@ -7,14 +7,11 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -28,7 +25,6 @@ import androidx.glance.action.clickable
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
@@ -42,7 +38,6 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
@@ -50,13 +45,12 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import coil3.ImageLoader
+import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.kmpalette.rememberPaletteState
 import com.kaspercito.common.Config
 import com.kaspercito.domain.data.entities.AlbumEntity
 import com.kaspercito.domain.data.entities.ArtistEntity
@@ -66,287 +60,126 @@ import com.kaspercito.domain.data.type.RecentlyType
 import com.kaspercito.domain.repository.CommonRepository
 import com.kaspercito.domain.utils.toTrack
 import com.kaspercito.makadimi.MainActivity
+import com.kaspercito.makadimi.MakadimiApplication
 import com.kaspercito.makadimi.R
-import com.kaspercito.makadimi.extension.getColorFromPalette
 import com.kaspercito.makadimi.viewModel.SharedViewModel
-import com.kaspercito.makadimi.viewModel.UIEvent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.koin.core.qualifier.named
 
-/** How many covers fit across a 4-cell widget before they turn into stamps. */
 private const val RECENT_TILE_COUNT = 5
+private const val TILE_DECODE_PX = 192
+private val libraryBand = Color(0xFF131C2A)
 
-/**
- * Every band wraps its own content instead of filling what is left. A `fillMaxSize` on the strip
- * made it swallow the whole remaining height, which is what left that block of dead colour under
- * the covers when the launcher handed the widget more room than the content needed.
- */
-
-/** Covers are square, so this is both width and height — a weight would stretch them sideways. */
-private val PLAYLIST_TILE_SIZE = 64.dp
-
-/** Decode sizes in pixels — see the note on [loadBitmap] for why these are capped. */
-private const val PLAYER_DECODE_PX = 512
-private const val TILE_DECODE_PX = 256
-
-/**
- * A 4x2 widget: a now-playing row above a strip of recently added covers.
- *
- * The strip shows real artwork rather than an icon per shortcut. A cover is recognised at a
- * glance where a generic icon plus a label has to be read — and those labels were what made the
- * first version cramped, since every tile had to be wide enough to fit its text.
- *
- * Tiles open `makadimi://…` rather than passing extras: a widget tap often arrives with the app
- * not running, and a deep link is handled the same on a cold start as on a warm one.
- */
-class PlaylistsWidget :
-    GlanceAppWidget(),
-    KoinComponent {
-    // Exact, not the default Single: with Single the composition is laid out against the
-    // XML min sizes and the launcher then squeezes that rendering into whatever cells it
-    // actually granted — non-uniformly on grids whose cells have a different aspect, which
-    // is how every square in these widgets came out a rectangle on some launchers. Exact
-    // re-composes per granted size, so the layout works with the truth.
+class PlaylistsWidget : GlanceAppWidget(), KoinComponent {
     override val sizeMode: SizeMode = SizeMode.Exact
-
     private val sharedViewModel by inject<SharedViewModel>()
     private val commonRepository by inject<CommonRepository>()
-    private val serviceScope by inject<CoroutineScope>(named(Config.SERVICE_SCOPE))
 
     @SuppressLint("RestrictedApi")
-    override suspend fun provideGlance(
-        context: Context,
-        id: GlanceId,
-    ) {
-        serviceScope.launch {
-            val controllerJob =
-                launch {
-                    sharedViewModel.controllerState.collectLatest { updateWidget(context) }
-                }
-            val nowPlayingJob =
-                launch {
-                    sharedViewModel.nowPlayingScreenData.collectLatest { updateWidget(context) }
-                }
-            controllerJob.join()
-            nowPlayingJob.join()
-        }
-
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        (context.applicationContext as MakadimiApplication).startPlaybackWidgetUpdates()
         provideContent {
             GlanceTheme {
-                val controllerState by sharedViewModel.controllerState.collectAsState()
-                val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsState()
-
-                val paletteState = rememberPaletteState()
-                var artwork by remember { mutableStateOf<Bitmap?>(null) }
-                var bgColor by remember { mutableStateOf(Color.Black) }
+                val controls by sharedViewModel.controllerState.collectAsState()
+                val track by sharedViewModel.nowPlayingScreenData.collectAsState()
+                val artworkUrl = track.thumbnailURL
+                var artwork by remember(artworkUrl) { mutableStateOf<Bitmap?>(null) }
                 var tiles by remember { mutableStateOf<List<PlaylistTile>>(emptyList()) }
+                val size = LocalSize.current
+                val showLibrary = size.height >= 110.dp
+                val compact = size.height < 152.dp
+                val tileCount = if (size.width >= 245.dp) RECENT_TILE_COUNT else 4
 
-                val thumbUrl by remember { derivedStateOf { screenDataState.thumbnailURL } }
-
-                LaunchedEffect(bgColor) { updateWidget(context) }
-
-                LaunchedEffect(artwork) {
-                    artwork?.asImageBitmap()?.let { paletteState.generate(it) }
+                LaunchedEffect(artworkUrl) {
+                    artwork = context.loadBitmap(artworkUrl, "widget-player:$artworkUrl", 384)
+                }
+                LaunchedEffect(showLibrary, tileCount) {
+                    tiles = if (showLibrary) {
+                        commonRepository.getAllRecentData().firstOrNull().orEmpty()
+                            .take(tileCount).mapNotNull { it.toTile(context) }
+                    } else {
+                        emptyList()
+                    }
                 }
 
-                LaunchedEffect(Unit) {
-                    snapshotFlow { paletteState.palette }
-                        .distinctUntilChanged()
-                        .collectLatest { bgColor = it.getColorFromPalette() }
-                }
-
-                LaunchedEffect(thumbUrl) {
-                    artwork = context.loadBitmap(thumbUrl, thumbUrl + "BIGGER", PLAYER_DECODE_PX)
-                }
-
-                LaunchedEffect(Unit) {
-                    tiles =
-                        commonRepository
-                            .getAllRecentData()
-                            .firstOrNull()
-                            .orEmpty()
-                            .take(RECENT_TILE_COUNT)
-                            .mapNotNull { it.toTile(context) }
-                }
-
-                // The outer column carries the strip's colour so that any height the launcher
-                // hands over beyond what the two bands need reads as more strip, rather than as
-                // a hole showing the home screen through it.
                 Column(
-                    modifier =
-                        GlanceModifier
-                            .fillMaxSize()
-                            .background(ColorProvider(bgColor.darkened()))
-                            // The whole widget opens the app. Only the artwork and the five
-                            // covers used to be tappable, so a press on the title, on the label
-                            // or on any gap between them fell straight through to the launcher.
-                            .clickable(
-                                actionStartActivity<MainActivity>(),
-                                rippleOverride = R.drawable.no_ripple,
-                            ),
+                    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(widgetSurface))
+                        .clickable(actionStartActivity<MainActivity>(), rippleOverride = R.drawable.no_ripple),
                 ) {
-                    // Two bands rather than one surface: the strip sits on a darker shade of the
-                    // same palette colour, which is what separates it from the player above
-                    // without needing a divider line.
-                    // The player takes the leftover height; the strip below hugs its covers.
-                    // A widget always fills the cell the launcher gives it, so the spare space
-                    // has to land somewhere — here it goes into the artwork and the controls.
                     Row(
-                        modifier =
-                            GlanceModifier
-                                .fillMaxWidth()
-                                .defaultWeight()
-                                .background(ColorProvider(bgColor))
-                                .padding(12.dp),
+                        modifier = GlanceModifier.fillMaxWidth().defaultWeight()
+                            .padding(horizontal = 12.dp, vertical = if (compact) 3.dp else 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
-                            modifier =
-                                GlanceModifier
-                                    .size(88.dp)
-                                    .clickable(
-                                        actionStartActivity<MainActivity>(),
-                                        rippleOverride = R.drawable.no_ripple,
-                                    ),
+                            modifier = GlanceModifier.size(if (compact) 38.dp else if (size.width >= 245.dp) 56.dp else 42.dp)
+                                .background(ImageProvider(R.drawable.widget_shortcut_tile)),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            artwork?.let {
-                                Image(
-                                    provider = ImageProvider(it),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = GlanceModifier.fillMaxSize().cornerRadius(10.dp),
+                            Image(
+                                provider = artwork?.let { ImageProvider(it) } ?: ImageProvider(R.drawable.rounded_playlist_play_24),
+                                contentDescription = null,
+                                contentScale = if (artwork != null) ContentScale.Crop else ContentScale.Fit,
+                                modifier = if (artwork != null) GlanceModifier.fillMaxSize().cornerRadius(10.dp)
+                                    else GlanceModifier.size(24.dp),
+                                colorFilter = if (artwork == null) ColorFilter.tint(ColorProvider(widgetAccent)) else null,
+                            )
+                        }
+                        Column(modifier = GlanceModifier.defaultWeight().padding(start = 10.dp)) {
+                            Text(
+                                text = track.nowPlayingTitle.ifBlank { context.getString(R.string.widget_now_playing) },
+                                maxLines = 1,
+                                style = TextStyle(color = ColorProvider(Color.White), fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            )
+                            if ((!showLibrary || size.height >= 170.dp) && track.artistName.isNotBlank()) {
+                                Text(
+                                    text = track.artistName,
+                                    maxLines = 1,
+                                    style = TextStyle(color = ColorProvider(widgetSecondary), fontSize = 11.sp),
                                 )
                             }
-                        }
-                        Column(modifier = GlanceModifier.defaultWeight().padding(start = 14.dp)) {
-                            Text(
-                                text = screenDataState.nowPlayingTitle,
-                                maxLines = 1,
-                                style =
-                                    TextStyle(
-                                        color = ColorProvider(Color.White),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                    ),
-                            )
-                            Text(
-                                text = screenDataState.artistName,
-                                maxLines = 1,
-                                style =
-                                    TextStyle(
-                                        color = ColorProvider(Color.White),
-                                        fontSize = 12.sp,
-                                    ),
-                            )
-                            Spacer(GlanceModifier.height(8.dp))
-                            // Bare glyphs, no discs: at this size a filled circle per button
-                            // dominates the row, and Spotify's own widget leaves them plain too.
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Image(
-                                    provider = ImageProvider(R.drawable.rounded_skip_previous_24),
-                                    contentDescription = "Previous",
-                                    colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
-                                    modifier =
-                                        GlanceModifier
-                                            .size(26.dp)
-                                            .clickable(rippleOverride = R.drawable.no_ripple) {
-                                                sharedViewModel.onUIEvent(UIEvent.Previous)
-                                            },
-                                )
-                                Spacer(GlanceModifier.width(16.dp))
-                                Image(
-                                    provider =
-                                        if (controllerState.isPlaying) {
-                                            ImageProvider(R.drawable.rounded_pause_24)
-                                        } else {
-                                            ImageProvider(R.drawable.rounded_play_arrow_24)
-                                        },
-                                    contentDescription = if (controllerState.isPlaying) "Pause" else "Play",
-                                    colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
-                                    modifier =
-                                        GlanceModifier
-                                            .size(32.dp)
-                                            .clickable(rippleOverride = R.drawable.no_ripple) {
-                                                sharedViewModel.onUIEvent(UIEvent.PlayPause)
-                                            },
-                                )
-                                Spacer(GlanceModifier.width(16.dp))
-                                Image(
-                                    provider = ImageProvider(R.drawable.rounded_skip_next_24),
-                                    contentDescription = "Next",
-                                    colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
-                                    modifier =
-                                        GlanceModifier
-                                            .size(26.dp)
-                                            .clickable(rippleOverride = R.drawable.no_ripple) {
-                                                sharedViewModel.onUIEvent(UIEvent.Next)
-                                            },
-                                )
+                            val buttonSize = when {
+                                compact -> 30.dp
+                                size.width >= 245.dp -> 40.dp
+                                else -> 36.dp
+                            }
+                            WidgetPlaybackControls(context, controls.isPlaying, buttonSize) {
+                                sharedViewModel.onUIEvent(it)
                             }
                         }
                     }
-
-                    // Takes whatever height is left rather than hugging its content: a widget
-                    // always fills the cell the launcher gives it, so the spare height has to go
-                    // somewhere. Absorbed here and centred, it reads as a roomier strip instead
-                    // of a dead band under the covers.
-                    // Both bands carry defaultWeight(), so the cell splits evenly between them
-                    // instead of the player swallowing every pixel the launcher hands over.
-                    // Glance has no weighted ratio — defaultWeight() is always 1 — so an even
-                    // split is the whole vocabulary here.
-                    Column(
-                        modifier =
-                            GlanceModifier
-                                .fillMaxWidth()
-                                .defaultWeight()
-                                .background(ColorProvider(bgColor.darkened()))
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = context.getString(R.string.widget_recently_added),
-                            style =
-                                TextStyle(
-                                    color = ColorProvider(Color.White),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                ),
-                            modifier = GlanceModifier.padding(bottom = 6.dp),
-                        )
-                        // The gaps stretch, not the tiles. Glance has no aspectRatio, so a tile
-                        // given defaultWeight() takes its width from the row and keeps its fixed
-                        // height — which is how these came out rectangular before. Weighted
-                        // spacers spread the row instead, leaving every cover square at any width.
-                        // Shrink-only, same arithmetic as the insights rows: five 64.dp
-                        // squares need 320.dp, more than the 250.dp a 4-cell widget may get.
-                        val tileSide = minOf(PLAYLIST_TILE_SIZE, (LocalSize.current.width - 36.dp) / 5)
-                        Row(modifier = GlanceModifier.fillMaxWidth()) {
-                            tiles.forEachIndexed { index, tile ->
-                                if (index > 0) Spacer(GlanceModifier.defaultWeight())
-                                PlaylistCover(context, tile, tileSide) { song ->
-                                    sharedViewModel.loadMediaItemFromTrack(
-                                        song.toTrack(),
-                                        Config.SONG_CLICK,
-                                    )
+                    if (showLibrary) {
+                        Column(
+                            modifier = GlanceModifier.fillMaxWidth().background(ColorProvider(libraryBand))
+                                .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
+                        ) {
+                            Text(
+                                text = context.getString(R.string.widget_recently_added),
+                                style = TextStyle(color = ColorProvider(widgetAccent), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                                modifier = GlanceModifier.padding(bottom = 4.dp),
+                            )
+                            if (tiles.isEmpty()) {
+                                Text(
+                                    text = context.getString(R.string.widget_recently_empty),
+                                    maxLines = 1,
+                                    style = TextStyle(color = ColorProvider(widgetSecondary), fontSize = 11.sp),
+                                )
+                            } else {
+                                val tileSide = minOf(48.dp, (size.width - 40.dp) / tileCount, size.height - 82.dp)
+                                Row(modifier = GlanceModifier.fillMaxWidth()) {
+                                    tiles.forEachIndexed { index, tile ->
+                                        if (index > 0) Spacer(GlanceModifier.width(4.dp))
+                                        PlaylistCover(context, tile, tileSide) { song ->
+                                            sharedViewModel.loadMediaItemFromTrack(song.toTrack(), Config.SONG_CLICK)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-    }
-
-    private suspend fun updateWidget(context: Context) {
-        val manager = GlanceAppWidgetManager(context)
-        manager.getGlanceIds(this@PlaylistsWidget.javaClass).forEach { glanceId ->
-            this@PlaylistsWidget.update(context, glanceId)
         }
     }
 }
@@ -461,19 +294,10 @@ private fun PlaylistCover(
  * FLAG_ACTIVITY_NEW_TASK is not optional here: the widget fires this from a non-Activity
  * context, and without the flag Android drops the start silently — the tap simply does nothing.
  */
-private fun Context.openAppIntent(uri: String): Intent =
+internal fun Context.openAppIntent(uri: String): Intent =
     Intent(Intent.ACTION_VIEW, uri.toUri())
         .setClass(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-
-/**
- * A step darker, for the band the covers sit on.
- *
- * Scales the channels rather than blending towards black so the hue survives — the strip has to
- * read as the same colour family as the player above it, only deeper.
- */
-private fun Color.darkened(factor: Float = 0.72f): Color =
-    Color(red = red * factor, green = green * factor, blue = blue * factor, alpha = alpha)
 
 /** Decodes a cover for the widget; null when there is no URL or the fetch fails. */
 internal suspend fun Context.loadBitmap(
@@ -496,5 +320,5 @@ internal suspend fun Context.loadBitmap(
             // "Can't show content" placeholder instead — with the real cause only in logcat.
             .apply { if (sizePx != null) size(sizePx, sizePx) }
             .build()
-    return (ImageLoader(this).execute(request) as? SuccessResult)?.image?.toBitmap()
+    return (imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
 }

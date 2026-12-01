@@ -2,12 +2,13 @@
 <resources>
     <string name="liked">Liked</string>
     <string name="like">Like</string>
+    <string name="notification_remove_favorite">Remove from favorites</string>
     <string name="radio">Radio</string>
     <string name="repeat_one">Repeat One</string>
     <string name="repeat_all">Repeat All</string>
     <string name="repeat_off">Repeat Off</string>
     <string name="shuffle">Shuffle</string>
-    <string name="notification_channel_name" translatable="false">MaKaDiMi Playback Notification</string>
+    <string name="notification_channel_name">Now playing</string>
     <string name="home">Home</string>
     <string name="search">Search</string>
     <string name="library">Library</string>
@@ -22,6 +23,10 @@
     <string name="download_complete">Download complete</string>
     <string name="download_failed">Download failed</string>
     <string name="download_queue_left">%1$d in queue</string>
+    <string name="download_channel_name">Music downloads</string>
+    <string name="download_open">Open downloads</string>
+    <string name="download_preparing">Preparing downloads</string>
+    <string name="download_track_fallback">Music download</string>
     <string name="downloaded">Downloaded</string>
     <string name="view_count">%1$s views</string>
     <string name="song">Song</string>

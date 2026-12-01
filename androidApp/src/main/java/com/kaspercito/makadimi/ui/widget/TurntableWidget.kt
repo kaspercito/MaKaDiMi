@@ -3,256 +3,169 @@ package com.kaspercito.makadimi.ui.widget
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
+import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import coil3.ImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.request.error
-import coil3.request.placeholder
-import coil3.toBitmap
-import com.kmpalette.rememberPaletteState
-import com.kaspercito.common.Config
 import com.kaspercito.makadimi.MainActivity
+import com.kaspercito.makadimi.MakadimiApplication
 import com.kaspercito.makadimi.R
-import com.kaspercito.makadimi.extension.getColorFromPalette
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import com.kaspercito.makadimi.viewModel.UIEvent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.koin.core.qualifier.named
 
-/**
- * A compact 2x2 widget: the artwork fills the tile with previous / play / next on a translucent
- * bar over its lower edge.
- *
- * The bar and the disc behind play are drawable backgrounds, not shapes painted into the
- * artwork. Two reasons: a drawable keeps its alpha through RemoteViews where a colour
- * background would come out opaque, and it scales with the layout — painting into the bitmap
- * tied it to the artwork's own scale, so resizing the widget pulled it away from the buttons.
- */
-class TurntableWidget :
-    GlanceAppWidget(),
-    KoinComponent {
-    // Exact, not the default Single: with Single the composition is laid out against the
-    // XML min sizes and the launcher then squeezes that rendering into whatever cells it
-    // actually granted — non-uniformly on grids whose cells have a different aspect, which
-    // is how every square in these widgets came out a rectangle on some launchers. Exact
-    // re-composes per granted size, so the layout works with the truth.
+internal val widgetSurface = Color(0xFF0B0F17)
+internal val widgetAccent = Color(0xFFB4D5F1)
+internal val widgetSecondary = Color(0xFFA9B8CC)
+
+class TurntableWidget : GlanceAppWidget(), KoinComponent {
     override val sizeMode: SizeMode = SizeMode.Exact
-
     private val sharedViewModel by inject<SharedViewModel>()
-    private val serviceScope by inject<CoroutineScope>(named(Config.SERVICE_SCOPE))
 
     @SuppressLint("RestrictedApi")
-    override suspend fun provideGlance(
-        context: Context,
-        id: GlanceId,
-    ) {
-        serviceScope.launch {
-            val controllerJob =
-                launch {
-                    sharedViewModel.controllerState.collectLatest { updateWidget(context) }
-                }
-            val nowPlayingJob =
-                launch {
-                    sharedViewModel.nowPlayingScreenData.collectLatest { updateWidget(context) }
-                }
-            controllerJob.join()
-            nowPlayingJob.join()
-        }
-
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        (context.applicationContext as MakadimiApplication).startPlaybackWidgetUpdates()
         provideContent {
             GlanceTheme {
-                val controllerState by sharedViewModel.controllerState.collectAsState()
-                val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsState()
-
-                val paletteState = rememberPaletteState()
-                var artwork by remember { mutableStateOf<Bitmap?>(null) }
-
-                // Kept apart from [artwork] on purpose: the palette has to come from the
-                // untouched cover. Running it on a cropped or round-cornered copy reads the
-                // transparent corners as part of the image and lands on a different colour.
-                var rawArtwork by remember { mutableStateOf<Bitmap?>(null) }
-                var bgColor by remember { mutableStateOf(Color.Black) }
-
-                val thumbUrl by remember { derivedStateOf { screenDataState.thumbnailURL } }
-
-                LaunchedEffect(bgColor) { updateWidget(context) }
-
-                LaunchedEffect(rawArtwork) {
-                    rawArtwork?.asImageBitmap()?.let { paletteState.generate(it) }
+                val controls by sharedViewModel.controllerState.collectAsState()
+                val track by sharedViewModel.nowPlayingScreenData.collectAsState()
+                val artworkUrl = track.thumbnailURL
+                var artwork by remember(artworkUrl) { mutableStateOf<Bitmap?>(null) }
+                LaunchedEffect(artworkUrl) {
+                    artwork = context.loadBitmap(artworkUrl, "widget-player:$artworkUrl", 384)
                 }
-
-                LaunchedEffect(Unit) {
-                    snapshotFlow { paletteState.palette }
-                        .distinctUntilChanged()
-                        .collectLatest { bgColor = it.getColorFromPalette() }
-                }
-
-                LaunchedEffect(thumbUrl) {
-                    val request =
-                        ImageRequest
-                            .Builder(context)
-                            .data(thumbUrl)
-                            .diskCachePolicy(CachePolicy.ENABLED)
-                            // Shared cache key across the widgets so they all read the identical
-                            // decoded bitmap; a separate key can hand back a differently scaled
-                            // copy, which is enough for the palette to pick another colour.
-                            .diskCacheKey(thumbUrl + "BIGGER")
-                            .placeholder(R.drawable.holder)
-                            .error(R.drawable.holder)
-                            .allowHardware(false)
-                            .build()
-                    val loaded =
-                        (ImageLoader(context).execute(request) as? SuccessResult)
-                            ?.image
-                            ?.toBitmap()
-                    rawArtwork = loaded
-                    artwork = loaded
-                }
-
+                val size = LocalSize.current
                 Box(
-                    modifier =
-                        GlanceModifier
-                            .fillMaxSize()
-                            .background(ColorProvider(bgColor))
-                            .padding(8.dp)
-                            .clickable(actionStartActivity<MainActivity>(), rippleOverride = R.drawable.no_ripple),
-                    contentAlignment = Alignment.BottomCenter,
+                    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(widgetSurface))
+                        .clickable(actionStartActivity<MainActivity>(), rippleOverride = R.drawable.no_ripple),
                 ) {
-                    artwork?.let {
+                    artwork?.let { bitmap ->
                         Image(
-                            provider = ImageProvider(it),
-                            contentDescription = screenDataState.nowPlayingTitle,
+                            provider = ImageProvider(bitmap),
+                            contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier =
-                                GlanceModifier
-                                    .fillMaxSize()
-                                    // The launcher rounds the widget itself by this system dimen,
-                                    // so the artwork uses the same one instead of a number picked
-                                    // by eye — the two curves then match on every launcher, which
-                                    // a fixed dp cannot do since each one rounds differently.
-                                    .cornerRadius(android.R.dimen.system_app_widget_background_radius),
+                            modifier = GlanceModifier.fillMaxSize(),
                         )
                     }
-                    // The pill is a drawable background rather than a shape drawn into the
-                    // bitmap. A drawable keeps its alpha through RemoteViews, and because it
-                    // lives in the layout it stretches with the row — the painted version was
-                    // tied to the artwork's scale and tore away from the buttons on resize.
-                    // The gap has to come from an outer Box, not from padding on the Row: in
-                    // Glance a background lands on the View's background, and a View's background
-                    // is painted underneath its padding — so padding on the same element only
-                    // stretches the pill instead of moving it.
-                    Box(modifier = GlanceModifier.padding(bottom = 16.dp)) {
+                    Column(
+                        modifier = GlanceModifier.fillMaxSize()
+                            .background(ImageProvider(R.drawable.widget_artwork_scrim))
+                            .padding(6.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            text = track.nowPlayingTitle.ifBlank { context.getString(R.string.widget_now_playing) },
+                            maxLines = 1,
+                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                            modifier = GlanceModifier.padding(horizontal = 4.dp),
+                        )
+                        if (size.height >= 135.dp && track.artistName.isNotBlank()) {
+                            Text(
+                                text = track.artistName,
+                                maxLines = 1,
+                                style = TextStyle(color = ColorProvider(widgetSecondary), fontSize = 11.sp),
+                                modifier = GlanceModifier.padding(horizontal = 4.dp),
+                            )
+                        }
                         Row(
-                            modifier =
-                                GlanceModifier
-                                    .background(ImageProvider(R.drawable.widget_control_pill))
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = GlanceModifier.fillMaxWidth().padding(top = 4.dp)
+                                .background(ImageProvider(R.drawable.widget_control_pill)),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Image(
-                                provider = ImageProvider(R.drawable.rounded_fast_rewind_24),
-                                contentDescription = "Previous",
-                                colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
-                                modifier =
-                                    GlanceModifier
-                                        .size(34.dp)
-                                        .padding(5.dp)
-                                        .clickable(rippleOverride = R.drawable.no_ripple) {
-                                            sharedViewModel.onUIEvent(UIEvent.Previous)
-                                        },
-                            )
-                            Spacer(GlanceModifier.width(8.dp))
-                            Box(
-                                modifier =
-                                    GlanceModifier
-                                        .size(42.dp)
-                                        .background(ImageProvider(R.drawable.widget_play_disc)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Image(
-                                    provider =
-                                        if (controllerState.isPlaying) {
-                                            ImageProvider(R.drawable.rounded_pause_24)
-                                        } else {
-                                            ImageProvider(R.drawable.rounded_play_arrow_24)
-                                        },
-                                    contentDescription = if (controllerState.isPlaying) "Pause" else "Play",
-                                    colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
-                                    modifier =
-                                        GlanceModifier
-                                            .size(24.dp)
-                                            .clickable(rippleOverride = R.drawable.no_ripple) {
-                                                sharedViewModel.onUIEvent(UIEvent.PlayPause)
-                                            },
-                                )
-                            }
-                            Spacer(GlanceModifier.width(8.dp))
-                            Image(
-                                provider = ImageProvider(R.drawable.rounded_fast_forward_24),
-                                contentDescription = "Next",
-                                colorFilter = ColorFilter.tint(ColorProvider(Color.White)),
-                                modifier =
-                                    GlanceModifier
-                                        .size(34.dp)
-                                        .padding(5.dp)
-                                        .clickable(rippleOverride = R.drawable.no_ripple) {
-                                            sharedViewModel.onUIEvent(UIEvent.Next)
-                                        },
-                            )
+                            WidgetPlaybackControls(
+                                context,
+                                controls.isPlaying,
+                                minOf(44.dp, (size.width - 12.dp) / 3),
+                            ) { sharedViewModel.onUIEvent(it) }
                         }
                     }
                 }
             }
         }
     }
+}
 
-    private suspend fun updateWidget(context: Context) {
-        val manager = GlanceAppWidgetManager(context)
-        manager.getGlanceIds(this@TurntableWidget.javaClass).forEach { glanceId ->
-            this@TurntableWidget.update(context, glanceId)
+@SuppressLint("RestrictedApi")
+@Composable
+internal fun WidgetPlaybackControls(
+    context: Context,
+    isPlaying: Boolean,
+    buttonSize: Dp,
+    onEvent: (UIEvent) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        WidgetTransportButton(context, R.drawable.rounded_skip_previous_24, R.string.widget_previous, buttonSize) {
+            onEvent(UIEvent.Previous)
         }
+        WidgetTransportButton(
+            context,
+            if (isPlaying) R.drawable.rounded_pause_24 else R.drawable.rounded_play_arrow_24,
+            if (isPlaying) R.string.widget_pause else R.string.widget_play,
+            buttonSize,
+            primary = true,
+        ) { onEvent(UIEvent.PlayPause) }
+        WidgetTransportButton(context, R.drawable.rounded_skip_next_24, R.string.widget_next, buttonSize) {
+            onEvent(UIEvent.Next)
+        }
+    }
+}
+
+@SuppressLint("RestrictedApi")
+@Composable
+private fun WidgetTransportButton(
+    context: Context,
+    icon: Int,
+    label: Int,
+    buttonSize: Dp,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = GlanceModifier.size(buttonSize).clickable(rippleOverride = R.drawable.no_ripple) { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (primary) {
+            Box(modifier = GlanceModifier.size(buttonSize - 4.dp).background(ImageProvider(R.drawable.widget_play_disc))) {}
+        }
+        Image(
+            provider = ImageProvider(icon),
+            contentDescription = context.getString(label),
+            colorFilter = ColorFilter.tint(ColorProvider(if (primary) widgetSurface else widgetAccent)),
+            modifier = GlanceModifier.size(22.dp),
+        )
     }
 }

@@ -12,7 +12,6 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
-import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.imageLoader
@@ -57,6 +56,11 @@ internal class DownloadUtils(
     databaseProvider: DatabaseProvider,
 ) : DownloadHandler {
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private suspend fun saveDownloadedArtwork(videoId: String): Boolean =
+        com.kaspercito.media3.utils.DownloadedArtwork.store(
+            context, songRepository.getSongById(videoId).first()?.thumbnails,
+        )
 
     private val dataSourceFactory =
         ResolvingDataSource.Factory(
@@ -194,16 +198,10 @@ internal class DownloadUtils(
         }
     }
 
-    val downloadNotificationHelper =
-        DownloadNotificationHelper(
-            context,
-            MusicDownloadService.Companion.CHANNEL_ID,
-        )
     // Cuenta lo que va terminando cada tanda: la usan el resumen final y la barra de progreso del servicio.
     val terminalNotificationHelper =
         MusicDownloadService.TerminalStateNotificationHelper(
             context = context,
-            notificationHelper = downloadNotificationHelper,
             willRetry = { scheduleRetry(it) },
         )
     val downloadManager: DownloadManager =
@@ -386,6 +384,7 @@ internal class DownloadUtils(
                                 }
                             }
                             songRepository.updateDownloadState(videoId, DownloadState.STATE_DOWNLOADED)
+                            coroutineScope.launch { saveDownloadedArtwork(videoId) }
                         }
                         DownloadState.STATE_DOWNLOADING -> {
                             songRepository.updateDownloadState(videoId, DownloadState.STATE_DOWNLOADING)
@@ -411,6 +410,11 @@ internal class DownloadUtils(
         coroutineScope.launch {
             delay(STARTUP_RECONCILE_DELAY_MS)
             reconcileStates()
+            var failures = 0
+            for (song in songRepository.getDownloadedSongs().first().orEmpty()) {
+                if (com.kaspercito.common.OfflineMode.enabled || failures >= 3) break
+                failures = if (com.kaspercito.media3.utils.DownloadedArtwork.store(context, song.thumbnails)) 0 else failures + 1
+            }
         }
 
         // Pair Audio and Video
