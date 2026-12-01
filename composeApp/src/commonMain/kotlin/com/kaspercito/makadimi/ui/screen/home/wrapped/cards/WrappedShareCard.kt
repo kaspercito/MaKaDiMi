@@ -58,6 +58,7 @@ import makadimi.composeapp.generated.resources.wrapped_save
 import makadimi.composeapp.generated.resources.wrapped_share
 import makadimi.composeapp.generated.resources.wrapped_share_artists
 import makadimi.composeapp.generated.resources.wrapped_share_card_title
+import makadimi.composeapp.generated.resources.wrapped_local_source
 import makadimi.composeapp.generated.resources.wrapped_share_days
 import makadimi.composeapp.generated.resources.wrapped_share_minutes
 import makadimi.composeapp.generated.resources.wrapped_share_title
@@ -186,6 +187,7 @@ private fun PosterHeader(year: Int) {
             text = stringResource(Res.string.wrapped_share_card_title).uppercase(),
             tracking = HEADER_TRACKING,
         )
+        Text(stringResource(Res.string.wrapped_local_source), style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(2.dp))
         Text(
             text = "$year",

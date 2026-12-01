@@ -58,6 +58,7 @@ fun AppNavigationGraph(
         // Bottom bar destinations
         composable<HomeDestination> {
             HomeScreen(
+                openPlayer = showNowPlayingSheet,
                 onScrolling = onScrolling,
                 navController = navController,
             )

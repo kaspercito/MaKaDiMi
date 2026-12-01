@@ -20,7 +20,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: 21
-          distribution: temurin
+          distribution: microsoft
           cache: gradle
 
       - name: Preparar Android SDK
@@ -55,22 +55,42 @@ jobs:
       - name: Compilar APK release
         run: |
           chmod +x gradlew
-          ./gradlew :media3:testDebugUnitTest :androidApp:assembleRelease --no-daemon --stacktrace
+          ./gradlew :media3:testDebugUnitTest :androidApp:assembleRelease :androidApp:bundleRelease --no-daemon --stacktrace
 
-      - name: Renombrar APK
+      - name: Verificar paquete y versión
         run: |
+          set -euo pipefail
+          shopt -s nullglob
+          version=$(sed -n 's/^version-name = "\([^"]*\)".*/\1/p' gradle/libs.versions.toml)
+          code=$(sed -n 's/^version-code = "\([^"]*\)".*/\1/p' gradle/libs.versions.toml)
+          if [[ "${GITHUB_REF_TYPE}" == tag && "${GITHUB_REF_NAME}" != "v${version}" ]]; then
+            echo "::error::La etiqueta debe coincidir con la versión v${version}."
+            exit 1
+          fi
+          apks=(androidApp/build/outputs/apk/release/*.apk)
+          bundles=(androidApp/build/outputs/bundle/release/*.aab)
+          [[ ${#apks[@]} == 1 && ${#bundles[@]} == 1 ]]
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "${apks[0]}"
+          manifest=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "${apks[0]}" | sed -n '1p')
+          [[ "$manifest" == *"name='com.makadimi.app'"* ]]
+          [[ "$manifest" == *"versionCode='${code}'"* && "$manifest" == *"versionName='${version}'"* ]]
           mkdir -p salida
-          for f in androidApp/build/outputs/apk/release/*.apk; do
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$f"
-            cp "$f" "salida/MaKaDiMi-${GITHUB_REF_NAME}-arm64.apk"
-          done
-          ls -la salida
+          cp "${apks[0]}" "salida/MaKaDiMi-v${version}-arm64.apk"
+          cp "${bundles[0]}" "salida/MaKaDiMi-v${version}.aab"
 
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: MaKaDiMi-apk
           path: salida/*.apk
+          if-no-files-found: error
+
+      - name: Guardar Android App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaKaDiMi-aab
+          path: salida/*.aab
+          if-no-files-found: error
 
       - name: Publicar Release en GitHub
         if: startsWith(github.ref, 'refs/tags/v')

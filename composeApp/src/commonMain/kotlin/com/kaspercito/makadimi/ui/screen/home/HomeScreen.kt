@@ -131,7 +131,6 @@ import com.kaspercito.makadimi.ui.component.HomeItem
 import com.kaspercito.makadimi.ui.component.HomeItemContentPlaylist
 import com.kaspercito.makadimi.ui.component.HomeShimmer
 import com.kaspercito.makadimi.ui.component.ItemArtistChart
-import com.kaspercito.makadimi.ui.component.ListenTogetherIconButton
 import com.kaspercito.makadimi.ui.component.LocalAppDialogOpen
 import com.kaspercito.makadimi.ui.component.LocalNowPlayingOpen
 import com.kaspercito.makadimi.ui.component.LocalUserStarted
@@ -162,7 +161,6 @@ import com.kaspercito.makadimi.ui.icon.Notifications
 import com.kaspercito.makadimi.ui.icon.Settings
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.navigation.destination.home.HomeDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.ListenTogetherDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.MoodDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.NotificationDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.RecentlySongsDestination
@@ -269,6 +267,7 @@ fun HomeScreen(
     sharedViewModel: SharedViewModel =
         koinInject(),
     navController: NavController,
+    openPlayer: () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberLazyListState()
@@ -747,6 +746,9 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        item(key = "home_listening_card") {
+                            com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
+                        }
                         itemsIndexed(homeData, key = { _, item ->
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
                         }) { index, item ->
@@ -1110,6 +1112,7 @@ fun HomeTopAppBar(navController: NavController) {
             }
         },
         actions = {
+            com.kaspercito.makadimi.ui.component.CatalogButton()
             androidx.compose.foundation.layout.Row(
                 modifier =
                     Modifier
@@ -1123,8 +1126,7 @@ fun HomeTopAppBar(navController: NavController) {
             RippleIconButton(imageVector = MaKaDiMiIcons.History, tint = MaterialTheme.colorScheme.onBackground) {
                 navController.navigate(RecentlySongsDestination)
             }
-            // Fourth button, immediately before Settings — the position the design canvas fixes.
-            ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
+            com.kaspercito.makadimi.ui.component.LocalProfileButton(navController)
             RippleIconButton(imageVector = MaKaDiMiIcons.Settings, tint = MaterialTheme.colorScheme.onBackground) {
                 navController.navigate(SettingsDestination)
             }

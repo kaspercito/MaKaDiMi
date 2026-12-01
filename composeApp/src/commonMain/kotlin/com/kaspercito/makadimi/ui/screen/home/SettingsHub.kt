@@ -77,11 +77,11 @@ fun SettingsHub(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var lastSection by rememberSaveable { mutableStateOf("") }
     val filtered = remember(query, entries) {
-        val terms = query.split(' ').filter { it.isNotBlank() }
+        val terms = query.settingsSearchKey().split(' ').filter { it.isNotBlank() }
         entries.filter { entry ->
             terms.all { term ->
-                entry.title.contains(term, ignoreCase = true) ||
-                    entry.keywords.any { it.contains(term, ignoreCase = true) }
+                entry.title.settingsSearchKey().contains(term) ||
+                    entry.keywords.any { it.settingsSearchKey().contains(term) }
             }
         }
     }
@@ -196,3 +196,11 @@ fun SettingsHub(
         Box(Modifier.fillMaxWidth().height(1.dp).background(neonBrush()))
     }
 }
+
+private fun String.settingsSearchKey(): String = lowercase()
+    .replace('á', 'a')
+    .replace('é', 'e')
+    .replace('í', 'i')
+    .replace('ó', 'o')
+    .replace('ú', 'u')
+    .replace('ü', 'u')

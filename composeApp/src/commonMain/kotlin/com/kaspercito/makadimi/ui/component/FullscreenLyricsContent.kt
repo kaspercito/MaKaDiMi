@@ -48,6 +48,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Slider
@@ -127,6 +130,9 @@ import com.kaspercito.makadimi.ui.theme.seed
 import com.kaspercito.makadimi.ui.theme.typo
 import com.kaspercito.makadimi.viewModel.NowPlayingScreenData
 import com.kaspercito.makadimi.viewModel.SharedViewModel
+import com.kaspercito.makadimi.ui.theme.LocalReducedEffects
+import makadimi.composeapp.generated.resources.cinema_mode
+import makadimi.composeapp.generated.resources.cinema_exit
 import com.kaspercito.makadimi.viewModel.UIEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -258,6 +264,7 @@ fun FullscreenLyricsContent(
     // pills are always drawn as siblings of that background — nesting them inside the source is
     // the render-feedback loop that crashes the RuntimeShader.
     val backdrop = rememberBackdrop(Color.Black)
+    var cinema by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier =
@@ -274,7 +281,40 @@ fun FullscreenLyricsContent(
                     showControlButtons = true
                 },
     ) {
-        if (isLandscape) {
+        if (cinema) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+                TextButton(onClick = { cinema = false }, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(Res.string.cinema_exit), color = Color.White)
+                }
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val wide = maxWidth >= 680.dp
+                    val posterSize = if (wide) minOf(maxWidth * 0.40f, maxHeight * 0.8f) else minOf(maxWidth, maxHeight * 0.40f, 260.dp)
+                    val poster: @Composable () -> Unit = {
+                        AsyncImage(
+                            model = screenDataState.thumbnailURL,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(posterSize).clip(MaterialTheme.shapes.large),
+                        )
+                    }
+                    if (wide) {
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                            poster()
+                            Box(Modifier.weight(1f).padding(start = 24.dp)) {
+                                FullscreenLyricsList(screenDataState.lyricsData, sharedViewModel, color, backdrop, showOffset = false)
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            poster()
+                            Box(Modifier.weight(1f).padding(top = 12.dp)) {
+                                FullscreenLyricsList(screenDataState.lyricsData, sharedViewModel, color, backdrop, showOffset = false)
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (isLandscape) {
             FullscreenLyricsLandscape(
                 sharedViewModel = sharedViewModel,
                 color = color,
@@ -741,6 +781,14 @@ fun FullscreenLyricsContent(
                 }
             }
         }
+        if (!cinema) {
+            TextButton(
+                onClick = { cinema = true },
+                modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().background(Color.Black.copy(alpha = 0.85f), MaterialTheme.shapes.large),
+            ) {
+                Text(stringResource(Res.string.cinema_mode), color = Color.White)
+            }
+        }
     }
     if (showQueueBottomSheet) {
         QueueBottomSheet(
@@ -760,6 +808,7 @@ fun FullscreenLyricsContent(
                 showInfoBottomSheet = false
             },
         )
+
     }
     if (showNowPlayingSheet) {
         NowPlayingBottomSheet(
@@ -1108,6 +1157,7 @@ private fun FullscreenLyricsList(
     sharedViewModel: SharedViewModel,
     color: Color,
     backdrop: PlatformBackdrop,
+    showOffset: Boolean = true,
 ) {
     val lyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1144,7 +1194,7 @@ private fun FullscreenLyricsList(
         }
         // Here rather than in either layout, so portrait, landscape and Desktop all get it. Bottom-end,
         // over the dimmest lines. Glass, like the rest of this page's floating chrome.
-        if (lyricsData.hasTiming()) {
+        if (showOffset && lyricsData.hasTiming()) {
             LyricsOffsetFloatingControl(
                 offsetMs = lyricsOffsetMs,
                 onOffsetChange = { sharedViewModel.setLyricsOffsetMs(it) },
@@ -1175,6 +1225,10 @@ internal fun AnimatedLyricsGradientBackground(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalReducedEffects.current) {
+        Box(modifier.fillMaxSize().background(Color.Black))
+        return
+    }
     // Animated gradient colors - SMOOTH ANIMATION
     val startColor = remember { Animatable(color) }
     val midColor1 = remember { Animatable(color.copy(alpha = 0.95f)) }

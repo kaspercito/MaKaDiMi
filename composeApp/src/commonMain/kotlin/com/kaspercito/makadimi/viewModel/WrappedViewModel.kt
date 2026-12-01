@@ -13,7 +13,10 @@ import com.kaspercito.domain.utils.Resource
 import com.kaspercito.makadimi.viewModel.base.BaseViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
@@ -44,9 +47,25 @@ class WrappedViewModel(
      * pays that until something is watching, and Lazily never restarts, so the year is composed
      * once per instance however often the screen comes and goes.
      */
+    private val refresh = MutableStateFlow(0)
+
     val uiState: StateFlow<WrappedUiState> =
-        flow { emit(composeYear(now().date.year)) }
+        refresh.transform<Int, WrappedUiState> {
+            emit(WrappedUiState.Loading)
+            val result = try {
+                composeYear(now().date.year)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                WrappedUiState.Error
+            }
+            emit(result)
+        }
             .stateIn(viewModelScope, SharingStarted.Lazily, WrappedUiState.Loading)
+
+    fun retry() {
+        refresh.update { it + 1 }
+    }
 
     private suspend fun composeYear(year: Int): WrappedUiState {
         val (start, end) = yearRange(year)

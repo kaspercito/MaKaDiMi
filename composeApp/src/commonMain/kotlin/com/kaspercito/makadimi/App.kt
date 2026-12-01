@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -80,6 +79,8 @@ import com.kaspercito.makadimi.expect.ui.rememberBackdrop
 import com.kaspercito.makadimi.extension.copy
 import com.kaspercito.makadimi.ui.component.AppBottomNavigationBar
 import com.kaspercito.makadimi.ui.component.AppNavigationRail
+import com.kaspercito.makadimi.ui.component.DesktopSidebar
+import com.kaspercito.makadimi.ui.theme.artworkAmbient
 import com.kaspercito.makadimi.ui.component.LiquidGlassAppBottomNavigationBar
 import com.kaspercito.makadimi.ui.component.LocalAppDialogOpen
 import com.kaspercito.makadimi.ui.component.LocalNowPlayingOpen
@@ -105,12 +106,8 @@ import com.kaspercito.makadimi.ui.screen.player.NowPlayingScreenContent
 import com.kaspercito.makadimi.ui.theme.AppTheme
 import com.kaspercito.makadimi.ui.theme.appBackground
 import com.kaspercito.makadimi.ui.theme.ForceDarkContent
-import com.kaspercito.makadimi.ui.theme.desktopPanelDark
-import com.kaspercito.makadimi.ui.theme.desktopWindowDark
-import com.kaspercito.makadimi.ui.theme.desktopWindowLight
 import com.kaspercito.makadimi.ui.theme.parseThemeColorHex
 import com.kaspercito.makadimi.ui.theme.typo
-import com.kaspercito.makadimi.utils.VersionManager
 import com.kaspercito.makadimi.utils.isAppLinkAvailable
 import com.kaspercito.makadimi.utils.libraryTabOf
 import com.kaspercito.makadimi.viewModel.SharedViewModel
@@ -164,9 +161,7 @@ fun App(
     val intent by viewModel.intent.collectAsStateWithLifecycle()
     val showNotificationPermissionDialog by viewModel.showNotificationPermissionDialog.collectAsStateWithLifecycle()
 
-    // Identidad Aurora: el material de cristal líquido antiguo ya no se usa; todas las superficies
-    // son los paneles translúcidos de MaKaDiMi.
-    val isLiquidGlassEnabled = DataStoreManager.FALSE
+    val liquidGlassSetting by viewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     // Analytics only makes sense with local tracking on, so its tab follows that setting.
     val isLocalTrackingEnabled by viewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showAnalyticsTab = isLocalTrackingEnabled == TRUE
@@ -214,9 +209,7 @@ fun App(
         mutableStateOf(true)
     }
 
-    var shouldShowUpdateDialog by rememberSaveable {
-        mutableStateOf(false)
-    }
+    val shouldShowUpdateDialog = updateData != null
 
     // Every dialog this file raises on its own. Home's launch banner waits until none is up; see
     // LocalAppDialogOpen. (The banner waits for a running update check by itself.)
@@ -436,16 +429,6 @@ fun App(
         }
     }
 
-    LaunchedEffect(updateData) {
-        val response = updateData ?: return@LaunchedEffect
-        // Only a NEWER release is offered. This used to compare the tags for inequality, which told a
-        // build ahead of the latest release (dev, beta) to "update" back down to it, and told every
-        // F-Droid-channel user to update on each launch: that channel's tag carries no leading "v".
-        if (viewModel.showedUpdateDialog && VersionManager.isBehind(response.tagName)) {
-            shouldShowUpdateDialog = true
-        }
-    }
-
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     LaunchedEffect(navBackStackEntry) {
         Logger.d("MainActivity", "Current destination: ${navBackStackEntry?.destination?.route}")
@@ -497,15 +480,17 @@ fun App(
         mutableStateOf(false)
     }
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val desktopSidebarCanExpand = windowSize.isWidthAtLeastBreakpoint(840)
+    val reducedEffects = backgroundStyle == DataStoreManager.BACKGROUND_STYLE_BLACK
+    val useLiquidGlass = !isDesktopShell && !reducedEffects && liquidGlassSetting == TRUE
     val isTabletLandscape = isTablet && currentOrientation() == Orientation.LANDSCAPE
 
     AppTheme(
         themeMode = themeMode,
         themeColorSource = themeColorSource,
         customThemeColor = parseThemeColorHex(customThemeColorHex),
-        // Desktop is unconditionally true — the liquid-glass setting row is Android-only, and the
-        // Desktop capsule player is glass by design. Same rule as MiniPlayer's useGlassSurface.
-        liquidGlassEnabled = isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop,
+        liquidGlassEnabled = useLiquidGlass,
+        reducedEffects = reducedEffects,
     ) {
         if (!isOfficialBuild) {
             UnofficialBuildScreen()
@@ -516,12 +501,8 @@ fun App(
         val isLightScheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
         val backdrop = rememberBackdrop(if (isLightScheme) Color.White else Color.Black)
 
-        // The desktop shell is a window colour with panels floating on it. The two schemes mirror
-        // each other: the window takes the extreme (pure black / pure white) and the panel steps
-        // one shade back towards the middle, so the panels read as raised either way.
-        val desktopWindow = if (isLightScheme) desktopWindowLight else desktopWindowDark
-        val desktopPanel =
-            if (isLightScheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
+        val artworkUri = nowPlayingData?.mediaItem?.metadata?.artworkUri
+        val desktopPanel = MaterialTheme.colorScheme.surfaceContainerLowest
         Scaffold(
             // Watches for userStarted without consuming anything. Dialogs and sheets are windows or
             // layers of their own, so a press inside one (closing the update dialog, say) does not count.
@@ -549,46 +530,35 @@ fun App(
                     }
                 },
             containerColor =
-                if (isDesktopShell) desktopWindow else Color.Transparent,
+                if (isDesktopShell) MaterialTheme.colorScheme.background else Color.Transparent,
             bottomBar = {
-                if (!isTablet) {
-                    AnimatedVisibility(
-                        isNavBarVisible,
-                        enter = fadeIn() + slideInHorizontally(),
-                        exit = fadeOut(),
-                    ) {
-                        // On Android both materials go through the folding bar, which draws the mini
-                        // player itself. Desktop keeps the always-open flat bar under its own one.
-                        val useFoldingBar = getPlatform() == Platform.Android || isLiquidGlassEnabled == TRUE
-                        Column {
-                            AnimatedVisibility(
-                                isShowMiniPlayer && !useFoldingBar && isLiquidGlassEnabled == DataStoreManager.FALSE,
-                                enter = fadeIn() + slideInHorizontally(),
-                                exit = fadeOut(),
-                            ) {
-                                MiniPlayer(
-                                    Modifier
-                                        // 56dp card + the 4dp gap below.
-                                        .height(60.dp)
-                                        .fillMaxWidth()
-                                        .padding(
-                                            // The bottom bar's own 16dp, so both edges line up.
-                                            horizontal = 16.dp,
-                                        ).padding(
-                                            bottom = 4.dp,
-                                        ),
-                                    backdrop = backdrop,
+                Column {
+                    if (isDesktopShell && isShowMiniPlayer && !isInFullscreen && isNavBarVisible) {
+                        MiniPlayer(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).height(64.dp),
+                            backdrop = backdrop,
+                            navController = navController,
+                            onClick = { isShowNowPlaylistScreen = true },
+                            onClose = {
+                                viewModel.stopPlayer()
+                                viewModel.isServiceRunning = false
+                            },
+                        )
+                    }
+                    if (!isTablet) {
+                        AnimatedVisibility(
+                            isNavBarVisible,
+                            enter = fadeIn() + slideInHorizontally(),
+                            exit = fadeOut(),
+                        ) {
+                            if (isDesktopShell) {
+                                AppBottomNavigationBar(
                                     navController = navController,
-                                    onClick = {
-                                        isShowNowPlaylistScreen = true
-                                    },
-                                    onClose = {
-                                        viewModel.stopPlayer()
-                                        viewModel.isServiceRunning = false
-                                    },
+                                    showAnalyticsTab = showAnalyticsTab,
+                                    showMixForYouTab = showMixForYouTab,
+                                    reloadDestinationIfNeeded = viewModel::reloadDestination,
                                 )
-                            }
-                            if (useFoldingBar) {
+                            } else {
                                 LiquidGlassAppBottomNavigationBar(
                                     navController = navController,
                                     backdrop = backdrop,
@@ -597,18 +567,9 @@ fun App(
                                     isScrolledToTop = isScrolledToTop,
                                     showAnalyticsTab = showAnalyticsTab,
                                     showMixForYouTab = showMixForYouTab,
-                                    liquidGlass = isLiquidGlassEnabled == TRUE,
-                                ) { klass ->
-                                    viewModel.reloadDestination(klass)
-                                }
-                            } else {
-                                AppBottomNavigationBar(
-                                    navController = navController,
-                                    showAnalyticsTab = showAnalyticsTab,
-                                    showMixForYouTab = showMixForYouTab,
-                                ) { klass ->
-                                    viewModel.reloadDestination(klass)
-                                }
+                                    liquidGlass = useLiquidGlass,
+                                    reloadDestinationIfNeeded = viewModel::reloadDestination,
+                                )
                             }
                         }
                     }
@@ -619,7 +580,7 @@ fun App(
                     Modifier
                         .fillMaxSize()
                         .then(
-                            if (isLiquidGlassEnabled == TRUE && !isTablet) {
+                            if (useLiquidGlass && !isTablet) {
                                 Modifier.layerBackdrop(backdrop)
                             } else {
                                 Modifier
@@ -629,7 +590,23 @@ fun App(
                     Row(
                         Modifier.fillMaxSize(),
                     ) {
-                        if (isTablet && !isInFullscreen) {
+                        if (isDesktopShell && isTablet && !isInFullscreen && isNavBarVisible) {
+                            DesktopSidebar(
+                                navController = navController,
+                                canExpand = desktopSidebarCanExpand,
+                                showAnalytics = showAnalyticsTab,
+                                showMixes = showMixForYouTab,
+                                openPlaylists = {
+                                    viewModel.requestLibraryTab(LibraryChipType.LOCAL_PLAYLIST)
+                                    navController.navigate(LibraryDestination) {
+                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                reload = viewModel::reloadDestination,
+                            )
+                        } else if (!isDesktopShell && isTablet && !isInFullscreen) {
                             AppNavigationRail(
                                 navController = navController,
                                 showAnalyticsTab = showAnalyticsTab,
@@ -660,16 +637,9 @@ fun App(
                             Box(
                                 Modifier
                                     .fillMaxSize()
+                                    .artworkAmbient(artworkUri, MaterialTheme.colorScheme.primary, !isLightScheme)
                                     .then(
-                                        // Desktop is unconditional: the floating capsule player is ALWAYS
-                                        // liquid glass there, and glass with no recorded source draws as
-                                        // plain transparency. Gating the source on the setting while the
-                                        // capsule ignored it was exactly the nested-flag split that kept
-                                        // the capsule see-through.
-                                        if ((isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop) &&
-                                            isTablet &&
-                                            !isInFullscreen
-                                        ) {
+                                        if (useLiquidGlass && isTablet && !isInFullscreen) {
                                             Modifier.layerBackdrop(backdrop)
                                         } else {
                                             Modifier
@@ -704,38 +674,16 @@ fun App(
                                     Modifier
                                         .padding(innerPadding)
                                         .align(Alignment.BottomCenter),
-                                visible = isShowMiniPlayer && isTablet && !isInFullscreen,
+                                visible = isShowMiniPlayer && !isDesktopShell && isTablet && !isInFullscreen,
                                 enter = fadeIn() + slideInHorizontally(),
                                 exit = fadeOut(),
                             ) {
                                 MiniPlayer(
-                                    if (getPlatform() == Platform.Android) {
-                                        Modifier
-                                            // Glass keeps its 52dp card; the flat one is 56dp.
-                                            .height(if (isLiquidGlassEnabled == TRUE) 56.dp else 60.dp)
-                                            .fillMaxWidth(0.8f)
-                                            .padding(
-                                                horizontal = 12.dp,
-                                            ).padding(
-                                                bottom = 4.dp,
-                                            )
-                                    } else {
-                                        // Floating capsule, Apple Music style: a fixed size so it never
-                                        // stretches to the window width, and no haze at all — the capsule
-                                        // paints its own liquid glass. Layering haze underneath blurs the
-                                        // same pixels twice and reads as a dark smear, not glass.
-                                        // padding BEFORE height: the other way round the bottom margin
-                                        // eats into the 72dp and the capsule ends up 52dp tall.
-                                        // 60dp is the floor for this layout: the content row is centred
-                                        // on the capsule's axis and the 16dp progress box hangs off the
-                                        // bottom, so the height has to cover the taller of the artwork
-                                        // (32dp) and the two text lines (~33dp), plus that 16dp, plus a
-                                        // gap. Going lower means shrinking the artwork again.
-                                        Modifier
-                                            .wrapContentWidth()
-                                            .padding(bottom = 20.dp)
-                                            .height(60.dp)
-                                    },
+                                    Modifier
+                                        .height(if (useLiquidGlass) 56.dp else 60.dp)
+                                        .fillMaxWidth(0.8f)
+                                        .padding(horizontal = 12.dp)
+                                        .padding(bottom = 4.dp),
                                     backdrop = backdrop,
                                     navController = navController,
                                     onClick = {
@@ -872,8 +820,7 @@ fun App(
                                 dismissOnClickOutside = false,
                             ),
                         onDismissRequest = {
-                            shouldShowUpdateDialog = false
-                            viewModel.showedUpdateDialog = false
+                            viewModel.dismissUpdate()
                         },
                         confirmButton = {
                             Button(
@@ -894,8 +841,7 @@ fun App(
                                             updateProgress = null
                                             when (result) {
                                                 UpdateInstallResult.InstallerOpened -> {
-                                                    shouldShowUpdateDialog = false
-                                                    viewModel.showedUpdateDialog = false
+                                                    viewModel.dismissUpdate()
                                                 }
 
                                                 UpdateInstallResult.NeedsPermission -> {
@@ -908,8 +854,7 @@ fun App(
                                             }
                                         }
                                     } else {
-                                        shouldShowUpdateDialog = false
-                                        viewModel.showedUpdateDialog = false
+                                        viewModel.dismissUpdate()
                                         openUrl(com.kaspercito.makadimi.utils.BrandLinks.RELEASES_URL)
                                     }
                                 },
@@ -928,8 +873,7 @@ fun App(
                             TextButton(
                                 enabled = updateProgress == null,
                                 onClick = {
-                                    shouldShowUpdateDialog = false
-                                    viewModel.showedUpdateDialog = false
+                                    viewModel.dismissUpdate()
                                 },
                             ) {
                                 Text(

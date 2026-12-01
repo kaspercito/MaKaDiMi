@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -60,13 +62,6 @@ val LocalAppColors = staticCompositionLocalOf { DarkAppColors }
 /** True in dark theme. Provided by [AppTheme] so platform glass (blur/tint) can adapt reliably. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
-/**
- * Whether liquid-glass surfaces may actually draw glass.
- *
- * Provided by [AppTheme] from the user's setting; the default is true so previews and anything
- * composed outside [AppTheme] keep today's look. The setting row is Android-only, so Desktop always
- * provides true — its capsule player and detail-screen buttons are glass by design, with no switch.
- */
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { true }
 
 /**
@@ -87,125 +82,43 @@ fun parseThemeColorHex(hex: String): Color? {
     return argb.toLongOrNull(16)?.let { Color(it) }
 }
 
-/**
- * Superficies claras "Menta": blanco-menta con una rampa verde fría muy sutil. Con el color de marca
- * por defecto, el acento pasa a un verde profundo legible sobre fondo claro; con color propio o
- * de fondo de pantalla se respeta el del usuario.
- */
-private fun ColorScheme.withPearlLightSurfaces(brand: Boolean): ColorScheme {
-    val base =
-        copy(
-            background = Color(0xFFF1FBF6),
-            onBackground = Color(0xFF0B1F17),
-            surface = Color(0xFFF1FBF6),
-            onSurface = Color(0xFF0B1F17),
-            surfaceVariant = Color(0xFFDDEFE5),
-            onSurfaceVariant = Color(0xFF3C5A4C),
-            surfaceTint = primary,
-            surfaceBright = Color(0xFFFFFFFF),
-            surfaceDim = Color(0xFFD3E6DB),
-            surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFF6FDF9),
-            surfaceContainer = Color(0xFFEAF6EF),
-            surfaceContainerHigh = Color(0xFFE3F1E9),
-            surfaceContainerHighest = Color(0xFFDCECE2),
-            outline = Color(0xFF6D8E7D),
-            outlineVariant = Color(0xFFBFD8CB),
-            inverseSurface = Color(0xFF16302A),
-            inverseOnSurface = Color(0xFFE9FFF4),
-        )
-    return if (brand) {
-        base.copy(
-            primary = Color(0xFF00875A),
-            onPrimary = Color(0xFFFFFFFF),
-            primaryContainer = Color(0xFFB5F5D2),
-            onPrimaryContainer = Color(0xFF00210F),
-            secondary = Color(0xFF00727F),
-            onSecondary = Color(0xFFFFFFFF),
-            secondaryContainer = Color(0xFFB3F1F8),
-            onSecondaryContainer = Color(0xFF001F24),
-            tertiary = Color(0xFF557300),
-            onTertiary = Color(0xFFFFFFFF),
-            tertiaryContainer = Color(0xFFD7F27F),
-            onTertiaryContainer = Color(0xFF161F00),
-        )
-    } else {
-        base
-    }
-}
+private val WineDark = darkColorScheme(
+    primary = Color(0xFFFF94B2), onPrimary = Color(0xFF431122),
+    primaryContainer = Color(0xFF5F293B), onPrimaryContainer = Color(0xFFFFE0E8),
+    secondary = Color(0xFF71DED0), onSecondary = Color(0xFF003832),
+    secondaryContainer = Color(0xFF174D46), onSecondaryContainer = Color(0xFFACF5E9),
+    tertiary = Color(0xFFF0BB9E), onTertiary = Color(0xFF42291B),
+    background = Color(0xFF100F13), onBackground = Color(0xFFF8F4F6),
+    surface = Color(0xFF1B191F), onSurface = Color(0xFFF8F4F6),
+    surfaceContainerLowest = Color(0xFF100F13), surfaceContainerLow = Color(0xFF1B191F),
+    surfaceContainer = Color(0xFF221D24), surfaceContainerHigh = Color(0xFF29252D),
+    surfaceContainerHighest = Color(0xFF342C36), surfaceVariant = Color(0xFF342C36),
+    onSurfaceVariant = Color(0xFFC9BCC4), outline = Color(0xFF9E8A96),
+    outlineVariant = Color(0xFF4C3E48), surfaceTint = Color(0xFFFF94B2),
+)
 
-/**
- * Superficies oscuras "Obsidiana": negro-verdoso profundo con una rampa verde fría para tarjetas,
- * hojas y diálogos. Con el color de marca por defecto el acento es verde neón, el secundario cian
- * y el terciario lima; con color propio las superficies pasan a un grafito neutro (no tiñen).
- */
-private fun ColorScheme.withObsidianDarkSurfaces(brand: Boolean): ColorScheme {
-    val base =
-        copy(
-            background = Color(0xFF050606),
-            surface = Color(0xFF050606),
-            onBackground = Color(0xFFEDF1EF),
-            onSurface = Color(0xFFEDF1EF),
-            surfaceDim = Color(0xFF030404),
-            surfaceBright = Color(0xFF2A2F2D),
-            surfaceContainerLowest = Color(0xFF030404),
-            surfaceContainerLow = Color(0xFF0A0C0B),
-            surfaceContainer = Color(0xFF101312),
-            surfaceContainerHigh = Color(0xFF171B19),
-            surfaceContainerHighest = Color(0xFF1F2422),
-            surfaceVariant = Color(0xFF1F2422),
-            onSurfaceVariant = Color(0xFFA5ADAA),
-            outline = Color(0xFF626B67),
-            outlineVariant = Color(0xFF2A302D),
-        )
-    return if (brand) {
-        base.copy(
-            primary = Color(0xFF88F9D2),
-            onPrimary = Color(0xFF00391F),
-            primaryContainer = Color(0xFF00522F),
-            onPrimaryContainer = Color(0xFFB6FFD6),
-            secondary = Color(0xFF84DFF9),
-            onSecondary = Color(0xFF00363B),
-            secondaryContainer = Color(0xFF004F56),
-            onSecondaryContainer = Color(0xFFB3F6FF),
-            tertiary = Color(0xFFC1B9FF),
-            onTertiary = Color(0xFF191444),
-            tertiaryContainer = Color(0xFF342B60),
-            onTertiaryContainer = Color(0xFFE6DFFF),
-            surfaceTint = Color(0xFF88F9D2),
-            background = Color(0xFF090B12),
-            surface = Color(0xFF090B12),
-            onBackground = Color(0xFFECF1FA),
-            onSurface = Color(0xFFECF1FA),
-            surfaceDim = Color(0xFF070910),
-            surfaceBright = Color(0xFF1B2D26),
-            surfaceContainerLowest = Color(0xFF070910),
-            surfaceContainerLow = Color(0xFF07100D),
-            surfaceContainer = Color(0xFF0B1713),
-            surfaceContainerHigh = Color(0xFF10201A),
-            surfaceContainerHighest = Color(0xFF242C3D),
-            surfaceVariant = Color(0xFF242C3D),
-            onSurfaceVariant = Color(0xFF9BBFAF),
-            outline = Color(0xFF4F7A68),
-            outlineVariant = Color(0xFF1D3A2E),
-        )
-    } else {
-        base
-    }
-}
+private val WineLight = lightColorScheme(
+    primary = Color(0xFF922347), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFD9E3), onPrimaryContainer = Color(0xFF3D071B),
+    secondary = Color(0xFF006B61), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFADF1E6), onSecondaryContainer = Color(0xFF002822),
+    tertiary = Color(0xFF884D32), onTertiary = Color.White,
+    background = Color(0xFFFAF7F8), onBackground = Color(0xFF211A20),
+    surface = Color.White, onSurface = Color(0xFF211A20),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFFAF7F8),
+    surfaceContainer = Color(0xFFF5EFF2), surfaceContainerHigh = Color(0xFFF1E9ED),
+    surfaceContainerHighest = Color(0xFFE9DFE5), surfaceVariant = Color(0xFFE9DFE5),
+    onSurfaceVariant = Color(0xFF61545D), outline = Color(0xFF786873),
+    outlineVariant = Color(0xFFD6C7D0), surfaceTint = Color(0xFF922347),
+)
 
-/**
- * Formas MaKaDiMi: geometría "hoja" (esquinas opuestas grandes/pequeñas) en tarjetas y paneles
- * medianos y grandes; esquinas totalmente redondas en hojas inferiores y diálogos.
- */
-private val MakadimiShapes =
-    Shapes(
-        extraSmall = RoundedCornerShape(8.dp),
-        small = RoundedCornerShape(16.dp),
-        medium = LeafShape,
-        large = LeafShapeLarge,
-        extraLarge = RoundedCornerShape(24.dp),
-    )
+private val MakadimiShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(24.dp),
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -214,6 +127,7 @@ fun AppTheme(
     themeColorSource: String = DataStoreManager.THEME_COLOR_DEFAULT,
     customThemeColor: Color? = null,
     liquidGlassEnabled: Boolean = true,
+    reducedEffects: Boolean = false,
     content:
         @Composable()
         () -> Unit,
@@ -225,37 +139,18 @@ fun AppTheme(
         } else {
             null
         }
-    val brand = themeColorSource != DataStoreManager.THEME_COLOR_CUSTOM
-    val seedColor =
-        if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
-            customThemeColor ?: seed
-        } else {
-            seed
-        }
-    // Symmetric base: dark pins background/surface to pure black via isAmoled; light pins them to
-    // pure white with a neutral-grey ramp (the seed otherwise tints the light neutrals warm/cream).
-    val colorScheme =
-        wallpaperScheme
-            ?: rememberDynamicColorScheme(
-                seedColor = seedColor,
-                isDark = isDark,
-                isAmoled = isDark,
-                style = PaletteStyle.Vibrant,
-                modifyColorScheme = { cs -> if (isDark) cs.withObsidianDarkSurfaces(brand) else cs.withPearlLightSurfaces(brand) },
-            )
-    // Immersive screens stay dark even at light theme (see [ForceDarkContent]). Resolve their scheme
-    // once here instead of letting every such subtree build a palette of its own.
+    val customSeed = customThemeColor.takeIf { themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM }
+    val colorScheme = wallpaperScheme ?: if (customSeed != null) {
+        rememberDynamicColorScheme(seedColor = customSeed, isDark = isDark, style = PaletteStyle.Vibrant)
+    } else {
+        if (isDark) WineDark else WineLight
+    }
     val forcedDarkScheme =
-        if (isDark) {
-            colorScheme
-        } else {
-            rememberDynamicColorScheme(
-                seedColor = seedColor,
-                isDark = true,
-                isAmoled = true,
-                style = PaletteStyle.Vibrant,
-                modifyColorScheme = { cs -> cs.withObsidianDarkSurfaces(brand) },
-            )
+        when {
+            isDark -> colorScheme
+            customSeed != null ->
+                rememberDynamicColorScheme(seedColor = customSeed, isDark = true, style = PaletteStyle.Vibrant)
+            else -> WineDark
         }
     SystemBarAppearanceEffect(isDark)
     MaterialExpressiveTheme(
@@ -267,7 +162,8 @@ fun AppTheme(
                 LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
                 LocalIsDarkTheme provides isDark,
                 LocalForcedDarkColorScheme provides forcedDarkScheme,
-                LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                LocalLiquidGlassEnabled provides (liquidGlassEnabled && !reducedEffects),
+                LocalReducedEffects provides reducedEffects,
                 content = content,
             )
         },

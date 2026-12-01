@@ -1,2 +1,4 @@
-- Hotfix in Release version
-- Fixed crash of Endless queue in Local playlist
+- Nueva navegación adaptable para Windows y ajustes de apariencia con efectos reducidos.
+- Catálogo de canciones con búsqueda, favoritas, descargas y ordenamiento.
+- Modo Cinema, búsqueda dentro de la cola y mejoras de accesibilidad.
+- Perfil, calificaciones personales y controles nuevos en Wrapped.

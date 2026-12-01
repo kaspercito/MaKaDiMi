@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -80,18 +79,19 @@ fun Modifier.neonBorder(
 }
 
 /** Brillo difuso detrás del elemento (se dibuja debajo, sin cambiar su tamaño ni su layout). */
+@Composable
 fun Modifier.neonGlow(
     color: Color,
     radius: Dp = 24.dp,
-): Modifier =
-    drawBehind {
+): Modifier {
+    if (LocalReducedEffects.current) return this
+    return drawWithCache {
         val r = radius.toPx() + size.minDimension / 2f
-        drawCircle(
-            brush = Brush.radialGradient(listOf(color, Color.Transparent), center = center, radius = r),
-            radius = r,
-            center = center,
-        )
+        val origin = Offset(size.width / 2f, size.height / 2f)
+        val glow = Brush.radialGradient(listOf(color, Color.Transparent), center = origin, radius = r)
+        onDrawBehind { drawCircle(brush = glow, radius = r, center = origin) }
     }
+}
 
 /**
  * Panel de cristal: relleno translúcido con velo de luz en la parte alta y borde de luz fino.
@@ -105,6 +105,7 @@ fun Modifier.glassPanel(
     borderAlpha: Float = 0.55f,
 ): Modifier {
     val cs = MaterialTheme.colorScheme
+    if (LocalReducedEffects.current) return background(tint, shape)
     val sheen = androidx.compose.runtime.remember(tint, alpha, cs.primary, cs.tertiary) {
         Brush.linearGradient(
             listOf(

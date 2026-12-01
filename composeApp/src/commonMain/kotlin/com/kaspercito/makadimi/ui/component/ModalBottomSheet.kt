@@ -73,6 +73,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import makadimi.composeapp.generated.resources.queue_find
+import makadimi.composeapp.generated.resources.queue_match_next
+import makadimi.composeapp.generated.resources.queue_match_empty
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -1158,6 +1161,42 @@ fun QueueBottomSheet(
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+                var queueSearch by rememberSaveable { mutableStateOf("") }
+                var lastMatch by remember { mutableStateOf(-1) }
+                val search = queueSearch.trim()
+                val matches = remember(queue, search) {
+                    if (search.isEmpty()) emptyList() else queue.mapIndexedNotNull { index, track ->
+                        index.takeIf {
+                            track.title.contains(search, ignoreCase = true) ||
+                                track.artists.orEmpty().any { it.name.contains(search, ignoreCase = true) }
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = queueSearch,
+                        onValueChange = { queueSearch = it.take(120); lastMatch = -1 },
+                        label = { Text(stringResource(Res.string.queue_find)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        enabled = matches.isNotEmpty(),
+                        onClick = {
+                            val index = matches.firstOrNull { it > lastMatch } ?: matches.first()
+                            lastMatch = index
+                            coroutineScope.launch {
+                                if (index < lazyListState.layoutInfo.totalItemsCount) lazyListState.scrollToItem(index)
+                            }
+                        },
+                    ) { Text(stringResource(Res.string.queue_match_next)) }
+                }
+                if (search.isNotEmpty() && matches.isEmpty()) {
+                    Text(stringResource(Res.string.queue_match_empty), Modifier.padding(horizontal = 16.dp))
+                }
                 val queueRowKeys =
                     remember(queue) {
                         val seen = HashMap<String, Int>(queue.size)

@@ -55,6 +55,9 @@ private const val PLACEHOLDER_ALBUM_NAME = "Album"
 
 @Dao
 interface DatabaseDao {
+    @RawQuery(observedEntities = [SongEntity::class])
+    fun observeCatalog(query: RoomRawQuery): Flow<List<SongEntity>>
+
     // Transaction request with multiple queries
     @Transaction
     suspend fun getAllRecentData(): List<RecentlyType> {

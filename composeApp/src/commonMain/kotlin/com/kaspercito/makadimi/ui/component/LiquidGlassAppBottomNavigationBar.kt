@@ -4,6 +4,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import com.kaspercito.makadimi.expect.ui.PlatformBackdrop
+import com.kaspercito.makadimi.ui.icon.Groups
+import com.kaspercito.makadimi.ui.navigation.destination.home.ListenTogetherDestination
+import makadimi.composeapp.generated.resources.sidebar_spot
 import com.kaspercito.makadimi.ui.icon.GraphicEq
 import com.kaspercito.makadimi.ui.icon.Home
 import com.kaspercito.makadimi.ui.icon.Insights
@@ -108,5 +111,12 @@ sealed class BottomNavScreen(
                 contentDescription = null,
             )
         },
+    )
+
+    data object Spot : BottomNavScreen(
+        ordinal = 5,
+        destination = ListenTogetherDestination,
+        title = Res.string.sidebar_spot,
+        icon = { Icon(MaKaDiMiIcons.Groups, contentDescription = null) },
     )
 }

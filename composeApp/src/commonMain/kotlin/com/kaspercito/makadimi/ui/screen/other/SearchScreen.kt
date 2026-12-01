@@ -1023,6 +1023,7 @@ fun SearchScreen(
                 windowInsets = WindowInsets(0),
             )
         }
+        com.kaspercito.makadimi.ui.component.CatalogButton(searchText)
         // Search Bar with Animated Placeholder
         SearchBar(
             inputField = {

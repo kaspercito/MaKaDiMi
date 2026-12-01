@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity() {
         // modo offline y el idioma/región del teléfono (sin esperar a un segundo arranque).
         OfflineMode.enabled = getString(OFFLINE_MODE) == DataStoreManager.TRUE
         applyLanguageAndRegion()
-        checkForUpdate()
+        viewModel.checkForUpdate(automatic = true)
         askIgnoreBatteryOptimizationsOnce()
         viewModel.activityRecreateDone()
         Logger.d("MainActivity", "onCreate: ")
@@ -224,6 +224,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRestart() {
         super.onRestart()
+        viewModel.checkForUpdate(automatic = true)
         viewModel.activityRecreate()
     }
 
@@ -235,12 +236,6 @@ class MainActivity : AppCompatActivity() {
             pushPlayerError(it)
         }
         mediaPlayerHandler.showToast = playbackToast
-    }
-
-    private fun checkForUpdate() {
-        if (viewModel.shouldCheckForUpdate()) {
-            viewModel.checkForUpdate()
-        }
     }
 
     /**

@@ -21,6 +21,7 @@ import kotlinx.datetime.LocalDate
  */
 sealed interface WrappedUiState {
     data object Loading : WrappedUiState
+    data object Error : WrappedUiState
 
     /**
      * Local tracking is on, but the year does not hold enough to say anything true.

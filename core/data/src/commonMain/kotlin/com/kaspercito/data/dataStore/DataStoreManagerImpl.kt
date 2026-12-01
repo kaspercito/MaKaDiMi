@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.kaspercito.common.SELECTED_LANGUAGE
 import com.kaspercito.common.SUPPORTED_LANGUAGE
 import com.kaspercito.common.SponsorBlockType
@@ -39,6 +40,29 @@ import com.kaspercito.common.QUALITY as COMMON_QUALITY
 internal class DataStoreManagerImpl(
     private val settingsDataStore: DataStore<Preferences>,
 ) : DataStoreManager {
+    private val songRatingsKey = stringSetPreferencesKey("local_song_ratings")
+
+    override val songRatings: Flow<Map<String, Int>> =
+        settingsDataStore.data.map { preferences ->
+            preferences[songRatingsKey].orEmpty().mapNotNull { entry ->
+                val rating = entry.substringBefore(':').toIntOrNull()
+                val songId = entry.substringAfter(':', "")
+                if (rating != null && rating in 1..5 && songId.isNotBlank()) songId to rating else null
+            }.toMap()
+        }.distinctUntilChanged()
+
+    override suspend fun setSongRating(songId: String, rating: Int?) {
+        require(songId.isNotBlank())
+        require(rating == null || rating in 1..5)
+        settingsDataStore.edit { preferences ->
+            val updated = preferences[songRatingsKey].orEmpty().filterNot {
+                it.substringAfter(':', "") == songId
+            }.toMutableSet()
+            if (rating != null) updated.add("$rating:$songId")
+            if (updated.isEmpty()) preferences.remove(songRatingsKey) else preferences[songRatingsKey] = updated
+        }
+    }
+
     override val appVersion: Flow<String> =
         settingsDataStore.data.map { preferences ->
             preferences[APP_VERSION] ?: ""

@@ -46,6 +46,9 @@ internal class LocalDataSource(
     private val databaseDao: DatabaseDao,
     private val musicDatabase: MusicDatabase,
 ) {
+    fun observeCatalog(filter: com.kaspercito.domain.utils.CatalogFilter, limit: Int) =
+        databaseDao.observeCatalog(catalogQuery(filter, limit))
+
     suspend fun checkpoint() = databaseDao.checkpoint()
 
     /** Goes through the database rather than the DAO — see [MusicDatabase.vacuum]. */

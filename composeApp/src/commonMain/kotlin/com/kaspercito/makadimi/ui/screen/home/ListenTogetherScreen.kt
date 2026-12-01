@@ -104,6 +104,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import makadimi.composeapp.generated.resources.Res
+import makadimi.composeapp.generated.resources.sidebar_spot
 import makadimi.composeapp.generated.resources.listen_together
 import makadimi.composeapp.generated.resources.lt_background_warning
 import makadimi.composeapp.generated.resources.lt_block
@@ -498,7 +499,7 @@ private fun BoxScope.BackButton(
 private fun TitleBlock(inRoom: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = stringResource(Res.string.listen_together),
+            text = stringResource(Res.string.sidebar_spot),
             style = typo().titleLarge.copy(fontSize = 32.sp, lineHeight = 36.sp),
             color = MaterialTheme.colorScheme.onBackground,
         )

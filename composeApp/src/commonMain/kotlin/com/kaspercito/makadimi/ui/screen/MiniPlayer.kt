@@ -141,6 +141,8 @@ import com.kaspercito.makadimi.ui.icon.VolumeOff
 import com.kaspercito.makadimi.ui.icon.VolumeUp
 import com.kaspercito.makadimi.ui.screen.player.content.toAudioQualityLabel
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
+import com.kaspercito.makadimi.ui.theme.LocalReducedEffects
+import com.kaspercito.makadimi.ui.theme.glassPanel
 import com.kaspercito.makadimi.ui.theme.typo
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import com.kaspercito.makadimi.viewModel.UIEvent
@@ -151,6 +153,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import makadimi.composeapp.generated.resources.Res
+import makadimi.composeapp.generated.resources.queue
+import makadimi.composeapp.generated.resources.open_miniplayer
 import makadimi.composeapp.generated.resources.crossfading
 import makadimi.composeapp.generated.resources.live_badge
 import kotlin.math.roundToInt
@@ -180,12 +184,8 @@ fun MiniPlayer(
 
     val layer = rememberGraphicsLayer()
 
-    // The Desktop capsule is always liquid glass, so it needs the glass code paths whatever the
-    // setting says — both the luminance sampling loop that drives the glass and the theme-following
-    // text colour. Leaving them gated left the capsule with luminance stuck at 0: a 2dp blur and a
-    // 0.12 darken, which is why it looked like a smear rather than glass. The setting still governs
-    // the Android card below.
-    val useGlassSurface = isLiquidGlassEnabled == DataStoreManager.TRUE || getPlatform() == Platform.Desktop
+    val useGlassSurface = isLiquidGlassEnabled == DataStoreManager.TRUE &&
+        getPlatform() == Platform.Android && !LocalReducedEffects.current
     val luminance = rememberGlassLuminance(layer, enabled = useGlassSurface && isVisible)
 
     val isDarkTheme = LocalIsDarkTheme.current
@@ -282,14 +282,14 @@ fun MiniPlayer(
         val miniPlayerShape = MaterialTheme.shapes.extraLarge
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
-            if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
+            if (useGlassSurface) {
                 Color.Transparent
             } else {
                 // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
                 MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
             }
         // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
-        val isFlat = isLiquidGlassEnabled != DataStoreManager.TRUE
+        val isFlat = !useGlassSurface
         Card(
             shape = miniPlayerShape,
             colors =
@@ -302,7 +302,7 @@ fun MiniPlayer(
             modifier =
                 modifier
                     .then(
-                        if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
+                        if (useGlassSurface) {
                             Modifier.liquidGlass(backdrop, layer, luminance, miniPlayerShape)
                         } else {
                             Modifier
@@ -608,7 +608,7 @@ fun MiniPlayer(
         // Crossfade cue: a label on the artist line, nothing on the bar itself. The Now Playing
         // screen cycles the track through hues for this, which on a 2dp hairline reads as a
         // rendering fault rather than as a transition.
-        val progressColor = textColor
+        val progressColor = MaterialTheme.colorScheme.secondary
 
         var isSliding by rememberSaveable {
             mutableStateOf(false)
@@ -639,16 +639,11 @@ fun MiniPlayer(
                 onNavigateToOtherScreen = { showQueueBottomSheet = false },
             )
         }
-        // Apple Music-style floating capsule: transport on the left, the track and its slim
-        // progress slider in the middle, the action cluster on the right. Size and placement come
-        // from the caller (App.kt), so the capsule keeps a fixed width and floats over content.
-        // Always liquid glass, not gated on the setting: the capsule IS the glass shape here, and
-        // falling back to a haze blur gives a dark smear instead of a floating pill.
-        val capsuleShape = RoundedCornerShape(50)
+        val capsuleShape = MaterialTheme.shapes.large
         val density = LocalDensity.current
         Box(
             modifier
-                .liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.2f)
+                .glassPanel(capsuleShape, alpha = 0.94f)
                 .clip(capsuleShape)
                 .clickable {
                     onClick()
@@ -675,9 +670,7 @@ fun MiniPlayer(
                         isSmallSize = true,
                         plainPlayPause = true,
                         horizontalPadding = 0.dp,
-                        // Dark keeps the familiar seed; light needs the darker seed-derived
-                        // primary or the active state washes out on the light glass.
-                        activeColor = if (isDarkTheme) com.kaspercito.makadimi.ui.theme.seed else MaterialTheme.colorScheme.primary,
+                        activeColor = MaterialTheme.colorScheme.primary,
                         contentColor = textColor,
                     ) {
                         sharedViewModel.onUIEvent(it)
@@ -708,7 +701,7 @@ fun MiniPlayer(
                 Box(
                     modifier =
                         Modifier
-                            .width(300.dp)
+                            .weight(1f)
                             .fillMaxHeight()
                             .hoverable(trackInteraction),
                 ) {
@@ -990,7 +983,7 @@ fun MiniPlayer(
                         Icon(
                             imageVector = MaKaDiMiIcons.QueueMusic,
                             tint = textColor,
-                            contentDescription = "",
+                            contentDescription = stringResource(Res.string.queue),
                         )
                     }
                     // Desktop mini player button (JVM only)
@@ -999,7 +992,7 @@ fun MiniPlayer(
                             Icon(
                                 imageVector = MaKaDiMiIcons.PictureInPictureAlt,
                                 tint = textColor,
-                                contentDescription = "Mini Player",
+                                contentDescription = stringResource(Res.string.open_miniplayer),
                             )
                         }
                     }

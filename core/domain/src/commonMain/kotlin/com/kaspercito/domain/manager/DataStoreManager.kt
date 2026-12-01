@@ -71,6 +71,10 @@ interface DataStoreManager {
         value: String,
     )
 
+    val songRatings: Flow<Map<String, Int>>
+
+    suspend fun setSongRating(songId: String, rating: Int?)
+
     val loggedIn: Flow<String>
     val cookie: Flow<String>
     val pageId: Flow<String>

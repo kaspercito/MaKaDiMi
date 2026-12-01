@@ -48,6 +48,9 @@ internal class SongRepositoryImpl(
     private val localDataSource: LocalDataSource,
     private val youTube: YouTube,
 ) : SongRepository {
+    override fun observeCatalog(filter: com.kaspercito.domain.utils.CatalogFilter, limit: Int) =
+        localDataSource.observeCatalog(filter, limit)
+
     override fun getAllSongs(limit: Int): Flow<List<SongEntity>> =
         flow {
             emit(localDataSource.getAllSongs(limit))

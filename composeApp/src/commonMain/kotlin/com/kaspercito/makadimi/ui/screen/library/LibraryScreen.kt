@@ -625,6 +625,7 @@ fun LibraryScreen(
             // The Library bar had no actions slot at all — added for the Listen Together entry,
             // which the design canvas puts on Home AND Library.
             actions = {
+            com.kaspercito.makadimi.ui.component.CatalogButton()
                 ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
                 // Crear playlist desde cualquier pestaña de la biblioteca, como el "+" de Spotify.
                 RippleIconButton(

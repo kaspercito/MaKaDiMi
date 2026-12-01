@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -36,6 +38,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -68,6 +73,11 @@ import com.kaspercito.makadimi.ui.component.capture.capturable
 import com.kaspercito.makadimi.ui.component.capture.rememberCaptureController
 import com.kaspercito.makadimi.ui.component.liquidGlass
 import com.kaspercito.makadimi.ui.icon.Close
+import com.kaspercito.makadimi.ui.icon.Pause
+import com.kaspercito.makadimi.ui.icon.PlayArrow
+import com.kaspercito.makadimi.ui.icon.SkipPrevious
+import com.kaspercito.makadimi.ui.icon.SkipNext
+import com.kaspercito.makadimi.ui.theme.LocalReducedEffects
 import com.kaspercito.makadimi.ui.icon.Share
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.screen.home.wrapped.cards.WrappedBiggestDayCard
@@ -89,6 +99,9 @@ import com.kaspercito.makadimi.viewModel.WrappedViewModel
 import com.kaspercito.makadimi.viewModel.WrappedYear
 import io.ktor.http.Url
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import multiplatform.network.cmptoast.ToastGravity
 import multiplatform.network.cmptoast.showToast
 import org.jetbrains.compose.resources.stringResource
@@ -103,6 +116,13 @@ import makadimi.composeapp.generated.resources.wrapped_share
 import makadimi.composeapp.generated.resources.wrapped_tap_to_begin
 import makadimi.composeapp.generated.resources.wrapped_tap_to_continue
 import makadimi.composeapp.generated.resources.wrapped_year
+import makadimi.composeapp.generated.resources.wrapped_pause
+import makadimi.composeapp.generated.resources.wrapped_resume
+import makadimi.composeapp.generated.resources.wrapped_previous
+import makadimi.composeapp.generated.resources.wrapped_next
+import makadimi.composeapp.generated.resources.wrapped_load_failed
+import makadimi.composeapp.generated.resources.retry
+import makadimi.composeapp.generated.resources.catalog_close
 import kotlin.random.Random
 
 /**
@@ -144,6 +164,15 @@ fun WrappedScreen(
         ) {
             when (val current = state) {
                 is WrappedUiState.Loading -> CenterLoadingBox(modifier = Modifier.fillMaxSize())
+
+                WrappedUiState.Error -> Column(
+                    Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(stringResource(Res.string.wrapped_load_failed))
+                    TextButton(onClick = wrappedViewModel::retry) { Text(stringResource(Res.string.retry)) }
+                    TextButton(onClick = { navController.navigateUp() }) { Text(stringResource(Res.string.catalog_close)) }
+                }
 
                 is WrappedUiState.NotEnoughData ->
                     WrappedNotEnoughDataScreen(
@@ -249,8 +278,12 @@ private fun WrappedReel(
     // underneath a share sheet would hand the next card's image to whatever the user picked.
     var busy by remember { mutableStateOf(false) }
 
-    val captureController = rememberCaptureController()
-    val share = rememberWrappedShare(wrapped, captureController) { busy = it }
+    val captureControllers = cards.map { card -> key(card) { rememberCaptureController() } }
+    val reducedEffects = LocalReducedEffects.current
+    var paused by rememberSaveable { mutableStateOf(reducedEffects) }
+    val share = rememberWrappedShare(wrapped, captureControllers[page]) { busy = it }
+
+    fun isFrozen(): Boolean = paused || pressed || busy || pagerState.isScrollInProgress
 
     // What the close button and the share pill refract. The SOURCE is the card layer below; the
     // two glass surfaces are its SIBLINGS, never its children — nesting a glass surface inside the
@@ -265,9 +298,11 @@ private fun WrappedReel(
      */
     fun goTo(target: Int) {
         when {
-            target < 0 -> Unit
+            busy || target < 0 -> Unit
             target >= cards.size -> onClose()
-            else -> scope.launch { pagerState.animateScrollToPage(target) }
+            else -> scope.launch {
+                if (reducedEffects) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
+            }
         }
     }
 
@@ -277,13 +312,13 @@ private fun WrappedReel(
         var elapsed = 0L
         var lastFrame = 0L
         while (elapsed < holdMs) {
+            if (isFrozen()) {
+                snapshotFlow { isFrozen() }.first { frozen -> !frozen }
+                lastFrame = 0L
+            }
             withFrameMillis { frame ->
-                // Frozen time still moves the clock forward, it just does not count: taking the
-                // delta from the previous frame regardless is what stops a long press from
-                // banking a second's worth of progress and consuming the card on release.
-                val delta = if (lastFrame == 0L) 0L else frame - lastFrame
+                if (!isFrozen() && lastFrame != 0L) elapsed += frame - lastFrame
                 lastFrame = frame
-                if (!pressed && !busy && !pagerState.isScrollInProgress) elapsed += delta
             }
             progress = (elapsed.toFloat() / holdMs).coerceIn(0f, 1f)
         }
@@ -336,13 +371,14 @@ private fun WrappedReel(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     key = { cards[it].name },
+                    userScrollEnabled = !busy,
                 ) { index ->
                     WrappedCardSlot(
                         card = cards[index],
                         wrapped = wrapped,
-                        captureController = captureController,
-                        onSave = share.onSave,
-                        onShare = share.onShare,
+                        captureController = captureControllers[index],
+                        onSave = { if (!busy && !pagerState.isScrollInProgress && index == page) share.onSave() },
+                        onShare = { if (!busy && !pagerState.isScrollInProgress && index == page) share.onShare() },
                     )
                 }
             }
@@ -372,6 +408,11 @@ private fun WrappedReel(
             year = wrapped.year,
             cardCount = cards.size,
             currentCard = page,
+            paused = paused,
+            busy = busy,
+            onPause = { paused = !paused },
+            onPrevious = { goTo(pagerState.targetPage - 1) },
+            onNext = { goTo(pagerState.targetPage + 1) },
             progress = { progress },
             backdrop = backdrop,
             onClose = onClose,
@@ -385,7 +426,7 @@ private fun WrappedReel(
             // was just invited to act on.
             showActions = !isShareCard,
             backdrop = backdrop,
-            onShare = share.onShare,
+            onShare = { if (!busy && !pagerState.isScrollInProgress) share.onShare() },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
@@ -448,6 +489,11 @@ private fun WrappedHeader(
     year: Int,
     cardCount: Int,
     currentCard: Int,
+    paused: Boolean,
+    busy: Boolean,
+    onPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     progress: () -> Float,
     backdrop: PlatformBackdrop,
     onClose: () -> Unit,
@@ -504,6 +550,18 @@ private fun WrappedHeader(
                 text = stringResource(Res.string.wrapped_year, year.toString()),
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onPrevious, enabled = !busy && currentCard > 0) {
+                Icon(MaKaDiMiIcons.SkipPrevious, stringResource(Res.string.wrapped_previous))
+            }
+            IconButton(onClick = onPause, enabled = !busy) {
+                Icon(
+                    if (paused) MaKaDiMiIcons.PlayArrow else MaKaDiMiIcons.Pause,
+                    stringResource(if (paused) Res.string.wrapped_resume else Res.string.wrapped_pause),
+                )
+            }
+            IconButton(onClick = onNext, enabled = !busy && currentCard < cardCount - 1) {
+                Icon(MaKaDiMiIcons.SkipNext, stringResource(Res.string.wrapped_next))
+            }
             LiquidGlassIconButton(
                 backdrop = backdrop,
                 imageVector = MaKaDiMiIcons.Close,
@@ -609,49 +667,65 @@ private fun rememberWrappedShare(
     val permissionDeniedMessage = stringResource(Res.string.share_lyrics_permission_denied)
     val chooserTitle = stringResource(Res.string.wrapped_year, wrapped.year.toString())
 
-    // Random suffix for the same reason the lyric card carries one: saving two cards from the same
-    // reel must not silently overwrite the first.
-    val fileName =
-        remember(wrapped.year) {
-            "MaKaDiMi_Wrapped_${wrapped.year}_${Random.nextInt(100_000, 999_999)}.png"
-        }
+    fun newFileName(): String = "MaKaDiMi_Wrapped_${wrapped.year}_${Random.nextInt(100_000, 999_999)}.png"
 
-    // Only saving can be refused; sharing goes through the app's own cache and needs nothing. On
-    // Android 10 and up, and on Desktop, this grants without a dialog.
-    val savePermission =
-        rememberSaveImagePermission { granted ->
-            if (!granted) {
-                showToast(permissionDeniedMessage, ToastGravity.Bottom)
-                onBusy(false)
-                return@rememberSaveImagePermission
-            }
-            scope.launch {
-                val bytes = captureController.captureAsync().await().toPngByteArray()
-                val ok = bytes != null && saveImageToDevice(bytes, fileName)
+    suspend fun capturePng(): ByteArray? {
+        val request = captureController.captureAsync()
+        return try {
+            withTimeoutOrNull(5_000L) { request.await().toPngByteArray() }
+        } finally {
+            request.cancel()
+        }
+    }
+
+    val savePermission = rememberSaveImagePermission { granted ->
+        if (!granted) {
+            showToast(permissionDeniedMessage, ToastGravity.Bottom)
+            onBusy(false)
+            return@rememberSaveImagePermission
+        }
+        scope.launch {
+            try {
+                val bytes = capturePng()
+                val ok = bytes != null && saveImageToDevice(bytes, newFileName())
                 showToast(if (ok) savedMessage else saveFailedMessage, ToastGravity.Bottom)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showToast(saveFailedMessage, ToastGravity.Bottom)
+            } finally {
                 onBusy(false)
             }
         }
+    }
 
-    return remember(savePermission, fileName, chooserTitle, shareFailedMessage) {
-        WrappedShareActions(
-            onSave = {
-                onBusy(true)
-                // The save itself lives in the permission callback, which always fires exactly
-                // once, so busy is cleared on every path out of it.
+    return WrappedShareActions(
+        onSave = {
+            onBusy(true)
+            try {
                 savePermission.requestIfNeeded()
-            },
-            onShare = {
-                onBusy(true)
-                scope.launch {
-                    val bytes = captureController.captureAsync().await().toPngByteArray()
-                    val ok = bytes != null && shareImage(bytes, fileName, chooserTitle)
+            } catch (_: Exception) {
+                onBusy(false)
+                showToast(saveFailedMessage, ToastGravity.Bottom)
+            }
+        },
+        onShare = {
+            onBusy(true)
+            scope.launch {
+                try {
+                    val bytes = capturePng()
+                    val ok = bytes != null && shareImage(bytes, newFileName(), chooserTitle)
                     if (!ok) showToast(shareFailedMessage, ToastGravity.Bottom)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    showToast(shareFailedMessage, ToastGravity.Bottom)
+                } finally {
                     onBusy(false)
                 }
-            },
-        )
-    }
+            }
+        },
+    )
 }
 
 /** How far the ground colour reaches down over the first card, so the year label stays readable. */

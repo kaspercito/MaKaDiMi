@@ -365,6 +365,9 @@ fun AnalyticsScreen(
                 }
             }
 
+            item(key = "song_ratings") {
+                com.kaspercito.makadimi.ui.component.RatingSummary(Modifier.padding(horizontal = CONTENT_INSET))
+            }
             if (isPortrait) {
                 item { QuickFactsSection(uiState, CONTENT_INSET, 2) }
                 item {

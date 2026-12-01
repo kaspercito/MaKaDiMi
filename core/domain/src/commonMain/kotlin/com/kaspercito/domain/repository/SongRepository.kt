@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 
 interface SongRepository {
+    fun observeCatalog(filter: com.kaspercito.domain.utils.CatalogFilter, limit: Int): Flow<List<SongEntity>>
+
     fun getAllSongs(limit: Int): Flow<List<SongEntity>>
 
     suspend fun setInLibrary(

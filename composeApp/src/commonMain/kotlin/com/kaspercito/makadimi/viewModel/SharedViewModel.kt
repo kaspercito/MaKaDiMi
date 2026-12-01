@@ -115,6 +115,11 @@ import makadimi.composeapp.generated.resources.added_to_queue
 import makadimi.composeapp.generated.resources.added_to_youtube_liked
 import makadimi.composeapp.generated.resources.error
 import makadimi.composeapp.generated.resources.lastfm_login_failed
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import makadimi.composeapp.generated.resources.no_update
+import makadimi.composeapp.generated.resources.update_check_failed
 import makadimi.composeapp.generated.resources.login_success
 import makadimi.composeapp.generated.resources.play_next
 import makadimi.composeapp.generated.resources.removed_from_youtube_liked
@@ -159,7 +164,6 @@ class SharedViewModel(
     var isFirstLiked: Boolean = false
     var isFirstMiniplayer: Boolean = false
     var isFirstSuggestions: Boolean = false
-    var showedUpdateDialog: Boolean = false
 
     private val appIdentity: AppIdentity by inject()
 
@@ -1280,54 +1284,40 @@ class SharedViewModel(
             }
     }
 
-    private var _updateResponse = MutableStateFlow<UpdateData?>(null)
+    private val _updateResponse = MutableStateFlow<UpdateData?>(null)
     val updateResponse: StateFlow<UpdateData?> = _updateResponse
+    private var lastSuccessfulUpdateCheck: TimeMark? = null
+    private var lastOfferedUpdate: String? = null
 
-    fun checkForUpdate() {
-        // Raised before the coroutine starts, so Home's launch banner, which reads it right after
-        // startup, can never miss a check that is already under way but not yet marked.
-        _isCheckingUpdate.value = true
+    fun dismissUpdate() {
+        _updateResponse.value = null
+    }
+
+    fun checkForUpdate(automatic: Boolean = false) {
+        if (automatic && lastSuccessfulUpdateCheck?.elapsedNow()?.let { it < 1.minutes } == true) return
+        if (!_isCheckingUpdate.compareAndSet(false, true)) return
         viewModelScope.launch {
-            @Suppress("UNUSED_VARIABLE") val storedUpdateChannel = dataStoreManager.updateChannel.first()
-            val updateChannel = DataStoreManager.GITHUB
-            dataStoreManager.putString(
-                "CheckForUpdateAt",
-                System.currentTimeMillis().toString(),
-            )
-            if (updateChannel == DataStoreManager.GITHUB) {
-                updateRepository.checkForGithubReleaseUpdate().collectLatest { response ->
-                    val data = response.data
-                    when (response) {
-                        is Resource.Success if (data != null) -> {
-                            _updateResponse.value = data
-                            showedUpdateDialog = true
-                        }
+            if (automatic && dataStoreManager.autoCheckForUpdates.first() != TRUE) return@launch
 
-                        else -> {
-                            log("Check for update error: ${response.message}", LogLevel.WARN)
-                        }
-                    }
-                    _isCheckingUpdate.value = false
-                }
-            } else if (updateChannel == DataStoreManager.FDROID) {
-                updateRepository.checkForFdroidUpdate().collectLatest { response ->
-                    val data = response.data
-                    when (response) {
-                        is Resource.Success if (data != null) -> {
-                            _updateResponse.value = data
-                            showedUpdateDialog = true
-                        }
-
-                        else -> {
-                            log("Check for update error: ${response.message}", LogLevel.WARN)
-                        }
-                    }
-                    _isCheckingUpdate.value = false
-                }
+            val result = updateRepository.checkForGithubReleaseUpdate().firstOrNull()
+            val data = result?.data
+            if (result !is Resource.Success || data == null || data.tagName.isBlank()) {
+                log("Check for update error: ${result?.message}", LogLevel.WARN)
+                if (!automatic) makeToast(getString(Res.string.update_check_failed))
+                return@launch
             }
+
+            lastSuccessfulUpdateCheck = TimeSource.Monotonic.markNow()
+            if (VersionManager.isBehind(data.tagName)) {
+                if (!automatic || lastOfferedUpdate != data.tagName) {
+                    lastOfferedUpdate = data.tagName
+                    _updateResponse.value = data
+                }
+            } else if (!automatic) {
+                makeToast(getString(Res.string.no_update))
+            }
+            dataStoreManager.putString("CheckForUpdateAt", System.currentTimeMillis().toString())
         }.invokeOnCompletion {
-            // Also for a channel neither branch handles, and for a check that throws: the launch
-            // banner waits for this flag, so it must never stay raised.
             _isCheckingUpdate.value = false
         }
     }
@@ -2039,8 +2029,6 @@ class SharedViewModel(
     fun reloadDestinationDone() {
         _reloadDestination.value = null
     }
-
-    fun shouldCheckForUpdate(): Boolean = runBlocking { dataStoreManager.autoCheckForUpdates.first() == TRUE }
 
     private var _downloadFileProgress = MutableStateFlow<DownloadProgress>(DownloadProgress.INIT)
     val downloadFileProgress: StateFlow<DownloadProgress> get() = _downloadFileProgress
