@@ -1,7 +1,5 @@
 package com.kaspercito.makadimi.ui.screen
 
-import com.kaspercito.makadimi.ui.theme.neonBrush
-import com.kaspercito.makadimi.ui.theme.auroraBrush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -15,10 +13,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -42,7 +38,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,13 +48,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +83,6 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -98,7 +90,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -141,6 +132,11 @@ import com.kaspercito.makadimi.ui.icon.VolumeOff
 import com.kaspercito.makadimi.ui.icon.VolumeUp
 import com.kaspercito.makadimi.ui.screen.player.content.toAudioQualityLabel
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
+import com.kaspercito.makadimi.ui.theme.ReferenceIce
+import com.kaspercito.makadimi.ui.theme.ReferenceMuted
+import com.kaspercito.makadimi.ui.theme.ReferenceNavy
+import com.kaspercito.makadimi.ui.theme.ReferencePanel
+import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import com.kaspercito.makadimi.ui.theme.LocalReducedEffects
 import com.kaspercito.makadimi.ui.theme.glassPanel
 import com.kaspercito.makadimi.ui.theme.typo
@@ -149,7 +145,6 @@ import com.kaspercito.makadimi.viewModel.UIEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import makadimi.composeapp.generated.resources.Res
@@ -279,17 +274,20 @@ fun MiniPlayer(
         // visible one.
         var showQuickControls by rememberSaveable { mutableStateOf(false) }
         if (showQuickControls) QuickPlaybackSheet(onDismiss = { showQuickControls = false })
-        val miniPlayerShape = RoundedCornerShape(22.dp)
+        val miniPlayerShape = RoundedCornerShape(11.dp)
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
             if (useGlassSurface) {
                 Color.Transparent
+            } else if (isDarkTheme) {
+                ReferencePanel
             } else {
-                // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
                 MaterialTheme.colorScheme.surfaceContainer
             }
-        // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
         val isFlat = !useGlassSurface
+        val iceControls = isFlat && isDarkTheme
+        val playbackAccent = if (iceControls) ReferenceIce else MaterialTheme.colorScheme.primary
+        val separatorColor = if (iceControls) ReferenceStroke.copy(alpha = 0.56f) else MaterialTheme.colorScheme.outlineVariant
         var showAndroidQueue by rememberSaveable { mutableStateOf(false) }
         if (showAndroidQueue && navController != null) {
             QueueBottomSheet(
@@ -306,7 +304,7 @@ fun MiniPlayer(
                     disabledContainerColor = cardColor,
                 ),
             // Mismo borde neón que la barra inferior para que ambas cápsulas formen un conjunto.
-            border = if (isFlat) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+            border = if (isFlat) BorderStroke(1.dp, separatorColor) else null,
             modifier =
                 modifier
                     .then(
@@ -413,21 +411,6 @@ fun MiniPlayer(
                                         .align(Alignment.CenterVertically),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (isFlat) {
-                                    // Progress rides a ring around the artwork: wavy while playing, flat when paused.
-                                    val ringStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() }, cap = StrokeCap.Round)
-                                    CircularWavyProgressIndicator(
-                                        progress = { animatedProgress },
-                                        modifier = Modifier.fillMaxSize(),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        stroke = ringStroke,
-                                        trackStroke = ringStroke,
-                                        // A raw 0/1, never a tweened value: the node animates amplitude
-                                        // itself and drops new targets mid-animation (see WavySeekBar).
-                                        amplitude = { p -> if (p > 0f && isPlaying) 1f else 0f },
-                                    )
-                                }
                                 AsyncImage(
                                     model =
                                         ImageRequest
@@ -441,11 +424,16 @@ fun MiniPlayer(
                                     contentScale = ContentScale.Crop,
                                     modifier =
                                         Modifier
-                                            .size(if (isFlat) 36.dp else 40.dp)
-                                            .clip(if (isFlat) RoundedCornerShape(topStart = 12.dp, topEnd = 4.dp, bottomEnd = 12.dp, bottomStart = 4.dp) else RoundedCornerShape(10.dp)),
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(6.dp)),
                                 )
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            if (isFlat) {
+                                Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(30.dp)
+                                    .align(Alignment.CenterVertically).background(separatorColor))
+                            } else {
+                                Spacer(Modifier.width(10.dp))
+                            }
                             AnimatedContent(
                                 targetState = songEntity,
                                 modifier = Modifier.weight(1F).fillMaxHeight(),
@@ -486,22 +474,20 @@ fun MiniPlayer(
                                             .align(Alignment.CenterVertically),
                                     ) {
                                         Text(
-                                            text = (songEntity?.title ?: "").toString(),
+                                            text = target.title,
                                             style = if (isFlat) typo().titleSmall else typo().labelSmall,
                                             color = textColor,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
                                                     .wrapContentHeight(
                                                         align = Alignment.CenterVertically,
-                                                    ).basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                    ).focusable(),
+                                                    ),
                                         )
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
+                                            androidx.compose.animation.AnimatedVisibility(visible = target.isExplicit) {
                                                 ExplicitBadge(
                                                     modifier =
                                                         Modifier
@@ -511,19 +497,17 @@ fun MiniPlayer(
                                                 )
                                             }
                                             Text(
-                                                text = (songEntity?.artistName?.connectArtists() ?: ""),
-                                                style = if (isFlat) typo().bodySmall.copy(fontSize = 10.sp) else typo().bodySmall,
+                                                text = target.artistName?.connectArtists().orEmpty(),
+                                                style = typo().bodySmall,
                                                 maxLines = 1,
-                                                color = if (isFlat) MaterialTheme.colorScheme.onSurfaceVariant else textColor,
+                                                overflow = TextOverflow.Ellipsis,
+                                                color = if (iceControls) ReferenceMuted else if (isFlat) MaterialTheme.colorScheme.onSurfaceVariant else textColor,
                                                 modifier =
                                                     Modifier
                                                         .weight(1f)
                                                         .wrapContentHeight(
                                                             align = Alignment.CenterVertically,
-                                                        ).basicMarquee(
-                                                            iterations = Int.MAX_VALUE,
-                                                            animationMode = MarqueeAnimationMode.Immediately,
-                                                        ).focusable(),
+                                                        ),
                                             )
                                         }
                                     }
@@ -531,40 +515,40 @@ fun MiniPlayer(
                             }
                         }
                     }
-                    // Flat: 40dp in the 56dp pill leaves an even 8dp ring.
                     val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
-                    // background(shape), not clip: the heart's like-burst draws outside its bounds.
+                    val playColor = if (iceControls) ReferenceNavy else if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
+                    if (isFlat) {
+                        Box(Modifier.padding(start = 5.dp, end = 4.dp).width(1.dp).height(30.dp).background(separatorColor))
+                    } else {
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Box(
                         modifier =
                             if (isFlat) {
-                                Modifier
-                                    .size(controlSize)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(topStart = 14.dp, topEnd = 5.dp, bottomEnd = 14.dp, bottomStart = 5.dp))
+                                Modifier.size(controlSize)
                             } else {
                                 Modifier
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        HeartCheckBox(checked = liked, size = 30, tint = textColor) {
+                        HeartCheckBox(checked = liked, size = 25, tint = textColor) {
                             sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                         }
                     }
                     if (navController != null) {
                         androidx.compose.material3.IconButton(
                             onClick = { showAndroidQueue = true },
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(controlSize),
                         ) {
                             Icon(MaKaDiMiIcons.QueueMusic, stringResource(Res.string.queue), tint = textColor)
                         }
                     }
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(modifier = Modifier.width(if (isFlat) 3.dp else 8.dp))
                     Box(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)) else Modifier),
+                                .then(if (isFlat) Modifier.background(playbackAccent, RoundedCornerShape(50)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -605,8 +589,7 @@ fun MiniPlayer(
                                         color = Color.Transparent,
                                         shape = RoundedCornerShape(4.dp),
                                     ),
-                            // Acento de marca MaKaDiMi (antes: color del texto, casi invisible a 1dp).
-                            color = MaterialTheme.colorScheme.primary,
+                            color = playbackAccent,
                             trackColor = Color.Transparent,
                             strokeCap = StrokeCap.Round,
                             drawStopIndicator = {},

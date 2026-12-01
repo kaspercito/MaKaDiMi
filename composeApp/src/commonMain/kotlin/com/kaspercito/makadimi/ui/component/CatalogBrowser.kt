@@ -1,6 +1,9 @@
 package com.kaspercito.makadimi.ui.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +15,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,8 +33,16 @@ import com.kaspercito.domain.mediaservice.handler.QueueData
 import com.kaspercito.domain.repository.SongRepository
 import com.kaspercito.domain.utils.*
 import com.kaspercito.makadimi.ui.icon.LibraryMusic
+import com.kaspercito.makadimi.ui.icon.GraphicEq
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
-import com.kaspercito.makadimi.ui.theme.glassPanel
+import com.kaspercito.makadimi.extension.formatDuration
+import com.kaspercito.makadimi.extension.lengthLabel
+import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
+import com.kaspercito.makadimi.ui.theme.ReferenceIce
+import com.kaspercito.makadimi.ui.theme.ReferenceLilac
+import com.kaspercito.makadimi.ui.theme.ReferenceMuted
+import com.kaspercito.makadimi.ui.theme.ReferencePanel
+import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -41,30 +58,77 @@ internal fun HomeListeningCard(openPlayer: () -> Unit) {
     val now by player.nowPlayingState.collectAsStateWithLifecycle()
     val metadata = now?.mediaItem?.metadata ?: return
     val title = metadata.title?.takeIf(String::isNotBlank) ?: return
-    val shape = MaterialTheme.shapes.large
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            .clip(shape).glassPanel(shape).clickable(onClick = openPlayer).padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val dark = LocalIsDarkTheme.current
+    val colors = MaterialTheme.colorScheme
+    val accent = if (dark) ReferenceIce else colors.primary
+    val muted = if (dark) ReferenceMuted else colors.onSurfaceVariant
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        shape = shape,
+        color = if (dark) ReferencePanel else colors.surfaceContainer,
+        border = BorderStroke(1.dp, if (dark) ReferenceStroke.copy(alpha = 0.76f) else colors.outlineVariant),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(Res.string.catalog_now_playing), style = MaterialTheme.typography.labelLarge)
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            metadata.artist?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = openPlayer).padding(10.dp)) {
+            val coverSize = minOf(116.dp, maxWidth * 0.29f)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(coverSize).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        .background(colors.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(MaKaDiMiIcons.LibraryMusic, null, tint = accent)
+                    AsyncImage(metadata.artworkUri, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(Res.string.catalog_now_playing), color = if (dark) ReferenceLilac else colors.secondary,
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (maxWidth >= 260.dp) Icon(MaKaDiMiIcons.GraphicEq, null, tint = accent, modifier = Modifier.size(25.dp))
+                    }
+                    metadata.artist?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, color = muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    HomeListeningProgress(player, accent, muted)
+                }
             }
         }
-        AsyncImage(
-            model = metadata.artworkUri,
-            contentDescription = null,
-            modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.medium),
-        )
     }
 }
 
 @Composable
-internal fun CatalogButton(initialText: String = "") {
+private fun HomeListeningProgress(player: SharedViewModel, accent: Color, muted: Color) {
+    val timeline by player.timeline.collectAsStateWithLifecycle()
+    if (timeline.isLive) {
+        Text(timeline.lengthLabel(), color = accent, style = MaterialTheme.typography.labelMedium)
+        return
+    }
+    if (timeline.total <= 0L) return
+    val fraction = (timeline.current.toDouble() / timeline.total).coerceIn(0.0, 1.0).toFloat()
+    Spacer(Modifier.height(2.dp))
+    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+        val inset = minOf(4.dp.toPx(), size.width / 2)
+        val start = Offset(inset, center.y)
+        val end = Offset(size.width - inset, center.y)
+        val head = Offset(start.x + (end.x - start.x) * fraction, center.y)
+        drawLine(muted.copy(alpha = 0.28f), start, end, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        if (fraction > 0f) drawLine(accent, start, head, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(accent, radius = inset, center = head)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatDuration(timeline.current.coerceIn(0L, timeline.total)), color = muted, style = MaterialTheme.typography.labelMedium)
+        Text(timeline.lengthLabel(), color = muted, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+internal fun CatalogButton(
+    initialText: String = "",
+    modifier: Modifier = Modifier,
+    tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var scope by rememberSaveable { mutableStateOf(CatalogScope.All) }
@@ -72,8 +136,8 @@ internal fun CatalogButton(initialText: String = "") {
     IconButton(onClick = {
         if (initialText.isNotBlank()) query = initialText.take(160)
         open = true
-    }) {
-        Icon(MaKaDiMiIcons.LibraryMusic, stringResource(Res.string.catalog_title))
+    }, modifier = modifier) {
+        Icon(MaKaDiMiIcons.LibraryMusic, stringResource(Res.string.catalog_title), tint = tint)
     }
     if (!open) return
 

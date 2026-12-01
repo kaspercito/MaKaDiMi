@@ -1153,4 +1153,7 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="wrapped_load_failed">Could not load your recap.</string>
     <string name="wrapped_local_source">MaKaDiMi listening history</string>
     <string name="download_visible_count">Visible downloads: %1$d</string>
+    <string name="home_library_shelf">From your library</string>
+    <string name="home_library_all">See all ›</string>
+    <string name="home_dj_description">Personal mixes for every part of your day.</string>
 </resources>

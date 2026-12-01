@@ -6,7 +6,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -21,18 +20,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -43,8 +37,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -52,8 +44,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -61,7 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,7 +65,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
@@ -87,11 +75,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.eygraber.uri.Uri
 import com.kmpalette.loader.rememberNetworkLoader
 import com.kmpalette.rememberDominantColorState
@@ -102,7 +85,6 @@ import com.kaspercito.domain.data.model.home.HomeItem
 import com.kaspercito.domain.data.model.home.chart.Chart
 import com.kaspercito.domain.data.model.intent.GenericIntent
 import com.kaspercito.domain.data.model.mood.Mood
-import com.kaspercito.domain.extension.now
 import com.kaspercito.domain.manager.DataStoreManager.Values.TRUE
 import com.kaspercito.domain.mediaservice.handler.PlaylistType
 import com.kaspercito.domain.mediaservice.handler.QueueData
@@ -117,11 +99,9 @@ import com.kaspercito.makadimi.extension.artworkScrimBrush
 import com.kaspercito.makadimi.extension.getScreenSizeInfo
 import com.kaspercito.makadimi.extension.isScrollingUp
 import com.kaspercito.makadimi.extension.rgbFactor
-import com.kaspercito.makadimi.extension.ultraThinBarStyle
 import com.kaspercito.makadimi.getPlatform
 import com.kaspercito.makadimi.ui.component.BlogPromoDialog
 import com.kaspercito.makadimi.ui.component.CenterLoadingBox
-import com.kaspercito.makadimi.ui.component.Chip
 import com.kaspercito.makadimi.ui.component.DropdownButton
 import com.kaspercito.makadimi.ui.component.EndOfPage
 import com.kaspercito.makadimi.ui.component.FootgunsStarDialog
@@ -140,31 +120,10 @@ import com.kaspercito.makadimi.ui.component.PromoBanner
 import com.kaspercito.makadimi.ui.component.PromoBannerData
 import com.kaspercito.makadimi.ui.component.QuickPicksItem
 import com.kaspercito.makadimi.ui.component.ReviewDialog
-import com.kaspercito.makadimi.ui.component.RippleIconButton
 import com.kaspercito.makadimi.ui.component.ShareSavedLyricsDialog
 import com.kaspercito.makadimi.ui.component.homeCardAspectRatio
-import com.kaspercito.makadimi.ui.component.rememberHolderPainter
-import com.kaspercito.makadimi.ui.icon.Groups
-import com.kaspercito.makadimi.ui.icon.History
-import com.kaspercito.makadimi.ui.icon.Favorite
-import com.kaspercito.makadimi.ui.icon.DownloadForOffline
-import com.kaspercito.makadimi.ui.icon.TrendingUp
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.Icon
-import makadimi.composeapp.generated.resources.favorite
-import makadimi.composeapp.generated.resources.downloaded
-import makadimi.composeapp.generated.resources.most_played
-import makadimi.composeapp.generated.resources.home_history
-import com.kaspercito.makadimi.ui.icon.Notifications
-import com.kaspercito.makadimi.ui.icon.Settings
-import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.navigation.destination.home.HomeDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.MoodDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.NotificationDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.ListenTogetherDestination
-import makadimi.composeapp.generated.resources.sidebar_spot
-import com.kaspercito.makadimi.ui.navigation.destination.home.RecentlySongsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.ArtistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.PodcastDestination
@@ -172,7 +131,7 @@ import com.kaspercito.makadimi.ui.navigation.destination.list.PlaylistDestinatio
 import com.kaspercito.makadimi.ui.navigation.destination.login.LoginDestination
 import com.kaspercito.makadimi.ui.screen.library.LibraryDynamicPlaylistType
 import com.kaspercito.makadimi.ui.theme.desktopPanelDark
-import com.kaspercito.makadimi.ui.theme.glassPanel
+import com.kaspercito.makadimi.ui.theme.ReferenceNavy
 import com.kaspercito.makadimi.ui.theme.typo
 import com.kaspercito.makadimi.utils.VersionManager
 import com.kaspercito.makadimi.utils.eligiblePromos
@@ -191,18 +150,15 @@ import com.kaspercito.makadimi.viewModel.HomeViewModel.Companion.HOME_PARAMS_SLE
 import com.kaspercito.makadimi.viewModel.HomeViewModel.Companion.HOME_PARAMS_WORKOUT
 import com.kaspercito.makadimi.viewModel.ListState
 import com.kaspercito.makadimi.viewModel.SharedViewModel
-import dev.chrisbanes.haze.blur.hazeBlur
 import io.ktor.http.Url
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import makadimi.composeapp.generated.resources.Res
 import makadimi.composeapp.generated.resources.all
-import makadimi.composeapp.generated.resources.app_name
 import makadimi.composeapp.generated.resources.cancel
 import makadimi.composeapp.generated.resources.chart
 import makadimi.composeapp.generated.resources.commute
@@ -211,10 +167,6 @@ import makadimi.composeapp.generated.resources.energize
 import makadimi.composeapp.generated.resources.feel_good
 import makadimi.composeapp.generated.resources.focus
 import makadimi.composeapp.generated.resources.go_to_log_in_page
-import makadimi.composeapp.generated.resources.good_afternoon
-import makadimi.composeapp.generated.resources.good_evening
-import makadimi.composeapp.generated.resources.good_morning
-import makadimi.composeapp.generated.resources.good_night
 import makadimi.composeapp.generated.resources.let_s_pick_a_playlist_for_you
 import makadimi.composeapp.generated.resources.let_s_start_with_a_radio
 import makadimi.composeapp.generated.resources.log_in_warning
@@ -227,7 +179,6 @@ import makadimi.composeapp.generated.resources.sad
 import makadimi.composeapp.generated.resources.sleep
 import makadimi.composeapp.generated.resources.top_artists
 import makadimi.composeapp.generated.resources.warning
-import makadimi.composeapp.generated.resources.welcome_back
 import makadimi.composeapp.generated.resources.what_is_best_choice_today
 import makadimi.composeapp.generated.resources.workout
 
@@ -276,9 +227,6 @@ fun HomeScreen(
     val moodMomentAndGenre by viewModel.exploreMoodItem.collectAsStateWithLifecycle()
     val chartLoading by viewModel.loadingChart.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
-    var accountShow by rememberSaveable {
-        mutableStateOf(false)
-    }
     val regionChart by viewModel.regionCodeChart.collectAsStateWithLifecycle()
     val reloadDestination by sharedViewModel.reloadDestination.collectAsStateWithLifecycle()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -406,9 +354,6 @@ fun HomeScreen(
                 pullToRefreshState.animateToHidden()
             }
         }
-    }
-    LaunchedEffect(key1 = homeData) {
-        accountShow = homeData.find { it.subtitle == accountInfo?.first } == null
     }
     LaunchedEffect(openAppTime, shareLyricsPermissions) {
         Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
@@ -684,17 +629,16 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         )
     }
 
-    Column(Modifier.fillMaxSize()) {
-        HomeTopAppBar(navController)
+    Column(Modifier.fillMaxSize().background(if (isLightTheme) pageBackground else ReferenceNavy)) {
+        HomeTopAppBar(navController, accountName = accountInfo?.first, accountAvatar = accountInfo?.second)
         Row(
             modifier =
                 Modifier
                     .horizontalScroll(chipRowState)
-                    .padding(vertical = 8.dp, horizontal = 15.dp)
+                    .padding(vertical = 6.dp, horizontal = 14.dp)
                     .background(Color.Transparent),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            com.kaspercito.makadimi.ui.component.CatalogButton()
             listOfHomeChip.forEach { id ->
                 val isSelected =
                     when (params) {
@@ -710,9 +654,8 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         HOME_PARAMS_FOCUS -> id == Res.string.focus
                         else -> id == Res.string.all
                     }
-                Chip(
-                    isAnimated = loading,
-                    isSelected = isSelected,
+                HomeMoodChip(
+                    selected = isSelected,
                     text = stringResource(id),
                 ) {
                     when (id) {
@@ -750,21 +693,22 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
             Crossfade(targetState = loading, label = "Home Shimmer") { loading ->
                 if (!loading) {
                     if (homeData.isEmpty()) {
-                        Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.padding(start = 15.dp, top = 8.dp, end = 15.dp)) {
-                                HomeQuickAccess(navController)
+                        LazyColumn(state = scrollState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            item { HomeDashboard(navController, openPlayer) }
+                            item { HomeLibraryShelf(navController) }
+                            item {
+                                OfflineErrorState(
+                                    modifier = Modifier.fillParentMaxHeight(0.55f),
+                                    onRetry = onRefresh,
+                                    onOpenDownloaded = {
+                                        navController.navigate(
+                                            LibraryDynamicPlaylistDestination(
+                                                type = LibraryDynamicPlaylistType.Downloaded.toStringParams(),
+                                            ),
+                                        )
+                                    },
+                                )
                             }
-                            OfflineErrorState(
-                                modifier = Modifier.weight(1f),
-                                onRetry = onRefresh,
-                                onOpenDownloaded = {
-                                    navController.navigate(
-                                        LibraryDynamicPlaylistDestination(
-                                            type = LibraryDynamicPlaylistType.Downloaded.toStringParams(),
-                                        ),
-                                    )
-                                },
-                            )
                         }
                         return@Crossfade
                     }
@@ -775,12 +719,13 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         item(key = "home_dashboard") {
                             HomeDashboard(navController, openPlayer)
                         }
+                        item(key = "home_library_shelf") { HomeLibraryShelf(navController) }
                         itemsIndexed(homeData, key = { _, item ->
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
                         }) { index, item ->
                             Column {
                                 Box {
-                                if (index == 0) {
+                                if (index == 0 && getPlatform() == Platform.Desktop) {
                                     Box(
                                         modifier =
                                             Modifier
@@ -810,13 +755,6 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                                             .padding(horizontal = 15.dp),
                                 ) {
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    if (index == 0 && accountInfo != null && accountShow) {
-                                        AccountLayout(
-                                            accountName = accountInfo?.first ?: "",
-                                            url = accountInfo?.second ?: "",
-                                        )
-                                        Spacer(Modifier.height(8.dp))
-                                    }
                                     if (item.title == stringResource(Res.string.quick_picks)) {
                                         AnimatedVisibility(
                                             visible =
@@ -989,10 +927,10 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
 
 @Composable
 private fun HomeDashboard(navController: NavController, openPlayer: () -> Unit) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= 760.dp) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
                     com.kaspercito.makadimi.ui.component.DjHeroCard()
                 }
@@ -1003,177 +941,9 @@ private fun HomeDashboard(navController: NavController, openPlayer: () -> Unit) 
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
-                Box(Modifier.padding(horizontal = 16.dp)) { HomeQuickAccess(navController) }
+                Box(Modifier.padding(horizontal = 14.dp)) { HomeQuickAccess(navController) }
                 com.kaspercito.makadimi.ui.component.DjHeroCard()
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HomeTopAppBar(navController: NavController) {
-    val hour =
-        remember {
-            val date = now().time
-            date.hour
-        }
-    TopAppBar(
-        windowInsets =
-            TopAppBarDefaults.windowInsets.exclude(
-                TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Start),
-            ),
-        title = {
-            // Cabecera MaKaDiMi: la marca como etiqueta neón pequeña y el saludo como titular.
-            Column {
-                Text(
-                    text =
-                        when (hour) {
-                            in 6..12 -> {
-                                stringResource(Res.string.good_morning)
-                            }
-
-                            in 13..17 -> {
-                                stringResource(Res.string.good_afternoon)
-                            }
-
-                            in 18..23 -> {
-                                stringResource(Res.string.good_evening)
-                            }
-
-                            else -> {
-                                stringResource(Res.string.good_night)
-                            }
-                        },
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                )
-            }
-        },
-        actions = {
-            androidx.compose.foundation.layout.Row(
-                modifier =
-                    Modifier
-                        .padding(end = 8.dp)
-                        .glassPanel(RoundedCornerShape(topStart = 22.dp, topEnd = 8.dp, bottomEnd = 22.dp, bottomStart = 8.dp), alpha = 0.7f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-            RippleIconButton(imageVector = MaKaDiMiIcons.Notifications, tint = MaterialTheme.colorScheme.onBackground) {
-                navController.navigate(NotificationDestination)
-            }
-            RippleIconButton(imageVector = MaKaDiMiIcons.History, tint = MaterialTheme.colorScheme.onBackground) {
-                navController.navigate(RecentlySongsDestination)
-            }
-            com.kaspercito.makadimi.ui.component.LocalProfileButton(navController)
-            androidx.compose.material3.TextButton(onClick = { navController.navigate(ListenTogetherDestination) }) {
-                Text(stringResource(Res.string.sidebar_spot), maxLines = 1)
-            }
-            }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-            ),
-    )
-}
-
-/**
- * Accesos rápidos de la pantalla de inicio: cuatro tarjetas de cristal (Favoritos, Descargas, Más
- * escuchadas, Historial) para llegar a lo de siempre sin pasar por la biblioteca.
- */
-@Composable
-fun HomeQuickAccess(navController: NavController) {
-    val cs = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.medium
-    val items =
-        listOf(
-            Triple(MaKaDiMiIcons.Favorite, stringResource(Res.string.favorite)) {
-                navController.navigate(LibraryDynamicPlaylistDestination(type = LibraryDynamicPlaylistType.Favorite.toStringParams()))
-            },
-            Triple(MaKaDiMiIcons.DownloadForOffline, stringResource(Res.string.downloaded)) {
-                navController.navigate(LibraryDynamicPlaylistDestination(type = LibraryDynamicPlaylistType.Downloaded.toStringParams()))
-            },
-            Triple(MaKaDiMiIcons.TrendingUp, stringResource(Res.string.most_played)) {
-                navController.navigate(LibraryDynamicPlaylistDestination(type = LibraryDynamicPlaylistType.MostPlayed.toStringParams()))
-            },
-            Triple(MaKaDiMiIcons.History, stringResource(Res.string.home_history)) {
-                navController.navigate(RecentlySongsDestination)
-            },
-        )
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = when {
-            maxWidth / LocalDensity.current.fontScale < 240.dp -> 1
-            maxWidth / LocalDensity.current.fontScale < 640.dp -> 2
-            else -> 4
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.chunked(columns).forEach { group ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    group.forEach { (icon, label, onClick) ->
-                        Row(
-                            modifier = Modifier.weight(1f)
-                                .glassPanel(shape, tint = cs.surfaceContainerHigh)
-                                .clip(shape)
-                                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-                                .padding(horizontal = 12.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(icon, contentDescription = null, tint = cs.primary, modifier = Modifier.size(22.dp))
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = cs.onSurface)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AccountLayout(
-    accountName: String,
-    url: String,
-) {
-    Column {
-        Text(
-            text = stringResource(Res.string.welcome_back),
-            style = typo().bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 3.dp),
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 5.dp),
-        ) {
-            AsyncImage(
-                model =
-                    ImageRequest
-                        .Builder(LocalPlatformContext.current)
-                        .data(url)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .diskCacheKey(url)
-                        .crossfade(true)
-                        .build(),
-                placeholder = rememberHolderPainter(),
-                error = rememberHolderPainter(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(
-                            CircleShape,
-                        ),
-            )
-            Text(
-                text = accountName,
-                style = typo().headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier =
-                    Modifier
-                        .padding(start = 8.dp),
-            )
         }
     }
 }

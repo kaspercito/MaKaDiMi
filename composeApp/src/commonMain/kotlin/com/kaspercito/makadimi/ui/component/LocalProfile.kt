@@ -43,10 +43,17 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
-internal fun LocalProfileButton(navController: NavController) {
+internal fun LocalProfileButton(
+    navController: NavController,
+    trigger: (@Composable (() -> Unit) -> Unit)? = null,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) {
-        Icon(MaKaDiMiIcons.Groups, stringResource(Res.string.local_profile))
+    if (trigger != null) {
+        trigger { open = true }
+    } else {
+        IconButton(onClick = { open = true }) {
+            Icon(MaKaDiMiIcons.Groups, stringResource(Res.string.local_profile))
+        }
     }
     if (!open) return
 

@@ -6,16 +6,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaspercito.domain.repository.ListenTogetherRepository
 import com.kaspercito.makadimi.ui.icon.Groups
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
+import makadimi.composeapp.generated.resources.Res
+import makadimi.composeapp.generated.resources.sidebar_spot
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
@@ -28,16 +34,18 @@ import org.koin.compose.koinInject
  * screen that shows the icon, and the only thing needed is one boolean off a StateFlow.
  */
 @Composable
-fun ListenTogetherIconButton(onClick: () -> Unit) {
+fun ListenTogetherIconButton(
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onBackground,
+    onClick: () -> Unit,
+) {
     val repository = koinInject<ListenTogetherRepository>()
     val room by repository.room.collectAsStateWithLifecycle()
 
-    Box {
-        RippleIconButton(
-            imageVector = MaKaDiMiIcons.Groups,
-            tint = MaterialTheme.colorScheme.onBackground,
-            onClick = onClick,
-        )
+    Box(modifier.size(48.dp)) {
+        IconButton(onClick = onClick, modifier = Modifier.matchParentSize()) {
+            Icon(MaKaDiMiIcons.Groups, stringResource(Res.string.sidebar_spot), tint = tint)
+        }
         if (room.inRoom) {
             // A ring of page colour around the dot: without it the dot merges into the icon's own
             // dark shapes and stops reading as a badge.

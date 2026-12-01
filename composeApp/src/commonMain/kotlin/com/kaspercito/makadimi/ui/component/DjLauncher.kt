@@ -8,12 +8,13 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -43,13 +46,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kaspercito.common.Config.SONG_CLICK
 import com.kaspercito.domain.data.entities.SongEntity
 import com.kaspercito.domain.dj.DjSession
 import com.kaspercito.domain.manager.DataStoreManager
@@ -58,26 +66,30 @@ import com.kaspercito.domain.utils.toTrack
 import com.kaspercito.data.dj.DjQueueBuilder
 import com.kaspercito.makadimi.ui.theme.LeafShapeLarge
 import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
-import com.kaspercito.makadimi.ui.theme.neonBorder
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.kaspercito.makadimi.ui.theme.auroraBrush
 import com.kaspercito.makadimi.ui.theme.monoFontFamily
 import com.kaspercito.makadimi.ui.theme.neonGlow
+import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
+import com.kaspercito.makadimi.ui.theme.ReferenceLilac
+import com.kaspercito.makadimi.ui.theme.ReferenceMuted
+import com.kaspercito.makadimi.ui.theme.ReferencePanel
+import com.kaspercito.makadimi.ui.theme.ReferenceStroke
+import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
+import com.kaspercito.makadimi.ui.icon.PlayArrow
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import makadimi.composeapp.generated.resources.Res
 import makadimi.composeapp.generated.resources.dj_active
-import makadimi.composeapp.generated.resources.dj_cta
 import makadimi.composeapp.generated.resources.dj_eyebrow_off
 import makadimi.composeapp.generated.resources.dj_eyebrow_on
 import makadimi.composeapp.generated.resources.dj_feature_fresh
 import makadimi.composeapp.generated.resources.dj_feature_taste
 import makadimi.composeapp.generated.resources.dj_feature_voice
 import makadimi.composeapp.generated.resources.dj_preparing
-import makadimi.composeapp.generated.resources.dj_restart
-import makadimi.composeapp.generated.resources.dj_card_subtitle
+import makadimi.composeapp.generated.resources.home_dj_description
 import makadimi.composeapp.generated.resources.dj_description
 import makadimi.composeapp.generated.resources.dj_need_key
 import makadimi.composeapp.generated.resources.dj_no_songs
@@ -248,55 +260,80 @@ fun DjHeroCard(
     val active = aiDj == DataStoreManager.TRUE
     var showSheet by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(cs.surfaceContainer)
-                .border(1.dp, cs.outlineVariant, RoundedCornerShape(22.dp))
-                .clickable { showSheet = true },
+    val dark = LocalIsDarkTheme.current
+    val accent = if (dark) ReferenceLilac else cs.secondary
+    Surface(
+        onClick = { showSheet = true },
+        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, if (dark) ReferenceStroke.copy(alpha = 0.73f) else cs.outlineVariant),
+        color = if (dark) ReferencePanel else cs.surfaceContainer,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DjOrb(active = active, size = 58.dp)
+            DjStudioArt(Modifier.size(width = 84.dp, height = 62.dp).clip(RoundedCornerShape(7.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                DjEyebrow(active)
                 Text(
                     stringResource(Res.string.dj_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    stringResource(if (active) Res.string.dj_active else Res.string.dj_card_subtitle),
+                    stringResource(if (active) Res.string.dj_active else Res.string.home_dj_description),
                     style = MaterialTheme.typography.bodySmall,
-                    color = cs.onSurfaceVariant,
+                    color = if (dark) ReferenceMuted else cs.onSurfaceVariant,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                DjEqualizer(active = active)
-                Text(
-                    stringResource(if (active) Res.string.dj_restart else Res.string.dj_cta),
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(auroraBrush())
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                    color = Color.White,
-                    fontFamily = monoFontFamily(),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.4.sp,
-                )
+            Box(
+                Modifier.size(width = 38.dp, height = 28.dp).border(1.dp, accent, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(MaKaDiMiIcons.PlayArrow, null, tint = accent, modifier = Modifier.size(19.dp))
             }
         }
     }
     if (showSheet) DjSheet(onDismiss = { showSheet = false })
+}
+
+@Composable
+private fun DjStudioArt(modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            Brush.radialGradient(
+                listOf(Color(0xFF367AAE), Color(0xFF103258), Color(0xFF050D1B)),
+                center = Offset(w * 0.44f, h * 0.16f),
+                radius = w * 0.75f,
+            ),
+        )
+        drawLine(Color(0xFF4381A8), Offset(0f, h * 0.83f), Offset(w, h * 0.83f), strokeWidth = 1.dp.toPx())
+        drawOval(Color(0xFF326F9F), topLeft = Offset(w * 0.05f, h * 0.85f), size = Size(w * 0.29f, h * 0.08f))
+        drawOval(Color(0xFF326F9F), topLeft = Offset(w * 0.66f, h * 0.85f), size = Size(w * 0.29f, h * 0.08f))
+        val silhouette = Path().apply {
+            moveTo(w * 0.17f, h)
+            quadraticTo(w * 0.22f, h * 0.67f, w * 0.41f, h * 0.62f)
+            lineTo(w * 0.59f, h * 0.62f)
+            quadraticTo(w * 0.78f, h * 0.67f, w * 0.83f, h)
+            close()
+        }
+        val shadow = Color(0xFF060D18)
+        drawPath(silhouette, shadow)
+        drawOval(shadow, topLeft = Offset(w * 0.38f, h * 0.22f), size = Size(w * 0.24f, h * 0.46f))
+        drawArc(
+            Color(0xFF8BC2E9), 180f, 180f, false,
+            topLeft = Offset(w * 0.365f, h * 0.21f),
+            size = Size(w * 0.27f, h * 0.46f),
+            style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round),
+        )
+        drawLine(shadow, Offset(w * 0.37f, h * 0.44f), Offset(w * 0.37f, h * 0.57f), 3.dp.toPx(), StrokeCap.Round)
+        drawLine(shadow, Offset(w * 0.63f, h * 0.44f), Offset(w * 0.63f, h * 0.57f), 3.dp.toPx(), StrokeCap.Round)
+    }
 }
 
 /** Una línea de la lista "qué hace el DJ": punto de color + texto. */

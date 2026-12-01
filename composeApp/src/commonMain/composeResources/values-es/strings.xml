@@ -1113,4 +1113,7 @@
     <string name="wrapped_load_failed">No se pudo cargar tu resumen.</string>
     <string name="wrapped_local_source">Historial de MaKaDiMi</string>
     <string name="download_visible_count">Descargas visibles: %1$d</string>
+    <string name="home_library_shelf">De tu biblioteca</string>
+    <string name="home_library_all">Ver todo ›</string>
+    <string name="home_dj_description">Mixes para cada momento de tu día.</string>
 </resources>
