@@ -6,6 +6,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
@@ -57,16 +60,20 @@ fun AppNavigationGraph(
     ) {
         // Bottom bar destinations
         composable<HomeDestination> {
-            HomeScreen(
-                openPlayer = showNowPlayingSheet,
-                onScrolling = onScrolling,
-                navController = navController,
-            )
+            Box(Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
+                HomeScreen(
+                    openPlayer = showNowPlayingSheet,
+                    onScrolling = onScrolling,
+                    navController = navController,
+                )
+            }
         }
         composable<SearchDestination> {
-            SearchScreen(
-                navController = navController,
-            )
+            Box(Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
+                SearchScreen(
+                    navController = navController,
+                )
+            }
         }
         composable<LibraryDestination> {
             LibraryScreen(

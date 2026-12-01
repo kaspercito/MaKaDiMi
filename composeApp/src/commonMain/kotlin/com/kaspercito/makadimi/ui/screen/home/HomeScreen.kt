@@ -1,7 +1,6 @@
 package com.kaspercito.makadimi.ui.screen.home
 
 import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -10,7 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -163,8 +162,9 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.navigation.destination.home.HomeDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.MoodDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.NotificationDestination
+import com.kaspercito.makadimi.ui.navigation.destination.home.ListenTogetherDestination
+import makadimi.composeapp.generated.resources.sidebar_spot
 import com.kaspercito.makadimi.ui.navigation.destination.home.RecentlySongsDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.SettingsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.ArtistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.PodcastDestination
@@ -191,10 +191,7 @@ import com.kaspercito.makadimi.viewModel.HomeViewModel.Companion.HOME_PARAMS_SLE
 import com.kaspercito.makadimi.viewModel.HomeViewModel.Companion.HOME_PARAMS_WORKOUT
 import com.kaspercito.makadimi.viewModel.ListState
 import com.kaspercito.makadimi.viewModel.SharedViewModel
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import io.ktor.http.Url
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -372,12 +369,6 @@ fun HomeScreen(
         mutableStateOf<PromoBannerData?>(null)
     }
 
-    var topAppBarHeightPx by rememberSaveable {
-        mutableIntStateOf(0)
-    }
-
-    val hazeState =
-        rememberHazeState()
 
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.firstVisibleItemIndex }
@@ -693,11 +684,55 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         )
     }
 
-    Box {
-        PullToRefreshBox(
+    Column(Modifier.fillMaxSize()) {
+        HomeTopAppBar(navController)
+        Row(
             modifier =
                 Modifier
-                    .hazeSource(hazeState),
+                    .horizontalScroll(chipRowState)
+                    .padding(vertical = 8.dp, horizontal = 15.dp)
+                    .background(Color.Transparent),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            com.kaspercito.makadimi.ui.component.CatalogButton()
+            listOfHomeChip.forEach { id ->
+                val isSelected =
+                    when (params) {
+                        HOME_PARAMS_RELAX -> id == Res.string.relax
+                        HOME_PARAMS_SLEEP -> id == Res.string.sleep
+                        HOME_PARAMS_ENERGIZE -> id == Res.string.energize
+                        HOME_PARAMS_SAD -> id == Res.string.sad
+                        HOME_PARAMS_ROMANCE -> id == Res.string.romance
+                        HOME_PARAMS_FEEL_GOOD -> id == Res.string.feel_good
+                        HOME_PARAMS_WORKOUT -> id == Res.string.workout
+                        HOME_PARAMS_PARTY -> id == Res.string.party
+                        HOME_PARAMS_COMMUTE -> id == Res.string.commute
+                        HOME_PARAMS_FOCUS -> id == Res.string.focus
+                        else -> id == Res.string.all
+                    }
+                Chip(
+                    isAnimated = loading,
+                    isSelected = isSelected,
+                    text = stringResource(id),
+                ) {
+                    when (id) {
+                        Res.string.all -> viewModel.setParams(null)
+                        Res.string.relax -> viewModel.setParams(HOME_PARAMS_RELAX)
+                        Res.string.sleep -> viewModel.setParams(HOME_PARAMS_SLEEP)
+                        Res.string.energize -> viewModel.setParams(HOME_PARAMS_ENERGIZE)
+                        Res.string.sad -> viewModel.setParams(HOME_PARAMS_SAD)
+                        Res.string.romance -> viewModel.setParams(HOME_PARAMS_ROMANCE)
+                        Res.string.feel_good -> viewModel.setParams(HOME_PARAMS_FEEL_GOOD)
+                        Res.string.workout -> viewModel.setParams(HOME_PARAMS_WORKOUT)
+                        Res.string.party -> viewModel.setParams(HOME_PARAMS_PARTY)
+                        Res.string.commute -> viewModel.setParams(HOME_PARAMS_COMMUTE)
+                        Res.string.focus -> viewModel.setParams(HOME_PARAMS_FOCUS)
+                    }
+                }
+            }
+        }
+        PullToRefreshBox(
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
             state = pullToRefreshState,
             onRefresh = onRefresh,
             isRefreshing = isRefreshing,
@@ -705,15 +740,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                 PullToRefreshDefaults.Indicator(
                     state = pullToRefreshState,
                     isRefreshing = isRefreshing,
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(
-                                top =
-                                    with(LocalDensity.current) {
-                                        topAppBarHeightPx.toDp()
-                                    },
-                            ),
+                    modifier = Modifier.align(Alignment.TopCenter),
                     containerColor = PullToRefreshDefaults.indicatorContainerColor,
                     color = PullToRefreshDefaults.indicatorColor,
                     maxDistance = PullToRefreshDefaults.PositionalThreshold,
@@ -724,8 +751,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                 if (!loading) {
                     if (homeData.isEmpty()) {
                         Column(Modifier.fillMaxSize()) {
-                            val topPadding = with(LocalDensity.current) { topAppBarHeightPx.toDp() }
-                            Box(Modifier.padding(start = 15.dp, top = topPadding + 8.dp, end = 15.dp)) {
+                            Box(Modifier.padding(start = 15.dp, top = 8.dp, end = 15.dp)) {
                                 HomeQuickAccess(navController)
                             }
                             OfflineErrorState(
@@ -783,13 +809,6 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                                         Modifier
                                             .padding(horizontal = 15.dp),
                                 ) {
-                                    if (index == 0) {
-                                        Spacer(
-                                            Modifier.height(
-                                                with(LocalDensity.current) { topAppBarHeightPx.toDp() },
-                                            ),
-                                        )
-                                    }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     if (index == 0 && accountInfo != null && accountShow) {
                                         AccountLayout(
@@ -860,7 +879,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                             }
                         }
                         item {
-                            AnimatedVisibility(
+                            androidx.compose.animation.AnimatedVisibility(
                                 homeListState == ListState.PAGINATING,
                                 enter = expandVertically() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically(),
@@ -875,7 +894,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         }
                         if (homeListState == ListState.PAGINATION_EXHAUST) {
                             items(newRelease, key = { it.hashCode() }) {
-                                AnimatedVisibility(
+                                androidx.compose.animation.AnimatedVisibility(
                                     visible = newRelease.isNotEmpty(),
                                 ) {
                                     Box(
@@ -891,7 +910,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                                 }
                             }
                             item {
-                                AnimatedVisibility(
+                                androidx.compose.animation.AnimatedVisibility(
                                     visible = moodMomentAndGenre != null,
                                 ) {
                                     Box(
@@ -966,104 +985,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         }
                     }
                 } else {
-                    Column {
-                        Spacer(
-                            Modifier.height(
-                                with(LocalDensity.current) {
-                                    topAppBarHeightPx.toDp()
-                                },
-                            ),
-                        )
-                        HomeShimmer()
-                    }
-                }
-            }
-        }
-        AnimatedContent(
-            targetState = scrollState.firstVisibleItemIndex == 0 && scrollState.firstVisibleItemScrollOffset == 0,
-            transitionSpec = {
-                fadeIn(tween(300)).togetherWith(fadeOut(tween(300)))
-            },
-        ) { target ->
-            Column(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .then(
-                            if (target) {
-                                Modifier.background(Color.Transparent)
-                            } else {
-                                Modifier
-                                    .hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle())
-                            },
-                        ).onGloballyPositioned { coordinates ->
-                            topAppBarHeightPx = coordinates.size.height
-                        },
-            ) {
-                AnimatedVisibility(
-                    visible = isScrollingUp,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    HomeTopAppBar(navController)
-                }
-                AnimatedVisibility(
-                    visible = !isScrollingUp,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    Spacer(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(
-                                    WindowInsets.statusBars,
-                                ),
-                    )
-                }
-                Row(
-                    modifier =
-                        Modifier
-                            .horizontalScroll(chipRowState)
-                            .padding(vertical = 8.dp, horizontal = 15.dp)
-                            .background(Color.Transparent),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOfHomeChip.forEach { id ->
-                        val isSelected =
-                            when (params) {
-                                HOME_PARAMS_RELAX -> id == Res.string.relax
-                                HOME_PARAMS_SLEEP -> id == Res.string.sleep
-                                HOME_PARAMS_ENERGIZE -> id == Res.string.energize
-                                HOME_PARAMS_SAD -> id == Res.string.sad
-                                HOME_PARAMS_ROMANCE -> id == Res.string.romance
-                                HOME_PARAMS_FEEL_GOOD -> id == Res.string.feel_good
-                                HOME_PARAMS_WORKOUT -> id == Res.string.workout
-                                HOME_PARAMS_PARTY -> id == Res.string.party
-                                HOME_PARAMS_COMMUTE -> id == Res.string.commute
-                                HOME_PARAMS_FOCUS -> id == Res.string.focus
-                                else -> id == Res.string.all
-                            }
-                        Chip(
-                            isAnimated = loading,
-                            isSelected = isSelected,
-                            text = stringResource(id),
-                        ) {
-                            when (id) {
-                                Res.string.all -> viewModel.setParams(null)
-                                Res.string.relax -> viewModel.setParams(HOME_PARAMS_RELAX)
-                                Res.string.sleep -> viewModel.setParams(HOME_PARAMS_SLEEP)
-                                Res.string.energize -> viewModel.setParams(HOME_PARAMS_ENERGIZE)
-                                Res.string.sad -> viewModel.setParams(HOME_PARAMS_SAD)
-                                Res.string.romance -> viewModel.setParams(HOME_PARAMS_ROMANCE)
-                                Res.string.feel_good -> viewModel.setParams(HOME_PARAMS_FEEL_GOOD)
-                                Res.string.workout -> viewModel.setParams(HOME_PARAMS_WORKOUT)
-                                Res.string.party -> viewModel.setParams(HOME_PARAMS_PARTY)
-                                Res.string.commute -> viewModel.setParams(HOME_PARAMS_COMMUTE)
-                                Res.string.focus -> viewModel.setParams(HOME_PARAMS_FOCUS)
-                            }
-                        }
-                    }
+                    HomeShimmer()
                 }
             }
         }
@@ -1112,7 +1034,6 @@ fun HomeTopAppBar(navController: NavController) {
             }
         },
         actions = {
-            com.kaspercito.makadimi.ui.component.CatalogButton()
             androidx.compose.foundation.layout.Row(
                 modifier =
                     Modifier
@@ -1127,8 +1048,8 @@ fun HomeTopAppBar(navController: NavController) {
                 navController.navigate(RecentlySongsDestination)
             }
             com.kaspercito.makadimi.ui.component.LocalProfileButton(navController)
-            RippleIconButton(imageVector = MaKaDiMiIcons.Settings, tint = MaterialTheme.colorScheme.onBackground) {
-                navController.navigate(SettingsDestination)
+            androidx.compose.material3.TextButton(onClick = { navController.navigate(ListenTogetherDestination) }) {
+                Text(stringResource(Res.string.sidebar_spot), maxLines = 1)
             }
             }
         },

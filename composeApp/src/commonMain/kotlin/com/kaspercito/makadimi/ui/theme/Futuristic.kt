@@ -106,18 +106,8 @@ fun Modifier.glassPanel(
 ): Modifier {
     val cs = MaterialTheme.colorScheme
     if (LocalReducedEffects.current) return background(tint, shape)
-    val sheen = androidx.compose.runtime.remember(tint, alpha, cs.primary, cs.tertiary) {
-        Brush.linearGradient(
-            listOf(
-                androidx.compose.ui.graphics.lerp(tint, cs.primary, 0.16f).copy(alpha = alpha),
-                tint.copy(alpha = (alpha + 0.18f).coerceAtMost(1f)),
-                androidx.compose.ui.graphics.lerp(tint, cs.tertiary, 0.08f).copy(alpha = alpha),
-            ),
-        )
-    }
-    return this
-        .background(sheen, shape)
-        .neonBorder(shape, alpha = borderAlpha * 0.6f)
+    return background(tint.copy(alpha = alpha.coerceIn(0f, 1f)), shape)
+        .border(1.dp, cs.outlineVariant.copy(alpha = borderAlpha.coerceIn(0f, 1f)), shape)
 }
 
 /**

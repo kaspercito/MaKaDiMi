@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -252,17 +253,9 @@ fun DjHeroCard(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .neonGlow(cs.primary.copy(alpha = if (active) 0.22f else 0.12f), 22.dp)
-                .clip(LeafShapeLarge)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            cs.primary.copy(alpha = 0.34f),
-                            cs.secondary.copy(alpha = 0.18f),
-                            cs.surfaceContainerHigh,
-                        ),
-                    ),
-                ).neonBorder(LeafShapeLarge, alpha = 0.75f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(cs.surfaceContainer)
+                .border(1.dp, cs.outlineVariant, RoundedCornerShape(22.dp))
                 .clickable { showSheet = true },
     ) {
         Row(

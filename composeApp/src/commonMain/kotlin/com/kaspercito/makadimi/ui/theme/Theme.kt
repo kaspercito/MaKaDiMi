@@ -82,34 +82,34 @@ fun parseThemeColorHex(hex: String): Color? {
     return argb.toLongOrNull(16)?.let { Color(it) }
 }
 
-private val WineDark = darkColorScheme(
-    primary = Color(0xFFFF94B2), onPrimary = Color(0xFF431122),
-    primaryContainer = Color(0xFF5F293B), onPrimaryContainer = Color(0xFFFFE0E8),
-    secondary = Color(0xFF71DED0), onSecondary = Color(0xFF003832),
-    secondaryContainer = Color(0xFF174D46), onSecondaryContainer = Color(0xFFACF5E9),
-    tertiary = Color(0xFFF0BB9E), onTertiary = Color(0xFF42291B),
-    background = Color(0xFF100F13), onBackground = Color(0xFFF8F4F6),
-    surface = Color(0xFF1B191F), onSurface = Color(0xFFF8F4F6),
-    surfaceContainerLowest = Color(0xFF100F13), surfaceContainerLow = Color(0xFF1B191F),
-    surfaceContainer = Color(0xFF221D24), surfaceContainerHigh = Color(0xFF29252D),
-    surfaceContainerHighest = Color(0xFF342C36), surfaceVariant = Color(0xFF342C36),
-    onSurfaceVariant = Color(0xFFC9BCC4), outline = Color(0xFF9E8A96),
-    outlineVariant = Color(0xFF4C3E48), surfaceTint = Color(0xFFFF94B2),
+private val MidnightDark = darkColorScheme(
+    primary = Color(0xFFB4D5F1), onPrimary = Color(0xFF142940),
+    primaryContainer = Color(0xFF263A53), onPrimaryContainer = Color(0xFFEAF5FF),
+    secondary = Color(0xFFCEC3EB), onSecondary = Color(0xFF2B2441),
+    secondaryContainer = Color(0xFF3C3451), onSecondaryContainer = Color(0xFFE8DEFF),
+    tertiary = Color(0xFFAFC3DA), onTertiary = Color(0xFF263748),
+    background = Color(0xFF0B0F17), onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF111823), onSurface = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFF0B0F17), surfaceContainerLow = Color(0xFF111823),
+    surfaceContainer = Color(0xFF151D29), surfaceContainerHigh = Color(0xFF192333),
+    surfaceContainerHighest = Color(0xFF223044), surfaceVariant = Color(0xFF223044),
+    onSurfaceVariant = Color(0xFFBAC7D8), outline = Color(0xFF8A9BB0),
+    outlineVariant = Color(0xFF2B394B), surfaceTint = Color(0xFFB4D5F1),
 )
 
-private val WineLight = lightColorScheme(
-    primary = Color(0xFF922347), onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFD9E3), onPrimaryContainer = Color(0xFF3D071B),
-    secondary = Color(0xFF006B61), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFADF1E6), onSecondaryContainer = Color(0xFF002822),
+private val IceLight = lightColorScheme(
+    primary = Color(0xFF315777), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD7E9F9), onPrimaryContainer = Color(0xFF10283D),
+    secondary = Color(0xFF655581), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE9DFF8), onSecondaryContainer = Color(0xFF261B37),
     tertiary = Color(0xFF884D32), onTertiary = Color.White,
-    background = Color(0xFFFAF7F8), onBackground = Color(0xFF211A20),
-    surface = Color.White, onSurface = Color(0xFF211A20),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFFAF7F8),
+    background = Color(0xFFF4F7FB), onBackground = Color(0xFF162130),
+    surface = Color.White, onSurface = Color(0xFF162130),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF4F7FB),
     surfaceContainer = Color(0xFFF5EFF2), surfaceContainerHigh = Color(0xFFF1E9ED),
     surfaceContainerHighest = Color(0xFFE9DFE5), surfaceVariant = Color(0xFFE9DFE5),
-    onSurfaceVariant = Color(0xFF61545D), outline = Color(0xFF786873),
-    outlineVariant = Color(0xFFD6C7D0), surfaceTint = Color(0xFF922347),
+    onSurfaceVariant = Color(0xFF43556A), outline = Color(0xFF786873),
+    outlineVariant = Color(0xFFD6C7D0), surfaceTint = Color(0xFF315777),
 )
 
 private val MakadimiShapes = Shapes(
@@ -143,14 +143,14 @@ fun AppTheme(
     val colorScheme = wallpaperScheme ?: if (customSeed != null) {
         rememberDynamicColorScheme(seedColor = customSeed, isDark = isDark, style = PaletteStyle.Vibrant)
     } else {
-        if (isDark) WineDark else WineLight
+        if (isDark) MidnightDark else IceLight
     }
     val forcedDarkScheme =
         when {
             isDark -> colorScheme
             customSeed != null ->
                 rememberDynamicColorScheme(seedColor = customSeed, isDark = true, style = PaletteStyle.Vibrant)
-            else -> WineDark
+            else -> MidnightDark
         }
     SystemBarAppearanceEffect(isDark)
     MaterialExpressiveTheme(

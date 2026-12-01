@@ -78,7 +78,6 @@ import com.kaspercito.makadimi.expect.ui.layerBackdrop
 import com.kaspercito.makadimi.expect.ui.rememberBackdrop
 import com.kaspercito.makadimi.extension.copy
 import com.kaspercito.makadimi.ui.component.AppBottomNavigationBar
-import com.kaspercito.makadimi.ui.component.AppNavigationRail
 import com.kaspercito.makadimi.ui.component.DesktopSidebar
 import com.kaspercito.makadimi.ui.theme.artworkAmbient
 import com.kaspercito.makadimi.ui.component.LiquidGlassAppBottomNavigationBar
@@ -545,7 +544,7 @@ fun App(
                             },
                         )
                     }
-                    if (!isTablet) {
+                    if (!isTablet || !isDesktopShell) {
                         AnimatedVisibility(
                             isNavBarVisible,
                             enter = fadeIn() + slideInHorizontally(),
@@ -606,14 +605,6 @@ fun App(
                                 },
                                 reload = viewModel::reloadDestination,
                             )
-                        } else if (!isDesktopShell && isTablet && !isInFullscreen) {
-                            AppNavigationRail(
-                                navController = navController,
-                                showAnalyticsTab = showAnalyticsTab,
-                                showMixForYouTab = showMixForYouTab,
-                            ) { klass ->
-                                viewModel.reloadDestination(klass)
-                            }
                         }
                         // Desktop only: the content sits in its own rounded panel floating on a
                         // pure black window, Spotify style, while the rail stays flat black
@@ -668,37 +659,6 @@ fun App(
                                         },
                                     )
                                 }
-                            }
-                            this@Row.AnimatedVisibility(
-                                modifier =
-                                    Modifier
-                                        .padding(innerPadding)
-                                        .align(Alignment.BottomCenter),
-                                visible = isShowMiniPlayer && !isDesktopShell && isTablet && !isInFullscreen,
-                                enter = fadeIn() + slideInHorizontally(),
-                                exit = fadeOut(),
-                            ) {
-                                MiniPlayer(
-                                    Modifier
-                                        .height(if (useLiquidGlass) 56.dp else 60.dp)
-                                        .fillMaxWidth(0.8f)
-                                        .padding(horizontal = 12.dp)
-                                        .padding(bottom = 4.dp),
-                                    backdrop = backdrop,
-                                    navController = navController,
-                                    onClick = {
-                                        isShowNowPlaylistScreen = true
-                                    },
-                                    onClose = {
-                                        viewModel.stopPlayer()
-                                        viewModel.isServiceRunning = false
-                                    },
-                                    // The page lives in the Now Playing panel, so the panel opens with it.
-                                    onOpenFullscreenLyrics = {
-                                        viewModel.requestFullscreenLyrics()
-                                        isShowNowPlaylistScreen = true
-                                    },
-                                )
                             }
                         }
                         if (isTablet && isTabletLandscape && !isInFullscreen) {

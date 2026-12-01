@@ -279,17 +279,25 @@ fun MiniPlayer(
         // visible one.
         var showQuickControls by rememberSaveable { mutableStateOf(false) }
         if (showQuickControls) QuickPlaybackSheet(onDismiss = { showQuickControls = false })
-        val miniPlayerShape = MaterialTheme.shapes.extraLarge
+        val miniPlayerShape = RoundedCornerShape(22.dp)
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
             if (useGlassSurface) {
                 Color.Transparent
             } else {
                 // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
-                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+                MaterialTheme.colorScheme.surfaceContainer
             }
         // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
         val isFlat = !useGlassSurface
+        var showAndroidQueue by rememberSaveable { mutableStateOf(false) }
+        if (showAndroidQueue && navController != null) {
+            QueueBottomSheet(
+                onDismiss = { showAndroidQueue = false },
+                navController = navController,
+                onNavigateToOtherScreen = { showAndroidQueue = false },
+            )
+        }
         Card(
             shape = miniPlayerShape,
             colors =
@@ -298,7 +306,7 @@ fun MiniPlayer(
                     disabledContainerColor = cardColor,
                 ),
             // Mismo borde neón que la barra inferior para que ambas cápsulas formen un conjunto.
-            border = if (isFlat) BorderStroke(1.dp, neonBrush()) else null,
+            border = if (isFlat) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
             modifier =
                 modifier
                     .then(
@@ -543,12 +551,20 @@ fun MiniPlayer(
                             sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                         }
                     }
+                    if (navController != null) {
+                        androidx.compose.material3.IconButton(
+                            onClick = { showAndroidQueue = true },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(MaKaDiMiIcons.QueueMusic, stringResource(Res.string.queue), tint = textColor)
+                        }
+                    }
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
                     Box(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat) Modifier.background(auroraBrush(), RoundedCornerShape(50)) else Modifier),
+                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -570,8 +586,7 @@ fun MiniPlayer(
 
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
                 }
-                // The flat card shows progress as the ring around its artwork instead.
-                if (!isFlat) {
+                Box(Modifier.matchParentSize()) {
                     Box(
                         modifier =
                             Modifier
