@@ -71,6 +71,7 @@ internal fun HomeListeningCard(openPlayer: () -> Unit) {
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = openPlayer).padding(10.dp)) {
             val coverSize = minOf(116.dp, maxWidth * 0.29f)
+            val showEqualizer = maxWidth >= 260.dp
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(coverSize).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
@@ -86,7 +87,7 @@ internal fun HomeListeningCard(openPlayer: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (maxWidth >= 260.dp) Icon(MaKaDiMiIcons.GraphicEq, null, tint = accent, modifier = Modifier.size(25.dp))
+                        if (showEqualizer) Icon(MaKaDiMiIcons.GraphicEq, null, tint = accent, modifier = Modifier.size(25.dp))
                     }
                     metadata.artist?.takeIf { it.isNotBlank() }?.let {
                         Text(it, color = muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
