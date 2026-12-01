@@ -13,7 +13,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -191,7 +191,7 @@ fun SpotifyLoginScreen(
         }
 
         // Top App Bar with haze effect
-        TopAppBar(
+        MusicTopAppBar(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)

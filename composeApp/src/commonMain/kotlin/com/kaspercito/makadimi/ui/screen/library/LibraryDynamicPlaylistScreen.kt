@@ -24,7 +24,7 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -560,7 +560,7 @@ fun LibraryDynamicPlaylistScreen(
                 else -> null
             }
         Box {
-            TopAppBar(
+            MusicTopAppBar(
                 title = {
                     Column {
                         Text(

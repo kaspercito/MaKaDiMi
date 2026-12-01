@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -194,7 +194,7 @@ fun MixForYouScreen(
                     topAppBarHeight = with(density) { coordinates.size.height.toDp() }
                 },
         ) {
-            TopAppBar(
+            MusicTopAppBar(
                 title = {
                     Text(
                         text = stringResource(Res.string.mix_for_you),

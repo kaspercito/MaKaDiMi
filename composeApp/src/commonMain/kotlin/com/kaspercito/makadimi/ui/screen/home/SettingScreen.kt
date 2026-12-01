@@ -55,7 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -3675,7 +3675,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                     ),
                 header = {
                     item {
-                        TopAppBar(
+                        MusicTopAppBar(
                             windowInsets = WindowInsets(0, 0, 0, 0),
                             title = {
                                 Text(
@@ -3741,7 +3741,7 @@ private fun SettingTopBar(
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
-    TopAppBar(
+    MusicTopAppBar(
         title = {
             Text(
                 text = stringResource(Res.string.settings),

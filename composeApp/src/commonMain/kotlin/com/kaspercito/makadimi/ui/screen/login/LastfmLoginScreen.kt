@@ -24,7 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -227,7 +227,7 @@ fun LastfmLoginScreen(
             Spacer(Modifier.height(48.dp))
         }
 
-        TopAppBar(
+        MusicTopAppBar(
             modifier = Modifier.align(Alignment.TopCenter),
             colors =
                 TopAppBarDefaults.topAppBarColors(

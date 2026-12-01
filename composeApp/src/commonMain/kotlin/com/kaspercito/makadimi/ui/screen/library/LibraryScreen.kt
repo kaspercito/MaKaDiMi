@@ -44,7 +44,7 @@ import makadimi.composeapp.generated.resources.collection_recent_downloads
 import makadimi.composeapp.generated.resources.playlist_offline_favorites
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -586,7 +586,7 @@ fun LibraryScreen(
                 topAppBarHeight = with(density) { coordinates.size.height.toDp() }
             },
     ) {
-        TopAppBar(
+        MusicTopAppBar(
             title = {
                 Text(
                     text = stringResource(Res.string.library),

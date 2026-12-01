@@ -83,18 +83,18 @@ fun parseThemeColorHex(hex: String): Color? {
 }
 
 private val MidnightDark = darkColorScheme(
-    primary = Color(0xFFB4D5F1), onPrimary = Color(0xFF142940),
+    primary = ReferenceIce, onPrimary = ReferenceNavy,
     primaryContainer = Color(0xFF263A53), onPrimaryContainer = Color(0xFFEAF5FF),
-    secondary = Color(0xFFCEC3EB), onSecondary = Color(0xFF2B2441),
+    secondary = ReferenceLilac, onSecondary = Color(0xFF2B2441),
     secondaryContainer = Color(0xFF3C3451), onSecondaryContainer = Color(0xFFE8DEFF),
     tertiary = Color(0xFFAFC3DA), onTertiary = Color(0xFF263748),
-    background = Color(0xFF0B0F17), onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF111823), onSurface = Color(0xFFFFFFFF),
-    surfaceContainerLowest = Color(0xFF0B0F17), surfaceContainerLow = Color(0xFF111823),
-    surfaceContainer = Color(0xFF151D29), surfaceContainerHigh = Color(0xFF192333),
+    background = ReferenceNavy, onBackground = Color.White,
+    surface = ReferencePanel, onSurface = Color.White,
+    surfaceContainerLowest = ReferenceNavy, surfaceContainerLow = ReferencePanel,
+    surfaceContainer = Color(0xFF121B2C), surfaceContainerHigh = Color(0xFF192438),
     surfaceContainerHighest = Color(0xFF223044), surfaceVariant = Color(0xFF223044),
-    onSurfaceVariant = Color(0xFFBAC7D8), outline = Color(0xFF8A9BB0),
-    outlineVariant = Color(0xFF2B394B), surfaceTint = Color(0xFFB4D5F1),
+    onSurfaceVariant = ReferenceMuted, outline = ReferenceStroke,
+    outlineVariant = Color(0xFF3A4C62), surfaceTint = ReferenceIce,
 )
 
 private val IceLight = lightColorScheme(
@@ -106,18 +106,18 @@ private val IceLight = lightColorScheme(
     background = Color(0xFFF4F7FB), onBackground = Color(0xFF162130),
     surface = Color.White, onSurface = Color(0xFF162130),
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF4F7FB),
-    surfaceContainer = Color(0xFFF5EFF2), surfaceContainerHigh = Color(0xFFF1E9ED),
-    surfaceContainerHighest = Color(0xFFE9DFE5), surfaceVariant = Color(0xFFE9DFE5),
-    onSurfaceVariant = Color(0xFF43556A), outline = Color(0xFF786873),
-    outlineVariant = Color(0xFFD6C7D0), surfaceTint = Color(0xFF315777),
+    surfaceContainer = Color(0xFFEAF0F8), surfaceContainerHigh = Color(0xFFE3EBF5),
+    surfaceContainerHighest = Color(0xFFDCE6F2), surfaceVariant = Color(0xFFDCE6F2),
+    onSurfaceVariant = Color(0xFF43556A), outline = Color(0xFF64768B),
+    outlineVariant = Color(0xFFBFCBDD), surfaceTint = Color(0xFF315777),
 )
 
 private val MakadimiShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)

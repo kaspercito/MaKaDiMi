@@ -1,6 +1,7 @@
 package com.kaspercito.makadimi.ui.screen.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
@@ -84,6 +84,7 @@ import com.kaspercito.makadimi.ui.theme.ReferencePanel
 import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -109,26 +110,31 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Icon(MaKaDiMiIcons.GraphicEq, null, tint = secondAccent, modifier = Modifier.size(23.dp))
-            Text(
-                "MaKaDiMi",
-                modifier = Modifier.weight(1f),
-                style = TextStyle(brush = Brush.horizontalGradient(listOf(accent, secondAccent)), fontSize = 19.sp, fontWeight = FontWeight.Bold),
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(0.43f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Image(painterResource(Res.drawable.app_icon), null, modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)))
+                Text(
+                    "MaKaDiMi",
+                    style = TextStyle(brush = Brush.horizontalGradient(listOf(accent, secondAccent)), fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                )
+            }
             LocalProfileButton(navController) { open ->
                 Row(
-                    Modifier.clip(CircleShape).clickable(
+                    Modifier.weight(0.57f).clip(RoundedCornerShape(10.dp)).clickable(
                         role = Role.Button,
                         onClickLabel = stringResource(Res.string.local_profile),
                         onClick = open,
                     ).heightIn(min = 44.dp).padding(horizontal = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (accountName.orEmpty().isNotBlank()) {
-                        Text(accountName.orEmpty(), modifier = Modifier.widthIn(max = 110.dp), style = MaterialTheme.typography.labelMedium,
-                            color = if (dark) ReferenceMuted else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            accountName.orEmpty(),
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (dark) ReferenceMuted else colors.onSurfaceVariant,
+                        )
                     }
                     if (accountAvatar.orEmpty().isNotBlank()) {
                         AsyncImage(accountAvatar, null, modifier = Modifier.size(26.dp).clip(CircleShape), contentScale = ContentScale.Crop)
@@ -257,12 +263,13 @@ internal fun HomeQuickAccess(navController: NavController) {
 internal fun HomeLibraryShelf(navController: NavController) {
     val repository: LocalPlaylistRepository = koinInject()
     val playlists by remember(repository) { repository.getAllLocalPlaylists() }.collectAsStateWithLifecycle(emptyList())
+    if (playlists.isEmpty()) return
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
     val accent = if (dark) ReferenceLilac else colors.primary
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(Res.string.home_library_shelf), modifier = Modifier.weight(1f),
+            Text(stringResource(Res.string.your_playlists), modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 stringResource(Res.string.home_library_all),

@@ -35,7 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -190,7 +190,7 @@ fun NotificationScreen(
                     topAppBarHeight = with(density) { coordinates.size.height.toDp() }
                 },
         ) {
-            TopAppBar(
+            MusicTopAppBar(
                 title = {
                     Text(
                         text = stringResource(Res.string.notification),

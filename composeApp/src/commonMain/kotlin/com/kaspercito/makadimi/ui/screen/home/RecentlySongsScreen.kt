@@ -14,7 +14,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -259,7 +259,7 @@ fun RecentlySongsScreen(
         }
 
         // Top App Bar with haze effect
-        TopAppBar(
+        MusicTopAppBar(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)

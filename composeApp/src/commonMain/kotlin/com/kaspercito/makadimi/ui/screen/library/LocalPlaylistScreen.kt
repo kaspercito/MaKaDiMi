@@ -71,7 +71,7 @@ import makadimi.composeapp.generated.resources.playlist_folder_name
 import makadimi.composeapp.generated.resources.playlist_folder_hint
 import androidx.compose.material3.FilterChip
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.material3.TopAppBar
+import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -1757,7 +1757,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         enter = fadeIn() + slideInVertically(),
         exit = fadeOut() + slideOutVertically(),
     ) {
-        TopAppBar(
+        MusicTopAppBar(
             windowInsets =
                 TopAppBarDefaults.windowInsets.exclude(
                     TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Start),

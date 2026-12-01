@@ -634,8 +634,9 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         Row(
             modifier =
                 Modifier
+                    .padding(horizontal = 14.dp)
                     .horizontalScroll(chipRowState)
-                    .padding(vertical = 6.dp, horizontal = 14.dp)
+                    .padding(vertical = 6.dp)
                     .background(Color.Transparent),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

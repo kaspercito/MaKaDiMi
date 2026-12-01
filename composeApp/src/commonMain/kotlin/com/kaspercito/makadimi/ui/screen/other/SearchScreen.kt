@@ -122,6 +122,7 @@ import com.kaspercito.makadimi.ui.component.NowPlayingBottomSheet
 import com.kaspercito.makadimi.ui.component.PlaylistFullWidthItems
 import com.kaspercito.makadimi.ui.component.ShimmerSearchItem
 import com.kaspercito.makadimi.ui.component.SongFullWidthItems
+import com.kaspercito.makadimi.ui.component.musicHeaderDivider
 import com.kaspercito.makadimi.ui.component.selection.SelectedSongsBottomSheet
 import com.kaspercito.makadimi.ui.component.selection.SongSelectionTopAppBar
 import com.kaspercito.makadimi.ui.component.selection.rememberSongSelectionState
@@ -1026,7 +1027,7 @@ fun SearchScreen(
         }
         if (!selectionState.isActive) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                Modifier.fillMaxWidth().musicHeaderDivider().padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

@@ -33,7 +33,6 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.Star
 import com.kaspercito.makadimi.ui.icon.StarBorder
 import com.kaspercito.makadimi.ui.navigation.destination.home.AnalyticsDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.ListenTogetherDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.SettingsDestination
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
@@ -80,9 +79,6 @@ internal fun LocalProfileButton(
                         TextButton(onClick = { open = false; navController.navigate(AnalyticsDestination) }) {
                             Text(stringResource(Res.string.analytics))
                         }
-                    }
-                    TextButton(onClick = { open = false; navController.navigate(ListenTogetherDestination) }) {
-                        Text(stringResource(Res.string.sidebar_spot))
                     }
                     TextButton(onClick = { open = false; navController.navigate(SettingsDestination) }) {
                         Text(stringResource(Res.string.settings))
