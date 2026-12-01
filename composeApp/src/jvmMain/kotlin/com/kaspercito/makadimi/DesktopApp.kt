@@ -69,7 +69,7 @@ import org.koin.mp.KoinPlatform.getKoin
 import org.makadimi.lastfm.configLastfm
 import makadimi.composeapp.generated.resources.Res
 import makadimi.composeapp.generated.resources.app_name
-import makadimi.composeapp.generated.resources.circle_app_icon
+import makadimi.composeapp.generated.resources.makadimi_desktop_icon
 import makadimi.composeapp.generated.resources.close_miniplayer
 import makadimi.composeapp.generated.resources.explicit_content_blocked
 import makadimi.composeapp.generated.resources.open_app
@@ -279,7 +279,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
         // Tray menus are narrow, so long titles would stretch the popup.
         val trayLabel: (String) -> String = { if (it.length > 40) it.take(39).trimEnd() + "…" else it }
         Tray(
-            icon = painterResource(Res.drawable.circle_app_icon),
+            icon = painterResource(Res.drawable.makadimi_desktop_icon),
             tooltip =
                 when {
                     hasTrack && nowPlayingArtist.isNotBlank() -> "$nowPlayingTitle — $nowPlayingArtist"
@@ -332,12 +332,26 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                 isVisible = false
             },
             title = stringResource(Res.string.app_name),
-            icon = painterResource(Res.drawable.circle_app_icon),
+            icon = painterResource(Res.drawable.makadimi_desktop_icon),
             undecorated = !nativeTitleBar,
             transparent = !nativeTitleBar,
             state = windowState,
             visible = isVisible,
         ) {
+            if (System.getProperty("os.name", "").startsWith("Windows", ignoreCase = true)) {
+                val themeMode by sharedViewModel.getThemeMode().collectAsState(DataStoreManager.THEME_MODE_DARK)
+                val darkTitleBar = isDarkTheme(themeMode)
+                DisposableEffect(window, darkTitleBar) {
+                    val listener = object : WindowAdapter() {
+                        override fun windowOpened(event: WindowEvent) {
+                            applyWindowsTitleBar(window, darkTitleBar)
+                        }
+                    }
+                    window.addWindowListener(listener)
+                    applyWindowsTitleBar(window, darkTitleBar)
+                    onDispose { window.removeWindowListener(listener) }
+                }
+            }
             // Returning from macOS System Settings is the only reliable time to learn whether the
             // user enabled notifications after denying the one-shot system prompt.
             DisposableEffect(window) {

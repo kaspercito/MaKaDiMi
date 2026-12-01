@@ -196,6 +196,7 @@ kotlin {
             implementation(libs.native.tray)
             implementation(libs.nucleus.core.runtime)
             implementation(projects.mediaJvmUi)
+            implementation(libs.jna)
             // Login sync QR code
             implementation(libs.zxing.core)
         }

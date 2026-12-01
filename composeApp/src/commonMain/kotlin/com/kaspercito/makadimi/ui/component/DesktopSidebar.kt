@@ -28,7 +28,11 @@ import com.kaspercito.makadimi.ui.icon.KeyboardDoubleArrowRight
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.QueueMusic
 import com.kaspercito.makadimi.ui.icon.Settings
+import com.kaspercito.makadimi.ui.navigation.destination.home.HomeDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.SettingsDestination
+import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
+import com.kaspercito.makadimi.ui.navigation.destination.list.LocalPlaylistDestination
+import com.kaspercito.makadimi.ui.navigation.destination.list.PlaylistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDestination
 import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -49,8 +53,15 @@ internal fun DesktopSidebar(
     val entry by navController.currentBackStackEntryAsState()
     val colors = MaterialTheme.colorScheme
     fun goTo(route: Any) {
-        if (entry?.destination?.hasRoute(route::class) == true) {
+        if (navController.currentDestination?.hasRoute(route::class) == true) {
             reload(route::class)
+        } else if (route == HomeDestination) {
+            // Home is the root. Discard the detail stack instead of restoring it as a tab.
+            if (!navController.popBackStack(navController.graph.startDestinationId, inclusive = false)) {
+                navController.navigate(HomeDestination) {
+                    launchSingleTop = true
+                }
+            }
         } else {
             navController.navigate(route) {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -63,7 +74,7 @@ internal fun DesktopSidebar(
     Column(
         Modifier.width(if (expanded) 196.dp else 64.dp)
             .fillMaxHeight()
-            .background(colors.surfaceContainerLow)
+            .background(colors.surfaceContainerLowest)
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -101,11 +112,13 @@ internal fun DesktopSidebar(
         HorizontalDivider(Modifier.padding(vertical = 6.dp))
         val library = BottomNavScreen.Library
         SidebarItem(stringResource(library.title), expanded,
-            entry?.destination?.hasRoute(LibraryDestination::class) == true,
+            entry?.destination?.hasRoute(LibraryDestination::class) == true ||
+                entry?.destination?.hasRoute(LibraryDynamicPlaylistDestination::class) == true,
             library.icon,
         ) { goTo(library.destination) }
         SidebarItem(stringResource(Res.string.sidebar_playlists), expanded,
-            false,
+            entry?.destination?.hasRoute(LocalPlaylistDestination::class) == true ||
+                entry?.destination?.hasRoute(PlaylistDestination::class) == true,
             { Icon(MaKaDiMiIcons.QueueMusic, null) }, openPlaylists,
         )
         SidebarItem(stringResource(Res.string.settings), expanded,
@@ -124,12 +137,12 @@ private fun SidebarItem(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
+    val shape = MaterialTheme.shapes.medium
     var focused by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
-            .background(if (selected) colors.primaryContainer else colors.surfaceContainerLow)
-            .border(1.dp, if (focused) colors.secondary else Color.Transparent, shape)
+            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .border(1.dp, if (focused) colors.secondary else if (selected) colors.outlineVariant else Color.Transparent, shape)
             .onFocusChanged { focused = it.isFocused }
             .selectable(selected, role = Role.Tab, onClick = onClick)
             .then(if (expanded) Modifier.padding(horizontal = 12.dp) else Modifier.semantics {
@@ -139,7 +152,7 @@ private fun SidebarItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides
-            if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
         ) {
             icon()
             if (expanded) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,

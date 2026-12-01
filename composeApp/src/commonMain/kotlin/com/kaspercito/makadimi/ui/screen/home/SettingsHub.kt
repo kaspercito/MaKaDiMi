@@ -41,8 +41,6 @@ import androidx.compose.ui.unit.sp
 import com.kaspercito.makadimi.ui.icon.Close
 import com.kaspercito.makadimi.ui.icon.Search
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
-import com.kaspercito.makadimi.ui.theme.LeafShape
-import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
 import com.kaspercito.makadimi.extension.getScreenSizeInfo
 import com.kaspercito.makadimi.ui.theme.neonBrush
 import com.kaspercito.makadimi.ui.theme.typo
@@ -107,7 +105,7 @@ fun SettingsHub(
                     }
                 }
             },
-            shape = LeafShape,
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -130,7 +128,7 @@ fun SettingsHub(
 
         val columns = when {
             screenWidth / fontScale < 280 -> 1
-            screenWidth < 410 || fontScale >= 1.3f -> 2
+            screenWidth / fontScale < 620 -> 2
             screenWidth >= 680 -> 4
             else -> 3
         }
@@ -148,9 +146,9 @@ fun SettingsHub(
                                 Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(LeafShapeSmall)
+                                    .clip(MaterialTheme.shapes.medium)
                                     .background(cs.surfaceContainerLow)
-                                    .border(1.dp, cs.outlineVariant.copy(alpha = 0.65f), LeafShapeSmall)
+                                    .border(1.dp, cs.outlineVariant.copy(alpha = 0.65f), MaterialTheme.shapes.medium)
                                     .clickable(role = Role.Button) {
                                         lastSection = entry.key
                                         focusManager.clearFocus()
@@ -163,7 +161,7 @@ fun SettingsHub(
                                 modifier =
                                     Modifier
                                         .size(40.dp)
-                                        .clip(LeafShapeSmall)
+                                        .clip(MaterialTheme.shapes.medium)
                                         .background(iconGradient),
                                 contentAlignment = Alignment.Center,
                             ) {

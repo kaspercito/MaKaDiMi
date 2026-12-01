@@ -1152,4 +1152,5 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="wrapped_next">Next story</string>
     <string name="wrapped_load_failed">Could not load your recap.</string>
     <string name="wrapped_local_source">MaKaDiMi listening history</string>
+    <string name="download_visible_count">Visible downloads: %1$d</string>
 </resources>

@@ -4,7 +4,6 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.ArrowForwardIos
 import com.kaspercito.makadimi.ui.theme.neonBorder
 import com.kaspercito.makadimi.ui.theme.glassPanel
-import com.kaspercito.makadimi.ui.theme.LeafShapeLarge
 import androidx.compose.material3.SwitchDefaults
 import com.kaspercito.makadimi.ui.theme.neonBrush
 import androidx.compose.foundation.background
@@ -98,7 +97,7 @@ fun SettingItem(
                 Modifier
                     .fillMaxWidth()
                     .padding(
-                        vertical = 12.dp,
+                        vertical = 15.dp,
                         horizontal = SettingRowPaddingHorizontal,
                     ),
             verticalAlignment = Alignment.CenterVertically,
@@ -108,14 +107,14 @@ fun SettingItem(
                     modifier =
                         Modifier
                             .size(40.dp)
-                            .clip(com.kaspercito.makadimi.ui.theme.LeafShapeSmall)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -264,6 +263,6 @@ private fun settingGroupColor(): Color =
         MaterialTheme.colorScheme.surfaceContainer
     }
 
-private val SettingGroupShape = LeafShapeLarge
+private val SettingGroupShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
 private val SettingRowPaddingHorizontal = 16.dp
 private val SettingDividerThickness = 0.5.dp

@@ -97,6 +97,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import makadimi.composeapp.generated.resources.Res
+import makadimi.composeapp.generated.resources.download_visible_count
 import makadimi.composeapp.generated.resources.album_length
 import makadimi.composeapp.generated.resources.artists
 import makadimi.composeapp.generated.resources.downloaded
@@ -218,6 +219,12 @@ fun LibraryDynamicPlaylistScreen(
         val type = LibraryDynamicPlaylistType.toType(type)
         if (type == LibraryDynamicPlaylistType.Downloaded) {
             item {
+                Text(
+                    text = stringResource(Res.string.download_visible_count, visibleDownloads.size),
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+                )
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

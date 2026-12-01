@@ -37,9 +37,9 @@ import makadimi.composeapp.generated.resources.space_mono_regular
  */
 
 /** Geometría de marca: esquinas opuestas grandes y pequeñas, como una hoja / pastilla cortada. */
-val LeafShape = RoundedCornerShape(topStart = 22.dp, topEnd = 6.dp, bottomEnd = 22.dp, bottomStart = 6.dp)
-val LeafShapeLarge = RoundedCornerShape(topStart = 30.dp, topEnd = 8.dp, bottomEnd = 30.dp, bottomStart = 8.dp)
-val LeafShapeSmall = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomEnd = 14.dp, bottomStart = 4.dp)
+val LeafShape = RoundedCornerShape(16.dp)
+val LeafShapeLarge = RoundedCornerShape(24.dp)
+val LeafShapeSmall = RoundedCornerShape(10.dp)
 
 /** Degradado de marca: del acento principal al terciario (verde neón -> lima). */
 @Composable

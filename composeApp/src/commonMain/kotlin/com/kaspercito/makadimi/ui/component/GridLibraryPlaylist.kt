@@ -1,6 +1,5 @@
 package com.kaspercito.makadimi.ui.component
 
-import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.basicMarquee
@@ -60,7 +59,6 @@ import com.kaspercito.domain.data.type.ChartItem
 import com.kaspercito.domain.data.type.MonthlyRecapItem
 import com.kaspercito.domain.data.type.PlaylistType
 import com.kaspercito.domain.utils.LocalResource
-import com.kaspercito.makadimi.extension.angledGradientBackground
 import com.kaspercito.makadimi.extension.isScrollingUp
 import com.kaspercito.makadimi.ui.icon.Add
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
@@ -70,7 +68,6 @@ import com.kaspercito.makadimi.ui.navigation.destination.list.PlaylistDestinatio
 import com.kaspercito.makadimi.ui.navigation.destination.list.PodcastDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kaspercito.makadimi.ui.screen.library.LibraryDynamicPlaylistType
-import com.kaspercito.makadimi.ui.theme.seed
 import com.kaspercito.makadimi.ui.theme.typo
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -80,27 +77,18 @@ import makadimi.composeapp.generated.resources.search_playlists
 import makadimi.composeapp.generated.resources.sort_az
 import kotlin.math.roundToInt
 
-/**
- * Columns for every grid built on [GridLibraryPlaylist] — the Library tabs, Wrapped and Mix for you.
- *
- * The count is whichever brings the artwork closest to 150dp, so every cell on a page is the same
- * size and a wider window adds columns instead of stretching them. `Adaptive(minSize = 120.dp)`
- * treated 120 as a floor instead, which on a 1404dp window meant eleven columns of ~108dp artwork.
- *
- * Never fewer than three: the column count must follow the window, not the device's density, and a
- * 360–412dp phone would otherwise round down to two. Below 480dp this gives exactly the three columns
- * `Adaptive(120.dp)` did, so phones keep the grid they have.
- */
+/** Large covers in narrow layouts, with extra columns added as width becomes available. */
 internal object LibraryGridCells : GridCells {
     // The artwork plus the 10dp start + 10dp end padding every item in these grids carries.
-    private val TargetCellWidth = 150.dp + 20.dp
+    private val TargetCellWidth = 178.dp + 20.dp
 
     override fun Density.calculateCrossAxisCellSizes(
         availableSize: Int,
         spacing: Int,
     ): List<Int> {
         val target = TargetCellWidth.roundToPx() + spacing
-        val count = ((availableSize + spacing).toFloat() / target).roundToInt().coerceAtLeast(3)
+        val count = if (availableSize < 300.dp.roundToPx()) 1 else
+            ((availableSize + spacing).toFloat() / target).roundToInt().coerceAtLeast(2)
         // The same split GridCells.Fixed makes: leftover pixels go one each to the first columns.
         val usable = availableSize - spacing * (count - 1)
         return List(count) { usable / count + if (it < usable % count) 1 else 0 }
@@ -226,59 +214,14 @@ internal inline fun <reified T> GridLibraryPlaylist(
                         }
                     }
                     if (createNewPlaylist != null) {
-                        item {
-                            Box(
-                                modifier =
-                                    Modifier.clickable {
-                                        createNewPlaylist()
-                                    },
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = createNewPlaylist,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                shape = MaterialTheme.shapes.medium,
                             ) {
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .padding(10.dp),
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(1f)
-                                            .clip(LeafShapeSmall)
-                                            .angledGradientBackground(
-                                                colors =
-                                                    listOf(
-                                                        seed,
-                                                        Color.White.copy(alpha = 0.8f),
-                                                    ),
-                                                degrees = 45f,
-                                            ),
-                                        Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            modifier = Modifier.size(84.dp),
-                                            imageVector = MaKaDiMiIcons.Add,
-                                            tint = Color.White,
-                                            contentDescription = null,
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(Res.string.create),
-                                        style = typo().titleSmall,
-                                        // Sits on the page background, not on the tile, so it has
-                                        // to follow the theme — hard-coded white vanished in light
-                                        // theme while every other tile label stayed readable.
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        maxLines = 1,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .wrapContentHeight(align = Alignment.CenterVertically)
-                                                .padding(top = 8.dp)
-                                                .basicMarquee(
-                                                    iterations = Int.MAX_VALUE,
-                                                    animationMode = MarqueeAnimationMode.Immediately,
-                                                ).focusable(),
-                                    )
-                                }
+                                Icon(MaKaDiMiIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Text(stringResource(Res.string.create), modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }

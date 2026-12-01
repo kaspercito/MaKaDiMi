@@ -164,6 +164,7 @@ import makadimi.composeapp.generated.resources.no_results_found
 import makadimi.composeapp.generated.resources.playlists
 import makadimi.composeapp.generated.resources.podcasts
 import makadimi.composeapp.generated.resources.retry
+import makadimi.composeapp.generated.resources.search
 import makadimi.composeapp.generated.resources.search_for
 import makadimi.composeapp.generated.resources.search_for_songs_artists_albums_playlists_and_more
 import makadimi.composeapp.generated.resources.song
@@ -1023,7 +1024,20 @@ fun SearchScreen(
                 windowInsets = WindowInsets(0),
             )
         }
-        com.kaspercito.makadimi.ui.component.CatalogButton(searchText)
+        if (!selectionState.isActive) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(Res.string.search),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
+                )
+                com.kaspercito.makadimi.ui.component.CatalogButton(searchText)
+            }
+        }
         // Search Bar with Animated Placeholder
         SearchBar(
             inputField = {

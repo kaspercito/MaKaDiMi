@@ -1112,4 +1112,5 @@
     <string name="wrapped_next">Historia siguiente</string>
     <string name="wrapped_load_failed">No se pudo cargar tu resumen.</string>
     <string name="wrapped_local_source">Historial de MaKaDiMi</string>
+    <string name="download_visible_count">Descargas visibles: %1$d</string>
 </resources>

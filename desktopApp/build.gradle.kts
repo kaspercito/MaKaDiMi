@@ -210,7 +210,7 @@ compose.desktop {
                     libs.versions.version.name
                         .get()
                         .removeSuffix("-hf")
-                iconFile.set(rootDir.resolve("composeApp/icon/circle_app_icon.ico"))
+                iconFile.set(rootDir.resolve("composeApp/icon/makadimi_windows.ico"))
             }
             linux {
                 includeAllModules = true

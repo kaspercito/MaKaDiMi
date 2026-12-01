@@ -132,6 +132,13 @@ fun SongFullWidthItems(
     rightView: @Composable (() -> Unit)? = null,
     forceDark: Boolean = LocalForceDarkText.current,
 ) {
+    val rowShape = RoundedCornerShape(12.dp)
+    val colors = MaterialTheme.colorScheme
+    val rowColor = when {
+        isSelected -> colors.primaryContainer
+        isPlaying -> colors.secondaryContainer.copy(alpha = 0.72f)
+        else -> colors.surfaceContainerLow.copy(alpha = 0.70f)
+    }
     val contentColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val subtitleColor = if (forceDark) Color(0xC4FFFFFF) else MaterialTheme.colorScheme.onSurfaceVariant
     val maxOffset = 360f
@@ -178,10 +185,12 @@ fun SongFullWidthItems(
         Box(
             modifier =
                 modifier
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
                     .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                    .background(
-                        if (isSelected) seed.copy(alpha = 0.18f) else Color.Transparent,
-                    ).combinedClickable(
+                    .clip(rowShape)
+                    .background(rowColor)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.58f), rowShape)
+                    .combinedClickable(
                         onClick = {
                             if (selectionMode) {
                                 onSelectToggle?.invoke(itemVideoId)

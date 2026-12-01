@@ -772,8 +772,8 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        item(key = "home_listening_card") {
-                            com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
+                        item(key = "home_dashboard") {
+                            HomeDashboard(navController, openPlayer)
                         }
                         itemsIndexed(homeData, key = { _, item ->
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
@@ -816,10 +816,6 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                                             url = accountInfo?.second ?: "",
                                         )
                                         Spacer(Modifier.height(8.dp))
-                                    }
-                                    if (index == 0) {
-                                        HomeQuickAccess(navController = navController)
-                                        Spacer(Modifier.height(14.dp))
                                     }
                                     if (item.title == stringResource(Res.string.quick_picks)) {
                                         AnimatedVisibility(
@@ -875,7 +871,6 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                                     }
                                 }
                                 }
-                                if (index == 0) com.kaspercito.makadimi.ui.component.DjHeroCard()
                             }
                         }
                         item {
@@ -992,6 +987,29 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
     }
 }
 
+@Composable
+private fun HomeDashboard(navController: NavController, openPlayer: () -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 760.dp) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
+                    com.kaspercito.makadimi.ui.component.DjHeroCard()
+                }
+                Box(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                    HomeQuickAccess(navController)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
+                Box(Modifier.padding(horizontal = 16.dp)) { HomeQuickAccess(navController) }
+                com.kaspercito.makadimi.ui.component.DjHeroCard()
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTopAppBar(navController: NavController) {
@@ -1067,7 +1085,7 @@ fun HomeTopAppBar(navController: NavController) {
 @Composable
 fun HomeQuickAccess(navController: NavController) {
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 6.dp, bottomEnd = 20.dp, bottomStart = 6.dp)
+    val shape = MaterialTheme.shapes.medium
     val items =
         listOf(
             Triple(MaKaDiMiIcons.Favorite, stringResource(Res.string.favorite)) {

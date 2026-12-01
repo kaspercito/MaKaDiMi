@@ -34,9 +34,6 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.SkipNext
 import com.kaspercito.makadimi.ui.icon.SkipPrevious
 import com.kaspercito.makadimi.ui.theme.seed
-import com.kaspercito.makadimi.ui.theme.LeafShapeLarge
-import com.kaspercito.makadimi.ui.theme.auroraBrush
-import com.kaspercito.makadimi.ui.theme.neonGlow
 import com.kaspercito.makadimi.viewModel.UIEvent
 
 @Composable
@@ -134,14 +131,11 @@ fun PlayerControlLayout(
                     Modifier
                         .size(bigIcon.second)
                         .aspectRatio(1f)
+                        .clip(if (plainPlayPause) CircleShape else MaterialTheme.shapes.large)
                         .then(
-                            if (plainPlayPause) {
-                                Modifier
-                            } else {
-                                Modifier.neonGlow(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), 18.dp)
-                            },
-                        ).clip(if (plainPlayPause) CircleShape else LeafShapeLarge)
-                        .then(if (plainPlayPause) Modifier else Modifier.background(auroraBrush()))
+                            if (plainPlayPause) Modifier
+                            else Modifier.background(MaterialTheme.colorScheme.primaryContainer),
+                        )
                         .clickable {
                             onUIEvent(UIEvent.PlayPause)
                         },
@@ -151,14 +145,14 @@ fun PlayerControlLayout(
                     if (!isPlaying) {
                         Icon(
                             imageVector = MaKaDiMiIcons.PlayArrow,
-                            tint = if (plainPlayPause) contentColor else MaterialTheme.colorScheme.onPrimary,
+                            tint = if (plainPlayPause) contentColor else MaterialTheme.colorScheme.onPrimaryContainer,
                             contentDescription = "",
                             modifier = Modifier.size(if (plainPlayPause) bigIcon.first else bigIcon.first * 0.6f),
                         )
                     } else {
                         Icon(
                             imageVector = MaKaDiMiIcons.Pause,
-                            tint = if (plainPlayPause) contentColor else MaterialTheme.colorScheme.onPrimary,
+                            tint = if (plainPlayPause) contentColor else MaterialTheme.colorScheme.onPrimaryContainer,
                             contentDescription = "",
                             modifier = Modifier.size(if (plainPlayPause) bigIcon.first else bigIcon.first * 0.6f),
                         )
