@@ -44,6 +44,7 @@ import org.koin.compose.koinInject
 @Composable
 internal fun LocalProfileButton(
     navController: NavController,
+    accountName: String? = null,
     trigger: (@Composable (() -> Unit) -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -59,6 +60,7 @@ internal fun LocalProfileButton(
     val store: DataStoreManager = koinInject()
     val accountFlow = remember(store) { store.getString("AccountName") }
     val account by accountFlow.collectAsStateWithLifecycle(null)
+    val profileName = accountName?.takeIf { it.isNotBlank() } ?: account?.takeIf { it.isNotBlank() }
     val tracking by store.localTrackingEnabled.collectAsStateWithLifecycle(DataStoreManager.FALSE)
     var showRatings by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
@@ -69,7 +71,7 @@ internal fun LocalProfileButton(
                 RatedSongList()
             } else {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(account?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.guest),
+                    Text(profileName ?: stringResource(Res.string.guest),
                         style = MaterialTheme.typography.titleMedium)
                     RatingSummary()
                     TextButton(onClick = { showRatings = true }) {

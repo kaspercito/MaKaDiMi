@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -111,41 +110,41 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.weight(0.43f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Image(painterResource(Res.drawable.app_icon), null, modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)))
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(30.dp))
                 Text(
                     "MaKaDiMi",
                     style = TextStyle(brush = Brush.horizontalGradient(listOf(accent, secondAccent)), fontSize = 19.sp, fontWeight = FontWeight.Bold),
                 )
             }
-            LocalProfileButton(navController) { open ->
-                Row(
-                    Modifier.weight(0.57f).clip(RoundedCornerShape(10.dp)).clickable(
+            LocalProfileButton(navController, accountName = accountName) { open ->
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).clickable(
                         role = Role.Button,
                         onClickLabel = stringResource(Res.string.local_profile),
                         onClick = open,
-                    ).heightIn(min = 44.dp).padding(horizontal = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
+                    ),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (accountName.orEmpty().isNotBlank()) {
-                        Text(
-                            accountName.orEmpty(),
-                            modifier = Modifier.weight(1f, fill = false),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (dark) ReferenceMuted else colors.onSurfaceVariant,
-                        )
-                    }
-                    if (accountAvatar.orEmpty().isNotBlank()) {
-                        AsyncImage(accountAvatar, null, modifier = Modifier.size(26.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                    } else {
-                        Icon(MaKaDiMiIcons.Groups, stringResource(Res.string.local_profile), tint = accent, modifier = Modifier.size(22.dp))
+                    Box(
+                        Modifier.size(32.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (accountName.isNullOrBlank()) {
+                            Icon(MaKaDiMiIcons.Groups, null, tint = accent, modifier = Modifier.size(18.dp))
+                        } else {
+                            Text(accountName.trim().take(1).uppercase(), color = accent,
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                        if (!accountAvatar.isNullOrBlank()) {
+                            AsyncImage(accountAvatar, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                        }
                     }
                 }
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val compact = maxWidth / LocalDensity.current.fontScale < 312.dp
+            val compact = maxWidth / LocalDensity.current.fontScale < 402.dp
             val actionSize = if (maxWidth < 250.dp) 36.dp else 42.dp
             val actions: @Composable () -> Unit = {
                 Surface(shape = CircleShape, color = Color.Transparent, border = BorderStroke(1.dp, stroke)) {
@@ -171,9 +170,9 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                     lineHeight = 28.sp, fontWeight = FontWeight.Bold)
             }
             if (compact) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     title(Modifier)
-                    actions()
+                    Box(Modifier.align(Alignment.End)) { actions() }
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
