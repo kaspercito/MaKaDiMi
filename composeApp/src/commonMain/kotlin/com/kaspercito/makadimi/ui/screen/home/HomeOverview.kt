@@ -119,10 +119,17 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                     scaleX = 0.82f + 0.18f * entry
                     scaleY = scaleX
                 })
-                Text(
-                    if (doomsday) "MaKaDiMi · Doomsday" else "MaKaDiMi",
-                    style = TextStyle(brush = Brush.horizontalGradient(listOf(accent, secondAccent)), fontSize = 19.sp, fontWeight = FontWeight.Bold),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(greeting, color = text, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val name = accountName?.takeIf { it.isNotBlank() }?.let(::profileDisplayName)
+                    Text(
+                        listOfNotNull(name, "Doomsday".takeIf { doomsday }).joinToString(" · ").ifEmpty { "MaKaDiMi" },
+                        color = if (doomsday) accent else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             LocalProfileButton(navController, accountName = accountName) { open ->
                 Box(
@@ -172,27 +179,7 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                     }
                 }
             }
-            val title: @Composable (Modifier) -> Unit = { modifier ->
-                Text(greeting, modifier, color = text, fontSize = if (compact || maxWidth >= 390.dp) 26.sp else 22.sp,
-                    lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-            }
-            if (compact) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    title(Modifier)
-                    accountName?.takeIf { it.isNotBlank() }?.let {
-                        Text(profileDisplayName(it), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    actions()
-                }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        title(Modifier)
-                        accountName?.takeIf { it.isNotBlank() }?.let { Text(profileDisplayName(it), color = colors.onSurfaceVariant) }
-                    }
-                    actions()
-                }
-            }
+            actions()
         }
         if (doomsday) {
             Canvas(Modifier.fillMaxWidth().height(10.dp)) {

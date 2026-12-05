@@ -217,7 +217,7 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
-        <activity-alias android:name=".DoomLauncher" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/ic_doom_launcher">
+        <activity-alias android:name=".DoomLauncher" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_doom_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

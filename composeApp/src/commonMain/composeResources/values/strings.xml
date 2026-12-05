@@ -1170,4 +1170,8 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="wrapped_local_title">Your library snapshot</string>
     <string name="wrapped_local_summary">No listening history for this year. Your library has %1$d favorites and %2$d downloads.</string>
     <string name="wrapped_local_top">Most played in your library · %1$s</string>
+    <string name="wrapped_local_story_note">A snapshot of your library. Annual listening stats will appear once there is recorded history.</string>
+    <string name="wrapped_local_story_top">Most played in your library</string>
+    <string name="wrapped_story_previous">Previous</string>
+    <string name="wrapped_story_next">Next</string>
 </resources>

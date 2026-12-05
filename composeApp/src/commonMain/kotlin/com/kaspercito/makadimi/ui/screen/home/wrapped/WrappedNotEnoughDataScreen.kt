@@ -1,217 +1,131 @@
 package com.kaspercito.makadimi.ui.screen.home.wrapped
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.TextButton
-import makadimi.composeapp.generated.resources.wrapped_choose_year
-import makadimi.composeapp.generated.resources.catalog_close
-import makadimi.composeapp.generated.resources.wrapped_year
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import makadimi.composeapp.generated.resources.wrapped_local_summary
-import makadimi.composeapp.generated.resources.wrapped_local_top
-import makadimi.composeapp.generated.resources.wrapped_local_title
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kaspercito.makadimi.ui.component.RippleIconButton
-import com.kaspercito.makadimi.ui.icon.ArrowBackIosNew
-import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
+import androidx.compose.ui.unit.sp
 import com.kaspercito.makadimi.viewModel.WrappedUiState
+import kotlinx.coroutines.launch
+import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import makadimi.composeapp.generated.resources.Res
-import makadimi.composeapp.generated.resources.wrapped_not_enough_body
-import makadimi.composeapp.generated.resources.wrapped_not_enough_days
-import makadimi.composeapp.generated.resources.wrapped_not_enough_progress
-import makadimi.composeapp.generated.resources.wrapped_not_enough_title
 
-/**
- * What the reel shows when the year is too thin to say anything true.
- *
- * Drawn inside the reel's own theme rather than the app's, because this is still Wrapped — the
- * user arrived expecting the event, and handing them a differently-coloured error page would read
- * as another feature having failed. It says the number out loud and shows the distance left, so the
- * answer is "come back later" rather than "something went wrong".
- *
- * Both ways out do the same thing: [onBack] pops back to Analytics, which is where the entry
- * banner lives and the only place this screen is reachable from.
- */
+private data class LibraryStory(val title: String, val figure: String, val caption: String, val ink: Color, val ground: Color)
+
 @Composable
 fun WrappedNotEnoughDataScreen(
     state: WrappedUiState.NotEnoughData,
     onBack: () -> Unit,
     onChooseYear: () -> Unit,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    // 12dp rather than the 20dp the body column uses: the icon button carries its
-                    // own 12dp of touch target around a 24dp glyph, so the glyph itself still lands
-                    // on the gutter.
-                    .padding(start = 12.dp, end = 20.dp, top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Deliberately NOT the reel's liquid glass: this page is a flat ground with nothing
-            // behind the button to refract, and glass over a flat colour is a border pretending to
-            // be a surface. The reel's own close button floats over artwork, which is the case
-            // glass exists for.
-            RippleIconButton(
-                imageVector = MaKaDiMiIcons.ArrowBackIosNew,
-                tint = MaterialTheme.colorScheme.onSurface,
-                onClick = onBack,
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Text(
-                text = stringResource(Res.string.wrapped_year, state.year.toString()),
-                style = MaterialTheme.typography.titleMedium,
-            )
+    val stories = listOfNotNull(
+        LibraryStory(
+            stringResource(Res.string.wrapped_local_title), state.year.toString(),
+            stringResource(Res.string.wrapped_local_story_note), Color(0xFFDFFF69), Color(0xFF331161),
+        ),
+        LibraryStory(stringResource(Res.string.downloaded), state.downloads.toString(), "", Color(0xFF8FFFD1), Color(0xFF073F41)),
+        LibraryStory(stringResource(Res.string.favorite), state.favorites.toString(), "", Color(0xFFFFB7ED), Color(0xFF591B46)),
+        state.topLocalTitle?.let { title ->
+            LibraryStory(stringResource(Res.string.wrapped_local_story_top), title, "", Color(0xFFFFD285), Color(0xFF552822))
+        },
+    )
+    val pager = rememberPagerState(pageCount = { stories.size })
+    val scope = rememberCoroutineScope()
+    val active = stories[pager.currentPage]
+    Box(Modifier.fillMaxSize().background(Color(0xFF100D19))) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.Top,
+        ) { index ->
+            val story = stories[index]
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(story.ground, Color(0xFF100D19))))) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val origin = Offset(size.width * 0.78f, size.height * 0.36f)
+                    for (ring in 1..7) {
+                        drawCircle(
+                            story.ink.copy(alpha = 0.18f + ring * 0.045f),
+                            radius = size.minDimension * ring * 0.075f,
+                            center = origin,
+                            style = Stroke((if (ring % 2 == 0) 3.dp else 1.dp).toPx()),
+                        )
+                    }
+                }
+                Column(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = 24.dp, end = 24.dp, top = 94.dp, bottom = 90.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Spacer(Modifier.height(40.dp))
+                    Text(story.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    BasicText(
+                        story.figure,
+                        style = MaterialTheme.typography.headlineLarge.copy(color = story.ink, fontWeight = FontWeight.Black),
+                        maxLines = if (story.caption.isEmpty() && index == 3) 4 else 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = if (index == 3) 56.sp else 104.sp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (story.caption.isNotEmpty()) Text(story.caption, color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
-
         Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 32.dp),
-            verticalArrangement = Arrangement.Center,
+            Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 18.dp, vertical = 10.dp),
         ) {
-            Text(
-                text = stringResource(Res.string.wrapped_local_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(Res.string.wrapped_local_summary, state.favorites, state.downloads),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            state.topLocalTitle?.let { title ->
-                Text(stringResource(Res.string.wrapped_local_top, title), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                stories.indices.forEach { index ->
+                    Box(Modifier.weight(1f).height(4.dp).background(
+                        if (index <= pager.currentPage) active.ink else Color.White.copy(alpha = 0.24f),
+                        RoundedCornerShape(4.dp),
+                    ))
+                }
             }
-            TextButton(onClick = onChooseYear) {
-                Text(stringResource(Res.string.wrapped_choose_year))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onBack) { Text(stringResource(Res.string.catalog_close), color = Color.White) }
+                TextButton(onClick = onChooseYear) { Text(stringResource(Res.string.wrapped_choose_year), color = Color.White) }
             }
         }
-
-        // A real Material button, not a Row with clickable on it: that hand-rolled version had no
-        // ripple, no pressed state and no container colour of its own. The label carries the app's
-        // own style explicitly, because typo() defines no labelLarge and the button's default would
-        // fall back to the platform font.
-        FilledTonalButton(
-            onClick = onBack,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 32.dp, end = 32.dp, bottom = 46.dp)
-                    .height(48.dp),
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars).padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = stringResource(Res.string.catalog_close),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            TextButton(
+                enabled = pager.currentPage > 0,
+                onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
+            ) { Text(stringResource(Res.string.wrapped_story_previous), color = Color.White.copy(alpha = if (pager.currentPage > 0) 1f else 0.35f)) }
+            Button(
+                onClick = {
+                    val next = pager.currentPage + 1
+                    if (next == stories.size) onBack() else scope.launch { pager.animateScrollToPage(next) }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = active.ink, contentColor = Color(0xFF100D19)),
+            ) {
+                Text(stringResource(if (pager.currentPage == stories.lastIndex) Res.string.catalog_close else Res.string.wrapped_story_next), color = Color(0xFF100D19))
+            }
         }
     }
 }
-
-/**
- * The body sentence with the day count lifted out of the grey.
- *
- * The count is built as its own resource first and then found inside the sentence, rather than the
- * sentence being split around a format specifier: a translator is free to move the placeholder,
- * and some languages will decline the phrase so that it no longer matches character for character.
- * When the lookup fails the whole line simply prints in the body colour, which is a missing
- * emphasis rather than a broken sentence.
- */
-@Composable
-private fun notEnoughBody(activeDays: Int): AnnotatedString {
-    val days = stringResource(Res.string.wrapped_not_enough_days, formatCount(activeDays))
-    val sentence = stringResource(Res.string.wrapped_not_enough_body, days)
-    val start = sentence.indexOf(days)
-    val emphasis = MaterialTheme.colorScheme.onSurface
-    return buildAnnotatedString {
-        if (start < 0) {
-            append(sentence)
-            return@buildAnnotatedString
-        }
-        append(sentence.substring(0, start))
-        withStyle(SpanStyle(color = emphasis)) {
-            append(days)
-        }
-        append(sentence.substring(start + days.length))
-    }
-}
-
-/** How far through the month of listening Wrapped needs before it will say anything. */
-@Composable
-private fun WrappedDaysProgress(
-    activeDays: Int,
-    requiredDays: Int,
-) {
-    // A zero denominator would be a bug upstream rather than a state to render, but dividing by it
-    // here would take the whole screen down with a NaN width.
-    val fraction =
-        if (requiredDays > 0) (activeDays.toFloat() / requiredDays).coerceIn(0f, 1f) else 0f
-
-    Column {
-        // The same indicator the reel's segments are, at the one size this screen needs it: a real
-        // progress bar rather than two stacked boxes, so the track, the fill and the rounded ends
-        // are one component's business. The stop indicator is off — this is distance remaining, not
-        // a target the bar should mark.
-        LinearProgressIndicator(
-            progress = { fraction },
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = TRACK_ALPHA),
-            strokeCap = StrokeCap.Round,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(6.dp),
-        )
-        Spacer(modifier = Modifier.height(9.dp))
-        Text(
-            text =
-                stringResource(
-                    Res.string.wrapped_not_enough_progress,
-                    formatCount(activeDays),
-                    formatCount(requiredDays),
-                ),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-/** The unlit part of the bar is the same ink as the lit part, simply held back. */
-private const val TRACK_ALPHA = 0.24f

@@ -1130,4 +1130,8 @@
     <string name="wrapped_local_title">Tu biblioteca en números</string>
     <string name="wrapped_local_summary">Aún no hay escuchas registradas para este año. Tienes %1$d favoritas y %2$d descargas en tu biblioteca.</string>
     <string name="wrapped_local_top">Más escuchada en tu biblioteca · %1$s</string>
+    <string name="wrapped_local_story_note">Una mirada a tu biblioteca. Las estadísticas del año aparecerán cuando haya escuchas registradas.</string>
+    <string name="wrapped_local_story_top">La más escuchada de tu biblioteca</string>
+    <string name="wrapped_story_previous">Anterior</string>
+    <string name="wrapped_story_next">Siguiente</string>
 </resources>

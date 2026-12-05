@@ -51,8 +51,8 @@ internal fun WrappedSeasonCard(navController: NavController) {
                     )
                 }
             }
-            Column(Modifier.fillMaxWidth(0.74f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(Res.string.wrapped_year, year.toString()), style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Column(Modifier.fillMaxWidth(0.74f).padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(Res.string.wrapped_year, year.toString()), style = MaterialTheme.typography.titleMedium, color = Color.White)
                 Text(stringResource(Res.string.wrapped_open_stories), style = MaterialTheme.typography.labelLarge, color = Color(0xFFD3F55A))
             }
         }

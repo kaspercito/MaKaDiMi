@@ -379,12 +379,12 @@ private fun SeasonalFrame(doomsday: Boolean, christmas: Boolean, content: @Compo
             val height = 26.dp.toPx()
             val colors = if (christmas) listOf(palette.primary, palette.secondary, palette.tertiary) else listOf(palette.primary)
             if (christmas) {
-                for (index in 0 until 16) {
+                for (index in 0 until 24) {
                     val x = size.width * (((index * 37 + 9) % 97) / 97f)
                     val y = size.height * (0.06f + ((index * 23) % 83) / 100f) - (1f - phase.value) * 18.dp.toPx()
                     val center = Offset(x, y)
-                    val radius = (if (index % 4 == 0) 5.dp else 2.dp).toPx()
-                    val frost = palette.onSurface.copy(alpha = 0.14f * phase.value)
+                    val radius = (if (index % 4 == 0) 7.dp else 3.dp).toPx()
+                    val frost = palette.onSurface.copy(alpha = (if (index % 4 == 0) 0.32f else 0.22f) * phase.value)
                     for (axis in 0..2) {
                         val angle = axis * kotlin.math.PI / 3.0
                         val tip = Offset(kotlin.math.cos(angle).toFloat() * radius, kotlin.math.sin(angle).toFloat() * radius)
