@@ -475,6 +475,7 @@ private fun WrappedCardSlot(
         WrappedCard.TOP_ALBUMS -> WrappedTopAlbumsCard(wrapped = wrapped, modifier = slot)
         WrappedCard.CLOCK -> WrappedClockCard(wrapped = wrapped, modifier = slot)
         WrappedCard.BIGGEST_DAY -> WrappedBiggestDayCard(wrapped = wrapped, modifier = slot)
+        WrappedCard.MILESTONES -> WrappedMilestonesCard(wrapped, slot)
         WrappedCard.TYPE -> WrappedTypeCard(wrapped = wrapped, modifier = slot)
         WrappedCard.DECADES -> WrappedDecadesCard(wrapped = wrapped, modifier = slot)
         WrappedCard.SHARE ->

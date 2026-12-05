@@ -106,8 +106,8 @@ internal class DeepgramVoice(
     }
 
     private companion object {
-        /** Voz colombiana, enérgica y amigable: encaja con un locutor de radio. Alternativas: aura-2-nestor-es, aura-2-sirio-es. */
-        const val ES_MODEL = "aura-2-celeste-es"
+        /** Voz mexicana cálida y expresiva para las intervenciones del DJ. */
+        const val ES_MODEL = "aura-2-olivia-es"
         const val EN_MODEL = "aura-2-thalia-en"
         const val SAMPLE_RATE = 24_000
         const val MAX_CHARS = 1_900

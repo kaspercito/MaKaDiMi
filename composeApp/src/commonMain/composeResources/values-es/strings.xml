@@ -1136,4 +1136,8 @@
     <string name="wrapped_story_next">Siguiente</string>
     <string name="wrapped_story_downloads_caption">Estas canciones viajan contigo, incluso sin conexión.</string>
     <string name="wrapped_story_favorites_caption">Estas son las canciones que elegiste tener siempre a mano.</string>
+    <string name="wrapped_milestones_title">Tus hitos de escucha</string>
+    <string name="wrapped_milestone_tracks">Canciones distintas</string>
+    <string name="wrapped_milestone_artists">Artistas distintos</string>
+    <string name="wrapped_milestone_days">Días con música</string>
 </resources>

@@ -171,7 +171,7 @@ internal class AndroidDjAnnouncer(
         if (ready != null && ready.forMediaId == item.mediaId) {
             sinceLastComment = 0
             introPending = false
-            speak(ready.text, ready.clip, synthesize = false)
+            speak(ready.text, ready.clip)
         } else if (introPending) {
             // Primera canción con el DJ encendido: saluda y la presenta (no hay comentario preparado).
             introPending = false
@@ -187,10 +187,10 @@ internal class AndroidDjAnnouncer(
                 val line = when {
                     title.isBlank() -> if (spanish) "Seguimos con música para ti." else "Here’s the next track for you."
                     artist.isBlank() -> if (spanish) "Ahora suena $title." else "Up next, $title."
-                    spanish -> "Seguimos con $artist. Estás escuchando $title."
-                    else -> "Here’s $artist with $title."
+                    spanish -> "Ahora te dejo con $artist, con una que vale la pena volver a escuchar: $title."
+                    else -> "Let’s keep it going with $artist. Here’s $title."
                 }
-                speak(line, synthesize = false)
+                speak(line)
             }
         }
         val justPlayed = describe(item)
@@ -266,14 +266,13 @@ internal class AndroidDjAnnouncer(
     private fun speak(
         text: String,
         clip: SpeechClip? = null,
-        synthesize: Boolean = true,
     ) {
         speakJob?.cancel()
         speakJob =
             scope.launch(Dispatchers.IO) {
                 // Voz neuronal: se genera mientras la canción carga y ANTES de bajar la música, para no
                 // dejarla atenuada mientras se espera al audio.
-                val voiceClip = clip ?: if (synthesize) synthesizeWithNotice(text) else null
+                val voiceClip = clip ?: synthesizeWithNotice(text)
                 // La intro puede estar lista antes de que la canción arranque del todo: se espera un poco.
                 // La canción llega por streaming y puede tardar en sonar: se espera hasta 20 s y, si aun así
                 // no ha arrancado, se habla igualmente en vez de quedarse mudo.

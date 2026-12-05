@@ -103,6 +103,7 @@ enum class WrappedCard {
     TOP_ALBUMS,
     CLOCK,
     BIGGEST_DAY,
+    MILESTONES,
     TYPE,
     DECADES,
     SHARE,

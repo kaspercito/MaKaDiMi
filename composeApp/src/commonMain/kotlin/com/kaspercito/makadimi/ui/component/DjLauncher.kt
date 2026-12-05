@@ -406,6 +406,12 @@ fun DjSheet(
             Button(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 enabled = !starting,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = cs.primary,
+                    contentColor = cs.onPrimary,
+                    disabledContainerColor = cs.surfaceContainerHighest,
+                    disabledContentColor = cs.onSurface,
+                ),
                 onClick = {
                     scope.launch {
                         starting = true
@@ -455,11 +461,11 @@ fun DjSheet(
                 },
             ) {
                 if (starting) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = cs.onPrimary)
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = cs.onSurface)
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(Res.string.dj_preparing))
+                    Text(stringResource(Res.string.dj_preparing), color = cs.onSurface)
                 } else {
-                    Text(stringResource(Res.string.dj_start), fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.dj_start), color = cs.onPrimary, fontWeight = FontWeight.Bold)
                 }
             }
             if (active) {

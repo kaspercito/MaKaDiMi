@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import makadimi.composeapp.generated.resources.newer_first
+import makadimi.composeapp.generated.resources.title
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -192,15 +196,22 @@ fun LibraryDynamicPlaylistScreen(
     }
     var recentDownloadsOnly by rememberSaveable(recentDownloads) { mutableStateOf(recentDownloads) }
     var favoriteDownloadsOnly by rememberSaveable(favoriteDownloads) { mutableStateOf(favoriteDownloads) }
+    var downloadOrder by rememberSaveable { mutableStateOf(0) }
     val today = now().date
-    val visibleDownloads = remember(downloaded, search, recentDownloadsOnly, favoriteDownloadsOnly, today) {
-        if (search.isEmpty() && !recentDownloadsOnly && !favoriteDownloadsOnly) downloaded else {
+    val visibleDownloads = remember(downloaded, search, recentDownloadsOnly, favoriteDownloadsOnly, today, downloadOrder) {
+        val matches = if (search.isEmpty() && !recentDownloadsOnly && !favoriteDownloadsOnly) downloaded else {
             val firstDay = today.minus(6, DateTimeUnit.DAY)
             downloaded.filter { song ->
                 (search.isEmpty() || song.matches(search)) &&
                     (!recentDownloadsOnly || song.downloadedAt?.date?.let { it in firstDay..today } == true) &&
                     (!favoriteDownloadsOnly || song.liked)
             }
+        }
+        when (downloadOrder) {
+            1 -> matches.sortedByDescending { it.downloadedAt }
+            2 -> matches.sortedByDescending { it.totalPlayTime }
+            3 -> matches.sortedBy { it.title.lowercase() }
+            else -> matches
         }
     }
 
@@ -226,7 +237,7 @@ fun LibraryDynamicPlaylistScreen(
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
                 )
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilterChip(
@@ -239,6 +250,14 @@ fun LibraryDynamicPlaylistScreen(
                         onClick = { favoriteDownloadsOnly = !favoriteDownloadsOnly },
                         label = { Text(stringResource(Res.string.favorite)) },
                     )
+                    listOf(Res.string.newer_first, Res.string.most_played, Res.string.title).forEachIndexed { index, label ->
+                        val order = index + 1
+                        FilterChip(
+                            selected = downloadOrder == order,
+                            onClick = { downloadOrder = if (downloadOrder == order) 0 else order },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
                 }
             }
             if (visibleDownloads.isEmpty() && (search.isNotEmpty() || recentDownloadsOnly || favoriteDownloadsOnly)) {
