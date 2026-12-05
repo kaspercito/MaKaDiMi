@@ -63,19 +63,13 @@ class DjQueueBuilder internal constructor(
         val result =
             runCatching { searchRepository.getSearchDataSong(name).firstOrNull() }.getOrNull()
         val songs: List<SongsResult> = result?.data.orEmpty()
-        val wanted = normalize(artistPart)
-        val match =
-            songs.take(4).firstOrNull { song ->
-                song.artists.orEmpty().any { artist ->
-                    val got = normalize(artist.name)
-                    got.isNotEmpty() && wanted.isNotEmpty() && (wanted.contains(got) || got.contains(wanted))
-                } ||
-                    // "Artista A, Artista B": basta con que alguno de los nombrados coincida.
-                    artistPart.split(',', '&', ';').map { normalize(it) }.any { part ->
-                        part.isNotEmpty() &&
-                            song.artists.orEmpty().any { normalize(it.name).let { got -> got.contains(part) || part.contains(got) } }
-                    }
-            }
+        val artists = artistPart.split(',', '&', ';').map(::normalize).filter(String::isNotEmpty)
+        val title = normalize(name.substringAfter(" - ", ""))
+        if (title.isEmpty() || artists.isEmpty()) return null
+        val match = songs.firstOrNull { song ->
+            normalize(song.title.orEmpty()) == title &&
+                song.artists.orEmpty().any { normalize(it.name) in artists }
+        }
         return match?.toTrack()
     }
 

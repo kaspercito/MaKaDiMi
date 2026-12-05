@@ -144,6 +144,10 @@ internal class DjAnnouncer(
         } else {
             ready?.wav?.delete()
             sinceLastComment++
+            if (sinceLastComment >= TRACKS_PER_COMMENT) {
+                sinceLastComment = 0
+                prepareJob = scope.launch(Dispatchers.IO) { introFor(item, localOnly = true) }
+            }
         }
         val justPlayed = describe(item)
         lastDescription = justPlayed
@@ -190,11 +194,12 @@ internal class DjAnnouncer(
     }
 
     /** Saludo de arranque de la sesión: se escribe, se sintetiza y se dice sobre la primera canción. */
-    private suspend fun introFor(item: GenericMediaItem) {
+    private suspend fun introFor(item: GenericMediaItem, localOnly: Boolean = false) {
         val description = describe(item) ?: return
         val languageCode = runCatching { dataStoreManager.language.first().take(2) }.getOrDefault("es").ifBlank { "es" }
         val languageName = Locale.forLanguageTag(languageCode).getDisplayLanguage(Locale.ENGLISH)
-        val line =
+        val localLine = if (languageCode == "es") "Seguimos con $description." else "Up next, $description."
+        val line = if (localOnly) localLine else
             aiClient
                 .djLine(
                     null,
@@ -205,7 +210,7 @@ internal class DjAnnouncer(
                     avoid = recentSnapshot(),
                 ).getOrElse {
                     Logger.w(TAG, "La IA no pudo escribir la intro: ${it.message}")
-                    return
+                    localLine
                 }
         val spoken = sanitize(line, max = 420)
         if (spoken.isEmpty()) return
@@ -213,7 +218,7 @@ internal class DjAnnouncer(
         val wav = File.createTempFile("makadimi-dj", ".wav").apply { deleteOnExit() }
         val ok = WindowsSpeech.synthesizeToWav(spoken, wav, languageCode)
         currentCoroutineContext().ensureActive()
-        if (ok && dataStoreManager.aiDj.first() == DataStoreManager.TRUE) {
+        if (ok && nowPlaying.value?.mediaId == item.mediaId && dataStoreManager.aiDj.first() == DataStoreManager.TRUE) {
             speak(Prepared(item.mediaId, wav))
         } else {
             wav.delete()

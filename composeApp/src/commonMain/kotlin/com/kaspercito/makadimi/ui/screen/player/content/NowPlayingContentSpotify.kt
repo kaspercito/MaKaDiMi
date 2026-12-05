@@ -678,68 +678,14 @@ fun NowPlayingContentSpotify(
                                                                     tint = Color.White,
                                                                 )
                                                             }
-                                                            Row(
-                                                                Modifier
-                                                                    .align(Alignment.Center)
-                                                                    .fillMaxWidth(),
-                                                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                                            ) {
-                                                                FilledTonalIconButton(
-                                                                    colors =
-                                                                        IconButtonDefaults.iconButtonColors().copy(
-                                                                            containerColor = Color.Transparent,
-                                                                        ),
-                                                                    modifier =
-                                                                        Modifier
-                                                                            .size(48.dp)
-                                                                            .aspectRatio(1f)
-                                                                            .clip(CircleShape),
-                                                                    onClick = {
-                                                                        actions.onUIEvent(UIEvent.Backward)
-                                                                    },
-                                                                ) {
-                                                                    Icon(
-                                                                        imageVector = MaKaDiMiIcons.Replay5,
-                                                                        tint = Color.White,
-                                                                        contentDescription = "",
-                                                                        modifier =
-                                                                            Modifier
-                                                                                .size(36.dp)
-                                                                                .alpha(0.8f),
-                                                                    )
-                                                                }
-                                                                FilledTonalIconButton(
-                                                                    colors =
-                                                                        IconButtonDefaults.iconButtonColors().copy(
-                                                                            containerColor = Color.Transparent,
-                                                                        ),
-                                                                    modifier =
-                                                                        Modifier
-                                                                            .size(48.dp)
-                                                                            .aspectRatio(1f)
-                                                                            .clip(CircleShape),
-                                                                    onClick = {
-                                                                        actions.onUIEvent(UIEvent.Forward)
-                                                                    },
-                                                                ) {
-                                                                    Icon(
-                                                                        imageVector = MaKaDiMiIcons.Forward5,
-                                                                        tint = Color.White,
-                                                                        contentDescription = "",
-                                                                        modifier =
-                                                                            Modifier
-                                                                                .size(36.dp)
-                                                                                .alpha(0.8f),
-                                                                    )
-                                                                }
-                                                            }
-                                                            VideoQualityButton(modifier = Modifier.align(Alignment.BottomEnd).padding(end = if (state.screenData.lyricsData != null) 48.dp else 0.dp))
+                                                            CompactVideoControls(state, actions)
+                                                            VideoQualityButton(modifier = Modifier.align(Alignment.TopStart))
                                                             if (state.screenData.lyricsData != null) {
                                                                 IconButton(
                                                                     onClick = {
                                                                         internalShowSubtitle = !internalShowSubtitle
                                                                     },
-                                                                    Modifier.align(Alignment.BottomEnd),
+                                                                    Modifier.align(Alignment.TopStart).padding(start = 48.dp),
                                                                 ) {
                                                                     Icon(
                                                                         imageVector =

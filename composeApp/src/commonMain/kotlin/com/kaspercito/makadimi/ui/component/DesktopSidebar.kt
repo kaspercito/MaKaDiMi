@@ -57,10 +57,9 @@ internal fun DesktopSidebar(
             reload(route::class)
         } else if (route == HomeDestination) {
             // Home is the root. Discard the detail stack instead of restoring it as a tab.
-            if (!navController.popBackStack(navController.graph.startDestinationId, inclusive = false)) {
-                navController.navigate(HomeDestination) {
-                    launchSingleTop = true
-                }
+            navController.navigate(HomeDestination) {
+                popUpTo(navController.graph.startDestinationId)
+                launchSingleTop = true
             }
         } else {
             navController.navigate(route) {

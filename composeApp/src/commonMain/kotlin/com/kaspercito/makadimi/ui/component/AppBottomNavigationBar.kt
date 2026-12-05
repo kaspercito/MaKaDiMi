@@ -118,7 +118,13 @@ fun AppBottomNavigationBar(
         }
     }
     val selectTab: (BottomNavScreen) -> Unit = { screen ->
-        if (selectedIndex == screen.ordinal) {
+        if (screen == BottomNavScreen.Home && currentBackStackEntry?.destination?.hasRoute(HomeDestination::class) != true) {
+            selectedIndex = screen.ordinal
+            navController.navigate(HomeDestination) {
+                popUpTo(navController.graph.startDestinationId)
+                launchSingleTop = true
+            }
+        } else if (selectedIndex == screen.ordinal) {
             if (currentBackStackEntry?.destination?.hierarchy?.any {
                     it.hasRoute(screen.destination::class)
                 } == true

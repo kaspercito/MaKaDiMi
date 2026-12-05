@@ -22,7 +22,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kaspercito.domain.data.player.GenericMediaItem
 import com.kaspercito.makadimi.expect.ui.PlatformBackdrop
 import com.kaspercito.makadimi.ui.screen.MiniPlayer
-import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import org.jetbrains.compose.resources.stringResource
 import kotlin.reflect.KClass
@@ -43,12 +42,9 @@ actual fun LiquidGlassAppBottomNavigationBar(
     val nowPlaying by viewModel.nowPlayingState.collectAsStateWithLifecycle()
     val entry by navController.currentBackStackEntryAsState()
     val colors = MaterialTheme.colorScheme
-    val dark = LocalIsDarkTheme.current
     val background = colors.background
     val accent = colors.primary
-    val accentContent = colors.onPrimary
     val muted = colors.onSurfaceVariant
-    val divider = if (dark) colors.outline.copy(alpha = 0.62f) else colors.outlineVariant
     val tabs = remember {
         listOf(BottomNavScreen.Home, BottomNavScreen.MixForYou, BottomNavScreen.Library, BottomNavScreen.Search)
     }
@@ -69,22 +65,29 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 },
             )
         }
-        HorizontalDivider(color = divider)
+
         Row(
-            Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 6.dp, vertical = 3.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerHigh)
+                .selectableGroup().padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             tabs.forEach { screen ->
                 val selected = entry?.destination?.hierarchy?.any {
                     it.hasRoute(screen.destination::class)
                 } == true
-                val shape = RoundedCornerShape(12.dp)
+                val shape = RoundedCornerShape(20.dp)
                 Surface(
                     modifier = Modifier.weight(1f).clip(shape).selectable(
                         selected = selected,
                         role = Role.Tab,
                         onClick = {
-                            if (selected) {
+                            if (screen == BottomNavScreen.Home && entry?.destination?.hasRoute(screen.destination::class) != true) {
+                                navController.navigate(screen.destination) {
+                                    popUpTo(navController.graph.startDestinationId)
+                                    launchSingleTop = true
+                                }
+                            } else if (selected) {
                                 reloadDestinationIfNeeded(screen.destination::class)
                             } else {
                                 navController.navigate(screen.destination) {
@@ -96,7 +99,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         },
                     ),
                     shape = shape,
-                    color = Color.Transparent,
+                    color = if (selected) accent.copy(alpha = 0.15f) else Color.Transparent,
                     contentColor = if (selected) accent else muted,
                 ) {
                     Column(
@@ -105,14 +108,10 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
                         Box(
-                            modifier = Modifier.size(width = 35.dp, height = 30.dp)
-                                .background(
-                                    if (selected) accent else Color.Transparent,
-                                    RoundedCornerShape(10.dp),
-                                ),
+                            modifier = Modifier.size(width = 35.dp, height = 30.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CompositionLocalProvider(LocalContentColor provides if (selected) accentContent else muted) {
+                            CompositionLocalProvider(LocalContentColor provides if (selected) accent else muted) {
                                 screen.icon()
                             }
                         }

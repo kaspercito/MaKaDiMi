@@ -1062,38 +1062,12 @@ private fun AppleMusicArtworkPage(
                                         ) {
                                             Icon(imageVector = MaKaDiMiIcons.Fullscreen, contentDescription = "", tint = Color.White)
                                         }
-                                        Row(
-                                            modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceEvenly,
-                                        ) {
-                                            IconButton(
-                                                onClick = { actions.onUIEvent(UIEvent.Backward) },
-                                                modifier = Modifier.size(48.dp).clip(CircleShape),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MaKaDiMiIcons.Replay5,
-                                                    contentDescription = "",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(36.dp).alpha(0.8f),
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { actions.onUIEvent(UIEvent.Forward) },
-                                                modifier = Modifier.size(48.dp).clip(CircleShape),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MaKaDiMiIcons.Forward5,
-                                                    contentDescription = "",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(36.dp).alpha(0.8f),
-                                                )
-                                            }
-                                        }
-                                        VideoQualityButton(modifier = Modifier.align(Alignment.BottomEnd).padding(end = if (state.screenData.lyricsData != null) 48.dp else 0.dp))
+                                        CompactVideoControls(state, actions)
+                                        VideoQualityButton(modifier = Modifier.align(Alignment.TopStart))
                                         if (state.screenData.lyricsData != null) {
                                             IconButton(
                                                 onClick = { onToggleSubtitle() },
-                                                modifier = Modifier.align(Alignment.BottomEnd),
+                                                modifier = Modifier.align(Alignment.TopStart).padding(start = 48.dp),
                                             ) {
                                                 Icon(
                                                     imageVector = if (showSubtitle) MaKaDiMiIcons.SubtitlesOff else MaKaDiMiIcons.Subtitles,

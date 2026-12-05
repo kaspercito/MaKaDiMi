@@ -43,7 +43,7 @@ private const val DUCKED_LEVEL = 0.25f
 /** Pausa entre frases, para que no suene a lector de pantalla. */
 private const val PAUSE_BETWEEN_SENTENCES_MS = 300L
 
-private const val SPEECH_RATE = 1.05f
+private const val SPEECH_RATE = 0.98f
 private const val SPEECH_PITCH = 1.0f
 
 /** Tiempo máximo que se espera a que termine de hablar, por si el motor TTS no avisa. */
@@ -179,6 +179,19 @@ internal class AndroidDjAnnouncer(
             scope.launch(Dispatchers.IO) { introFor(item) }
         } else {
             sinceLastComment++
+            if (sinceLastComment >= everyTracks) {
+                sinceLastComment = 0
+                val spanish = dataStoreManager.language.first().startsWith("es")
+                val title = item.metadata.title.orEmpty()
+                val artist = item.metadata.artist.orEmpty()
+                val line = when {
+                    title.isBlank() -> if (spanish) "Seguimos con música para ti." else "Here’s the next track for you."
+                    artist.isBlank() -> if (spanish) "Ahora suena $title." else "Up next, $title."
+                    spanish -> "Seguimos con $artist. Estás escuchando $title."
+                    else -> "Here’s $artist with $title."
+                }
+                speak(line, synthesize = false)
+            }
         }
         val justPlayed = describe(item)
 
@@ -195,7 +208,9 @@ internal class AndroidDjAnnouncer(
         for (attempt in 0 until 4) {
             next =
                 try {
-                    if (player.hasNextMediaItem()) player.getMediaItemAt(player.currentMediaItemIndex + 1) else null
+                    withContext(Dispatchers.Main.immediate) {
+                        if (player.hasNextMediaItem()) player.getMediaItemAt(player.currentMediaItemIndex + 1) else null
+                    }
                 } catch (_: Exception) {
                     null
                 }

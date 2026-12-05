@@ -137,6 +137,9 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                 }
             }
         }
+        accountName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+            Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val compact = maxWidth / LocalDensity.current.fontScale < 402.dp
             val actionSize = if (maxWidth < 250.dp) 36.dp else 42.dp

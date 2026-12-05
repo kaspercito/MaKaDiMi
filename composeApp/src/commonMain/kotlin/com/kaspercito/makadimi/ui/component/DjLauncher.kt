@@ -491,18 +491,18 @@ private fun buildSuggestionTaste(
     liked: List<SongEntity>,
     played: List<SongEntity>,
 ): String {
-    val topArtists =
-        (liked + played)
-            .flatMap { it.artistName.orEmpty() }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .groupingBy { it }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .take(12)
-            .map { it.key }
-    val sample = liked.ifEmpty { played }.shuffled().take(18).map { it.displayName() }
+    val sample = (played.take(8) + liked.shuffled().take(12))
+        .distinctBy { it.videoId }
+        .map { it.displayName() }
+    val scores = mutableMapOf<String, Int>()
+    fun credit(song: SongEntity, points: Int) {
+        song.artistName.orEmpty().map(String::trim).filter(String::isNotEmpty).distinct().forEach {
+            scores[it] = scores.getOrElse(it) { 0 } + points
+        }
+    }
+    liked.forEach { credit(it, 2) }
+    played.take(30).forEachIndexed { index, song -> credit(song, 4 - index / 10) }
+    val topArtists = scores.entries.sortedByDescending { it.value }.take(12).map { it.key }
     return buildString {
         if (topArtists.isNotEmpty()) append("Artistas que más escucha: ").append(topArtists.joinToString(", ")).append(". ")
         if (sample.isNotEmpty()) append("Canciones que le gustan: ").append(sample.joinToString("; ")).append('.')

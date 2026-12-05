@@ -275,9 +275,9 @@ internal class GeminiVoice(
         const val KEY_HASH = "key_hash"
 
         /** Voz alegre y con energía, a juego con un locutor de radio. */
-        const val VOICE_NAME = "Puck"
+        const val VOICE_NAME = "Sulafat"
 
         /** Indicación de estilo; el texto del DJ va detrás, tal cual. */
-        const val STYLE_PROMPT = "Dilo con energía de locutor de radio, cercano y natural: "
+        const val STYLE_PROMPT = "Habla como quien comparte una canción con un amigo: voz cálida, pausas breves y ritmo conversacional. Lee este texto: "
     }
 }

@@ -367,6 +367,7 @@ fun FullscreenPlayer(
                                 }
                             },
                             actions = {
+                                VideoQualityButton()
                                 RippleIconButton(
                                     MaKaDiMiIcons.MoreVert,
                                 ) {
@@ -683,7 +684,6 @@ fun FullscreenPlayer(
                                         .align(Alignment.CenterEnd),
                                     verticalAlignment = Alignment.Top,
                                 ) {
-                                    VideoQualityButton()
                                     Spacer(Modifier.width(4.dp))
                                     FilledTonalIconButton(
                                         colors =

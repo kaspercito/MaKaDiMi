@@ -1310,6 +1310,7 @@ class JvmMediaPlayerHandlerImpl(
     override fun resetSongAndQueue() {
         player.clearMediaItems()
         _queueData.value = QueueData()
+        forgetSavedPlayback()
     }
 
     override fun sleepStart(minutes: Int) {
@@ -1428,6 +1429,7 @@ class JvmMediaPlayerHandlerImpl(
             )
         }
         _currentSongIndex.value = player.currentMediaItemIndex
+        if (player.mediaItemCount == 0) forgetSavedPlayback() else mayBeSaveRecentSong()
     }
 
     override fun addMediaItem(
@@ -2460,52 +2462,45 @@ class JvmMediaPlayerHandlerImpl(
 
     override fun getProgress(): Long = player.currentPosition
 
-    override fun mayBeSaveRecentSong(runBlocking: Boolean) {
-        val unit =
-            suspend {
-                // Skip while the playing song is unknown or the queue is mid-rebuild:
-                // updateCatalog clears listTracks and re-inserts the current track only at
-                // the end, so saving in that window persists a queue missing the current
-                // track (plus a blank media id), which desyncs the next restore.
-                val videoId = nowPlayingState.value.songEntity?.videoId
-                if (videoId != null && queueData.value.queueState == QueueData.StateSource.STATE_INITIALIZED) {
-                    dataStoreManager.saveRecentSong(
-                        videoId,
-                        player.contentPosition,
-                    )
-                    dataStoreManager.setPlaylistFromSaved(queueData.value.data.playlistName ?: "")
-                    Logger.d(
-                        "Check saved",
-                        player.currentMediaItem
-                            ?.metadata
-                            ?.title
-                            .toString(),
-                    )
-                    val temp: ArrayList<Track> = ArrayList()
-                    temp.clear()
-                    temp.addAll(_queueData.value.data.listTracks)
-                    Logger.i("Check recover queue", "Saved ${temp.size} tracks for the next launch")
-                    songRepository.recoverQueue(temp)
-                }
-            }
-        if (runBlocking) {
-            runBlocking { unit() }
-        } else {
-            coroutineScope.launch { unit() }
+    private var pendingPlaybackWrite: Job? = null
+
+    // Queue writes in event order. Only immutable snapshots cross onto the IO dispatcher.
+    @Synchronized
+    private fun persistPlayback(write: suspend () -> Unit): Job {
+        val previous = pendingPlaybackWrite
+        return coroutineScope.launch(Dispatchers.IO) {
+            previous?.join()
+            write()
+        }.also { pendingPlaybackWrite = it }
+    }
+
+    private fun forgetSavedPlayback() {
+        persistPlayback {
+            dataStoreManager.saveRecentSong("", 0L)
+            songRepository.removeQueue()
+            dataStoreManager.setPlaylistFromSaved("")
         }
     }
 
-    /**
-     * Lightweight periodic persistence of just the playback position (#2152).
-     * Unlike [mayBeSaveRecentSong] this does NOT rewrite the whole saved queue, so it is
-     * cheap enough to call every few seconds while a track plays uninterrupted. The saved
-     * media id + position are what [mayBeRestoreQueue] reads to resume on next launch.
-     */
-    private fun mayBeSaveRecentPosition() {
-        coroutineScope.launch {
-            val videoId = nowPlayingState.value.songEntity?.videoId ?: return@launch
-            dataStoreManager.saveRecentSong(videoId, player.contentPosition)
+    override fun mayBeSaveRecentSong(runBlocking: Boolean) {
+        val queue = queueData.value
+        val id = player.currentMediaItem?.mediaId?.removePrefix(MERGING_DATA_TYPE.VIDEO)
+        if (!id.isNullOrBlank() && queue.queueState == QueueData.StateSource.STATE_INITIALIZED) {
+            val tracks = queue.data.listTracks.toList()
+            val position = player.contentPosition
+            persistPlayback {
+                songRepository.recoverQueue(tracks)
+                dataStoreManager.setPlaylistFromSaved(queue.data.playlistName.orEmpty())
+                dataStoreManager.saveRecentSong(id, position)
+            }
         }
+        if (runBlocking) runBlocking { pendingPlaybackWrite?.join() }
+    }
+
+    private fun mayBeSaveRecentPosition() {
+        val id = player.currentMediaItem?.mediaId?.removePrefix(MERGING_DATA_TYPE.VIDEO) ?: return
+        val position = player.contentPosition
+        persistPlayback { dataStoreManager.saveRecentSong(id, position) }
     }
 
     override fun mayBeNormalizeVolume() {

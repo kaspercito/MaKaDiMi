@@ -1122,4 +1122,8 @@
     <string name="notification_mark_all_read">Marcar como leídas</string>
     <string name="notification_no_unread">Estás al día con los lanzamientos.</string>
     <string name="wrapped_choose_year">Elegir año</string>
+    <string name="video_previous">Canción anterior</string>
+    <string name="video_next">Canción siguiente</string>
+    <string name="video_play">Reproducir</string>
+    <string name="video_pause">Pausar</string>
 </resources>

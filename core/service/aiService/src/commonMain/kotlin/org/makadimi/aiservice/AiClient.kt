@@ -161,6 +161,8 @@ class AiClient {
                     if (avoid.isNotEmpty()) {
                         append("NO repetir estas canciones: ").append(avoid.joinToString(" | ")).append('\n')
                     }
+                    append("Combina artistas habituales con descubrimientos de sonido afín a las favoritas. ").append('\n')
+                    append("Prioriza la afinidad con varias canciones sobre la popularidad. Usa títulos oficiales y evita versiones en vivo o covers salvo que figuren entre sus gustos. ").append('\n')
                     append("Dame exactamente ").append(count).append(" canciones.")
                 }
             val raw = service.suggestSongs(prompt) ?: return Result.failure(IllegalStateException("Empty suggestions"))
