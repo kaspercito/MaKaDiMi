@@ -4,7 +4,7 @@
         android:shortcutId="home"
         android:enabled="true"
         android:icon="@drawable/round_home_24"
-        android:shortcutShortLabel="@string/home">
+        android:shortcutShortLabel="@string/shortcut_home">
         <intent
             android:targetClass="com.kaspercito.makadimi.MainActivity"
             android:targetPackage="com.makadimi.app"
@@ -14,7 +14,7 @@
         android:shortcutId="search"
         android:enabled="true"
         android:icon="@drawable/round_search_24"
-        android:shortcutShortLabel="@string/search">
+        android:shortcutShortLabel="@string/shortcut_search">
         <intent
             android:targetClass="com.kaspercito.makadimi.MainActivity"
             android:targetPackage="com.makadimi.app"
@@ -24,7 +24,7 @@
         android:shortcutId="library"
         android:enabled="true"
         android:icon="@drawable/round_library_music_24"
-        android:shortcutShortLabel="@string/library">
+        android:shortcutShortLabel="@string/shortcut_library">
         <intent
             android:targetClass="com.kaspercito.makadimi.MainActivity"
             android:targetPackage="com.makadimi.app"
