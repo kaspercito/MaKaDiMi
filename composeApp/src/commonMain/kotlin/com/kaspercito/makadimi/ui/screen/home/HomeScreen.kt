@@ -131,7 +131,6 @@ import com.kaspercito.makadimi.ui.navigation.destination.list.PlaylistDestinatio
 import com.kaspercito.makadimi.ui.navigation.destination.login.LoginDestination
 import com.kaspercito.makadimi.ui.screen.library.LibraryDynamicPlaylistType
 import com.kaspercito.makadimi.ui.theme.desktopPanelDark
-import com.kaspercito.makadimi.ui.theme.ReferenceNavy
 import com.kaspercito.makadimi.ui.theme.typo
 import com.kaspercito.makadimi.utils.VersionManager
 import com.kaspercito.makadimi.utils.eligiblePromos
@@ -629,7 +628,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         )
     }
 
-    Column(Modifier.fillMaxSize().background(if (isLightTheme) pageBackground else ReferenceNavy)) {
+    Column(Modifier.fillMaxSize().background(pageBackground)) {
         HomeTopAppBar(navController, accountName = accountInfo?.first, accountAvatar = accountInfo?.second)
         Row(
             modifier =

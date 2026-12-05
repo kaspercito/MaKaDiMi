@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
+import makadimi.composeapp.generated.resources.wrapped_choose_year
+import makadimi.composeapp.generated.resources.catalog_close
+import makadimi.composeapp.generated.resources.wrapped_year
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,12 +37,10 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.viewModel.WrappedUiState
 import org.jetbrains.compose.resources.stringResource
 import makadimi.composeapp.generated.resources.Res
-import makadimi.composeapp.generated.resources.wrapped
 import makadimi.composeapp.generated.resources.wrapped_not_enough_body
 import makadimi.composeapp.generated.resources.wrapped_not_enough_days
 import makadimi.composeapp.generated.resources.wrapped_not_enough_progress
 import makadimi.composeapp.generated.resources.wrapped_not_enough_title
-import makadimi.composeapp.generated.resources.wrapped_open_analytics
 
 /**
  * What the reel shows when the year is too thin to say anything true.
@@ -55,6 +57,7 @@ import makadimi.composeapp.generated.resources.wrapped_open_analytics
 fun WrappedNotEnoughDataScreen(
     state: WrappedUiState.NotEnoughData,
     onBack: () -> Unit,
+    onChooseYear: () -> Unit,
 ) {
     Column(
         modifier =
@@ -84,7 +87,7 @@ fun WrappedNotEnoughDataScreen(
             )
             Spacer(modifier = Modifier.width(14.dp))
             Text(
-                text = stringResource(Res.string.wrapped),
+                text = stringResource(Res.string.wrapped_year, state.year.toString()),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -113,6 +116,9 @@ fun WrappedNotEnoughDataScreen(
                 activeDays = state.activeDays,
                 requiredDays = state.requiredDays,
             )
+            TextButton(onClick = onChooseYear) {
+                Text(stringResource(Res.string.wrapped_choose_year))
+            }
         }
 
         // A real Material button, not a Row with clickable on it: that hand-rolled version had no
@@ -129,7 +135,7 @@ fun WrappedNotEnoughDataScreen(
                     .height(48.dp),
         ) {
             Text(
-                text = stringResource(Res.string.wrapped_open_analytics),
+                text = stringResource(Res.string.catalog_close),
                 style = MaterialTheme.typography.titleSmall,
             )
         }

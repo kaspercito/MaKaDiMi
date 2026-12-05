@@ -132,11 +132,6 @@ import com.kaspercito.makadimi.ui.icon.VolumeOff
 import com.kaspercito.makadimi.ui.icon.VolumeUp
 import com.kaspercito.makadimi.ui.screen.player.content.toAudioQualityLabel
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
-import com.kaspercito.makadimi.ui.theme.ReferenceIce
-import com.kaspercito.makadimi.ui.theme.ReferenceMuted
-import com.kaspercito.makadimi.ui.theme.ReferenceNavy
-import com.kaspercito.makadimi.ui.theme.ReferencePanel
-import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import com.kaspercito.makadimi.ui.theme.LocalReducedEffects
 import com.kaspercito.makadimi.ui.theme.glassPanel
 import com.kaspercito.makadimi.ui.theme.typo
@@ -280,14 +275,14 @@ fun MiniPlayer(
             if (useGlassSurface) {
                 Color.Transparent
             } else if (isDarkTheme) {
-                ReferencePanel
+                MaterialTheme.colorScheme.surface
             } else {
                 MaterialTheme.colorScheme.surfaceContainer
             }
         val isFlat = !useGlassSurface
         val iceControls = isFlat && isDarkTheme
-        val playbackAccent = if (iceControls) ReferenceIce else MaterialTheme.colorScheme.primary
-        val separatorColor = if (iceControls) ReferenceStroke.copy(alpha = 0.56f) else MaterialTheme.colorScheme.outlineVariant
+        val playbackAccent = MaterialTheme.colorScheme.primary
+        val separatorColor = if (iceControls) MaterialTheme.colorScheme.outline.copy(alpha = 0.56f) else MaterialTheme.colorScheme.outlineVariant
         var showAndroidQueue by rememberSaveable { mutableStateOf(false) }
         if (showAndroidQueue && navController != null) {
             QueueBottomSheet(
@@ -501,7 +496,7 @@ fun MiniPlayer(
                                                 style = typo().bodySmall,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                color = if (iceControls) ReferenceMuted else if (isFlat) MaterialTheme.colorScheme.onSurfaceVariant else textColor,
+                                                color = if (isFlat) MaterialTheme.colorScheme.onSurfaceVariant else textColor,
                                                 modifier =
                                                     Modifier
                                                         .weight(1f)
@@ -516,7 +511,7 @@ fun MiniPlayer(
                         }
                     }
                     val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (iceControls) ReferenceNavy else if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
+                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
                     if (isFlat) {
                         Box(Modifier.padding(start = 5.dp, end = 4.dp).width(1.dp).height(30.dp).background(separatorColor))
                     } else {

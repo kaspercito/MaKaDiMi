@@ -100,10 +100,6 @@ class NotifyWork(
             NotificationHandler.createNotificationChannel(applicationContext)
             mapOfNotification.forEach { noti ->
                 if (noti.album.isNotEmpty() || noti.single.isNotEmpty()) {
-                    NotificationHandler.createReminderNotification(
-                        applicationContext,
-                        noti,
-                    )
                     commonRepository.insertNotification(
                         NotificationEntity(
                             channelId = noti.channelId,
@@ -114,6 +110,7 @@ class NotifyWork(
                             time = now(),
                         ),
                     )
+                    NotificationHandler.createReminderNotification(applicationContext, noti)
                 }
             }
             Result.success()

@@ -1,0 +1,4 @@
+<resources>
+    <string name="artist_releases_channel">New releases</string>
+    <string name="artist_releases_channel_description">New music from artists you follow</string>
+</resources>

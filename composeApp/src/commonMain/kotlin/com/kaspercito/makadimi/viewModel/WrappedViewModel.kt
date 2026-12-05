@@ -47,13 +47,14 @@ class WrappedViewModel(
      * pays that until something is watching, and Lazily never restarts, so the year is composed
      * once per instance however often the screen comes and goes.
      */
-    private val refresh = MutableStateFlow(0)
+    val currentYear = now().date.year
+    private val request = MutableStateFlow(currentYear to 0)
 
     val uiState: StateFlow<WrappedUiState> =
-        refresh.transform<Int, WrappedUiState> {
+        request.transform<Pair<Int, Int>, WrappedUiState> { (year, _) ->
             emit(WrappedUiState.Loading)
             val result = try {
-                composeYear(now().date.year)
+                composeYear(year)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -64,7 +65,13 @@ class WrappedViewModel(
             .stateIn(viewModelScope, SharingStarted.Lazily, WrappedUiState.Loading)
 
     fun retry() {
-        refresh.update { it + 1 }
+        request.update { (year, attempt) -> year to attempt + 1 }
+    }
+
+    fun selectYear(year: Int) {
+        if (year in (currentYear - 1)..currentYear) {
+            request.update { (previous, attempt) -> if (previous == year) previous to attempt else year to 0 }
+        }
     }
 
     private suspend fun composeYear(year: Int): WrappedUiState {

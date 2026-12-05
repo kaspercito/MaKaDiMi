@@ -112,6 +112,54 @@ private val IceLight = lightColorScheme(
     outlineVariant = Color(0xFFBFCBDD), surfaceTint = Color(0xFF315777),
 )
 
+private val DoomsdayDark = MidnightDark.copy(
+    primary = Color(0xFFC5F17D),
+    onPrimary = Color(0xFF18240B),
+    primaryContainer = Color(0xFF304519),
+    onPrimaryContainer = Color(0xFFE3FFB8),
+    secondary = Color(0xFFA3D7CA),
+    onSecondary = Color(0xFF102D26),
+    secondaryContainer = Color(0xFF233D34),
+    onSecondaryContainer = Color(0xFFC5EFE3),
+    tertiary = Color(0xFFF4BD80),
+    background = Color(0xFF0D1512),
+    surface = Color(0xFF141E19),
+    surfaceContainerLowest = Color(0xFF0D1512),
+    surfaceContainerLow = Color(0xFF141E19),
+    surfaceContainer = Color(0xFF1B2720),
+    surfaceContainerHigh = Color(0xFF223127),
+    surfaceContainerHighest = Color(0xFF2B3D31),
+    surfaceVariant = Color(0xFF2B3D31),
+    onSurfaceVariant = Color(0xFFC1CFC5),
+    outline = Color(0xFF9CAB9D),
+    outlineVariant = Color(0xFF475A4C),
+    surfaceTint = Color(0xFFC5F17D),
+)
+
+private val DoomsdayLight = IceLight.copy(
+    primary = Color(0xFF3B591B),
+    primaryContainer = Color(0xFFD4EBAB),
+    onPrimaryContainer = Color(0xFF192B07),
+    secondary = Color(0xFF315C50),
+    secondaryContainer = Color(0xFFD0E8DB),
+    onSecondaryContainer = Color(0xFF12392D),
+    tertiary = Color(0xFF824821),
+    background = Color(0xFFF3F7ED),
+    onBackground = Color(0xFF19231C),
+    surface = Color(0xFFFBFFF7),
+    onSurface = Color(0xFF19231C),
+    surfaceContainerLowest = Color(0xFFFBFFF7),
+    surfaceContainerLow = Color(0xFFF3F7ED),
+    surfaceContainer = Color(0xFFE8EFE1),
+    surfaceContainerHigh = Color(0xFFE0EADD),
+    surfaceContainerHighest = Color(0xFFD6E2D4),
+    surfaceVariant = Color(0xFFD6E2D4),
+    onSurfaceVariant = Color(0xFF3C5042),
+    outline = Color(0xFF627565),
+    outlineVariant = Color(0xFFB9CABA),
+    surfaceTint = Color(0xFF3B591B),
+)
+
 private val MakadimiShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
@@ -133,6 +181,7 @@ fun AppTheme(
         () -> Unit,
 ) {
     val isDark = isDarkTheme(themeMode)
+    val isDoomsday = themeColorSource == DataStoreManager.THEME_COLOR_DOOMSDAY
     val wallpaperScheme =
         if (themeColorSource == DataStoreManager.THEME_COLOR_WALLPAPER) {
             platformDynamicColorScheme(isDark)
@@ -143,11 +192,16 @@ fun AppTheme(
     val colorScheme = wallpaperScheme ?: if (customSeed != null) {
         rememberDynamicColorScheme(seedColor = customSeed, isDark = isDark, style = PaletteStyle.Vibrant)
     } else {
-        if (isDark) MidnightDark else IceLight
+        if (isDoomsday) {
+            if (isDark) DoomsdayDark else DoomsdayLight
+        } else {
+            if (isDark) MidnightDark else IceLight
+        }
     }
     val forcedDarkScheme =
         when {
             isDark -> colorScheme
+            isDoomsday -> DoomsdayDark
             customSeed != null ->
                 rememberDynamicColorScheme(seedColor = customSeed, isDark = true, style = PaletteStyle.Vibrant)
             else -> MidnightDark

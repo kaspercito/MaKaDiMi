@@ -72,10 +72,6 @@ import com.kaspercito.makadimi.ui.theme.auroraBrush
 import com.kaspercito.makadimi.ui.theme.monoFontFamily
 import com.kaspercito.makadimi.ui.theme.neonGlow
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
-import com.kaspercito.makadimi.ui.theme.ReferenceLilac
-import com.kaspercito.makadimi.ui.theme.ReferenceMuted
-import com.kaspercito.makadimi.ui.theme.ReferencePanel
-import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.PlayArrow
 import com.kaspercito.makadimi.viewModel.SharedViewModel
@@ -261,13 +257,13 @@ fun DjHeroCard(
     var showSheet by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
     val dark = LocalIsDarkTheme.current
-    val accent = if (dark) ReferenceLilac else cs.secondary
+    val accent = cs.secondary
     Surface(
         onClick = { showSheet = true },
         modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp),
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, if (dark) ReferenceStroke.copy(alpha = 0.73f) else cs.outlineVariant),
-        color = if (dark) ReferencePanel else cs.surfaceContainer,
+        border = BorderStroke(1.dp, if (dark) cs.outline.copy(alpha = 0.73f) else cs.outlineVariant),
+        color = cs.surface,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
@@ -284,7 +280,7 @@ fun DjHeroCard(
                 Text(
                     stringResource(if (active) Res.string.dj_active else Res.string.home_dj_description),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (dark) ReferenceMuted else cs.onSurfaceVariant,
+                    color = cs.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

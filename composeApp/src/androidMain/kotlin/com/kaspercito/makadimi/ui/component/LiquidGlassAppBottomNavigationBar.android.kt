@@ -23,10 +23,6 @@ import com.kaspercito.domain.data.player.GenericMediaItem
 import com.kaspercito.makadimi.expect.ui.PlatformBackdrop
 import com.kaspercito.makadimi.ui.screen.MiniPlayer
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
-import com.kaspercito.makadimi.ui.theme.ReferenceIce
-import com.kaspercito.makadimi.ui.theme.ReferenceMuted
-import com.kaspercito.makadimi.ui.theme.ReferenceNavy
-import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import org.jetbrains.compose.resources.stringResource
 import kotlin.reflect.KClass
@@ -48,11 +44,11 @@ actual fun LiquidGlassAppBottomNavigationBar(
     val entry by navController.currentBackStackEntryAsState()
     val colors = MaterialTheme.colorScheme
     val dark = LocalIsDarkTheme.current
-    val background = if (dark) ReferenceNavy else colors.surface
-    val accent = if (dark) ReferenceIce else colors.primary
-    val accentContent = if (dark) ReferenceNavy else colors.onPrimary
-    val muted = if (dark) ReferenceMuted else colors.onSurfaceVariant
-    val divider = if (dark) ReferenceStroke.copy(alpha = 0.62f) else colors.outlineVariant
+    val background = colors.background
+    val accent = colors.primary
+    val accentContent = colors.onPrimary
+    val muted = colors.onSurfaceVariant
+    val divider = if (dark) colors.outline.copy(alpha = 0.62f) else colors.outlineVariant
     val tabs = remember {
         listOf(BottomNavScreen.Home, BottomNavScreen.MixForYou, BottomNavScreen.Library, BottomNavScreen.Search)
     }

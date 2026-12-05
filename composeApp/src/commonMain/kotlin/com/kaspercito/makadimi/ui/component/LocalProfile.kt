@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -18,9 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,8 +38,15 @@ import com.kaspercito.makadimi.ui.icon.Groups
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.Star
 import com.kaspercito.makadimi.ui.icon.StarBorder
+import com.kaspercito.makadimi.ui.icon.ArrowForwardIos
+import com.kaspercito.makadimi.ui.icon.CalendarToday
+import com.kaspercito.makadimi.ui.icon.GraphicEq
+import com.kaspercito.makadimi.ui.icon.Notifications
+import com.kaspercito.makadimi.ui.icon.Settings
 import com.kaspercito.makadimi.ui.navigation.destination.home.AnalyticsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.SettingsDestination
+import com.kaspercito.makadimi.ui.navigation.destination.home.NotificationDestination
+import com.kaspercito.makadimi.ui.navigation.destination.home.WrappedDestination
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -74,16 +87,24 @@ internal fun LocalProfileButton(
                     Text(profileName ?: stringResource(Res.string.guest),
                         style = MaterialTheme.typography.titleMedium)
                     RatingSummary()
-                    TextButton(onClick = { showRatings = true }) {
-                        Text(stringResource(Res.string.song_ratings))
-                    }
+                    ProfileMenuItem(MaKaDiMiIcons.StarBorder, stringResource(Res.string.song_ratings)) { showRatings = true }
                     if (tracking == DataStoreManager.TRUE) {
-                        TextButton(onClick = { open = false; navController.navigate(AnalyticsDestination) }) {
-                            Text(stringResource(Res.string.analytics))
+                        ProfileMenuItem(MaKaDiMiIcons.CalendarToday, stringResource(Res.string.wrapped)) {
+                            open = false
+                            navController.navigate(WrappedDestination)
+                        }
+                        ProfileMenuItem(MaKaDiMiIcons.GraphicEq, stringResource(Res.string.analytics)) {
+                            open = false
+                            navController.navigate(AnalyticsDestination)
                         }
                     }
-                    TextButton(onClick = { open = false; navController.navigate(SettingsDestination) }) {
-                        Text(stringResource(Res.string.settings))
+                    ProfileMenuItem(MaKaDiMiIcons.Notifications, stringResource(Res.string.notification)) {
+                        open = false
+                        navController.navigate(NotificationDestination)
+                    }
+                    ProfileMenuItem(MaKaDiMiIcons.Settings, stringResource(Res.string.settings)) {
+                        open = false
+                        navController.navigate(SettingsDestination)
                     }
                 }
             }
@@ -94,6 +115,28 @@ internal fun LocalProfileButton(
             }
         },
     )
+}
+
+@Composable
+private fun ProfileMenuItem(icon: ImageVector, title: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Row(
+            Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, tint = colors.primary)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Icon(MaKaDiMiIcons.ArrowForwardIos, null, tint = colors.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable

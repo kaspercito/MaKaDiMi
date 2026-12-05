@@ -7,13 +7,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.appcompat.content.res.AppCompatResources
+import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
-import coil3.ImageLoader
+import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -21,7 +20,6 @@ import coil3.toBitmap
 import com.kaspercito.makadimi.MainActivity
 import com.kaspercito.makadimi.R
 import com.kaspercito.makadimi.utils.ComposeResUtils
-import kotlinx.coroutines.runBlocking
 
 object NotificationHandler {
     private const val CHANNEL_ID = "transactions_reminder_channel"
@@ -30,6 +28,12 @@ object NotificationHandler {
         context: Context,
         noti: NotificationModel,
     ) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+
         //  No back-stack when launched
         val action = Intent(context, MainActivity::class.java)
         action.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -42,64 +46,36 @@ object NotificationHandler {
                 PendingIntent.FLAG_IMMUTABLE,
             )
 
-        val bitmap =
-            runBlocking {
-                val loader = ImageLoader(context)
-                val request =
-                    ImageRequest
-                        .Builder(context)
-                        .data(
-                            noti.single
-                                .firstOrNull()
-                                ?.thumbnails
-                                ?.lastOrNull()
-                                ?.url
-                                ?: noti.album
-                                    .firstOrNull()
-                                    ?.thumbnails
-                                    ?.lastOrNull()
-                                    ?.url,
-                        ).allowHardware(false) // Disable hardware bitmaps.
-                        .build()
-
-                return@runBlocking when (val result = loader.execute(request)) {
-                    is SuccessResult -> {
-                        result.image.toBitmap()
-                    }
-
-                    else -> {
-                        AppCompatResources
-                            .getDrawable(context, R.drawable.holder)
-                            ?.toBitmap(128, 128)
-                    }
-                }
+        val releases = noti.single + noti.album
+        val cover = releases.firstNotNullOfOrNull { it.thumbnails?.lastOrNull()?.url?.takeIf(String::isNotBlank) }
+        val bitmap = cover?.let {
+            val request = ImageRequest.Builder(context).data(it).size(128, 128).allowHardware(false).build()
+            (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
+        }
+        val details = buildList {
+            if (noti.single.isNotEmpty()) {
+                add("${ComposeResUtils.getResString(ComposeResUtils.StringType.NEW_SINGLES)}: ${noti.single.joinToString { it.title }}")
             }
+            if (noti.album.isNotEmpty()) {
+                add("${ComposeResUtils.getResString(ComposeResUtils.StringType.NEW_ALBUMS)}: ${noti.album.joinToString { it.title }}")
+            }
+        }.joinToString("\n")
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.mono)
                 .setContentTitle(noti.name)
-                .setContentText(
-                    if (noti.single.isNotEmpty()) {
-                        "${ComposeResUtils.getResString(ComposeResUtils.StringType.NEW_SINGLES)}: ${noti.single.joinToString { it.title }}"
-                    } else {
-                        "${ComposeResUtils.getResString(ComposeResUtils.StringType.NEW_ALBUMS)}: ${noti.album.joinToString { it.title }}"
-                    },
-                ).setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setLargeIcon(bitmap)
+                .setContentText(releases.firstOrNull()?.title)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(details))
+                .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setOnlyAlertOnce(true)
+                .apply { if (bitmap != null) setLargeIcon(bitmap) }
                 .setContentIntent(pendingIntent) // For launching the MainActivity
                 .setAutoCancel(true) // Remove notification when tapped
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Show on lock screen
-        with(NotificationManagerCompat.from(context)) {
-            if (ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-            notify(noti.hashCode(), builder.build())
-        }
+        val releaseKey = releases.map { it.browseId }.distinct().sorted().joinToString(",")
+        manager.notify("artist:${noti.channelId}:$releaseKey", 1, builder.build())
     }
 
     /**
@@ -109,10 +85,9 @@ object NotificationHandler {
         val notificationManager: NotificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (notificationManager.getNotificationChannel(CHANNEL_ID) == null) {
-            val name = "Update Followed Artists"
-            val descriptionText =
-                "This channel sends notification when followed artists release new music"
-            val importance = NotificationManager.IMPORTANCE_HIGH
+            val name = context.getString(R.string.artist_releases_channel)
+            val descriptionText = context.getString(R.string.artist_releases_channel_description)
+            val importance = NotificationManager.IMPORTANCE_DEFAULT
             val channel =
                 NotificationChannel(CHANNEL_ID, name, importance).apply {
                     description = descriptionText

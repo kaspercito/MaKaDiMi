@@ -180,6 +180,7 @@ val viewModelModule =
         viewModel {
             NotificationViewModel(
                 get(),
+                get(),
             )
         }
         viewModel {

@@ -262,6 +262,7 @@ import makadimi.composeapp.generated.resources.blog_notification_description
 import makadimi.composeapp.generated.resources.blog_notification_title
 import makadimi.composeapp.generated.resources.buy_me_a_coffee
 import makadimi.composeapp.generated.resources.cancel
+import makadimi.composeapp.generated.resources.theme_color_doomsday
 import makadimi.composeapp.generated.resources.animated_artwork_info
 import makadimi.composeapp.generated.resources.canvas_info
 import makadimi.composeapp.generated.resources.categories_sponsor_block
@@ -1025,6 +1026,7 @@ fun SettingScreen(
                     val colorSourceLabels =
                         buildList {
                             add(DataStoreManager.THEME_COLOR_DEFAULT to stringResource(Res.string.theme_color_default))
+                            add(DataStoreManager.THEME_COLOR_DOOMSDAY to stringResource(Res.string.theme_color_doomsday))
                             if (isWallpaperDynamicColorSupported()) {
                                 add(DataStoreManager.THEME_COLOR_WALLPAPER to stringResource(Res.string.theme_color_wallpaper))
                             }

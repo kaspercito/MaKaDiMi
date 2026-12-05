@@ -35,6 +35,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Badge
 import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -43,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +92,10 @@ import makadimi.composeapp.generated.resources.new_release
 import makadimi.composeapp.generated.resources.no_notification
 import makadimi.composeapp.generated.resources.notification
 import makadimi.composeapp.generated.resources.singles
+import makadimi.composeapp.generated.resources.notification_all_releases
+import makadimi.composeapp.generated.resources.notification_unread
+import makadimi.composeapp.generated.resources.notification_mark_all_read
+import makadimi.composeapp.generated.resources.notification_no_unread
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +104,11 @@ fun NotificationScreen(
     viewModel: NotificationViewModel = koinViewModel(),
 ) {
     val listNotification by viewModel.listNotification.collectAsStateWithLifecycle()
+    val readThrough by viewModel.readThrough.collectAsStateWithLifecycle()
+    var unreadOnly by rememberSaveable { mutableStateOf(false) }
+    val unreadCount = remember(listNotification, readThrough) {
+        listNotification.orEmpty().count { it.id > readThrough }
+    }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val hazeState = rememberHazeState()
@@ -142,11 +154,29 @@ fun NotificationScreen(
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(it) { notification ->
-                        NotificationItem(
-                            notification = notification,
-                            navController,
-                        )
+                    item(key = "notification_filters") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            com.kaspercito.makadimi.ui.component.Chip(
+                                isSelected = !unreadOnly, text = stringResource(Res.string.notification_all_releases),
+                            ) { unreadOnly = false }
+                            com.kaspercito.makadimi.ui.component.Chip(
+                                isSelected = unreadOnly, text = stringResource(Res.string.notification_unread, unreadCount),
+                            ) { unreadOnly = true }
+                        }
+                    }
+                    val visible = if (unreadOnly) it.filter { entry -> entry.id > readThrough } else it
+                    items(visible, key = { it.id }) { notification ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (notification.id > readThrough) {
+                                Badge { Text(stringResource(Res.string.new_release)) }
+                            }
+                            NotificationItem(notification = notification, navController = navController)
+                        }
+                    }
+                    if (visible.isEmpty()) {
+                        item(key = "no_unread_releases") {
+                            Text(stringResource(Res.string.notification_no_unread), Modifier.padding(vertical = 16.dp))
+                        }
                     }
                     item {
                         EndOfPage()
@@ -203,6 +233,13 @@ fun NotificationScreen(
                         tint = MaterialTheme.colorScheme.onSurface,
                     ) {
                         navController.navigateUp()
+                    }
+                },
+                actions = {
+                    if (unreadCount > 0) {
+                        TextButton(onClick = viewModel::markAllRead) {
+                            Text(stringResource(Res.string.notification_mark_all_read))
+                        }
                     }
                 },
                 // Transparent, or the default surface container paints an opaque strip over the

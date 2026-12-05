@@ -1156,4 +1156,10 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="home_library_shelf">From your library</string>
     <string name="home_library_all">See all ›</string>
     <string name="home_dj_description">Personal mixes for every part of your day.</string>
+    <string name="theme_color_doomsday">Doomsday</string>
+    <string name="notification_all_releases">All</string>
+    <string name="notification_unread">Unread (%1$d)</string>
+    <string name="notification_mark_all_read">Mark all read</string>
+    <string name="notification_no_unread">You’re all caught up.</string>
+    <string name="wrapped_choose_year">Choose year</string>
 </resources>

@@ -38,11 +38,6 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.extension.formatDuration
 import com.kaspercito.makadimi.extension.lengthLabel
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
-import com.kaspercito.makadimi.ui.theme.ReferenceIce
-import com.kaspercito.makadimi.ui.theme.ReferenceLilac
-import com.kaspercito.makadimi.ui.theme.ReferenceMuted
-import com.kaspercito.makadimi.ui.theme.ReferencePanel
-import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -60,14 +55,14 @@ internal fun HomeListeningCard(openPlayer: () -> Unit) {
     val title = metadata.title?.takeIf(String::isNotBlank) ?: return
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
-    val accent = if (dark) ReferenceIce else colors.primary
-    val muted = if (dark) ReferenceMuted else colors.onSurfaceVariant
+    val accent = colors.primary
+    val muted = colors.onSurfaceVariant
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         shape = shape,
-        color = if (dark) ReferencePanel else colors.surfaceContainer,
-        border = BorderStroke(1.dp, if (dark) ReferenceStroke.copy(alpha = 0.76f) else colors.outlineVariant),
+        color = colors.surface,
+        border = BorderStroke(1.dp, if (dark) colors.outline.copy(alpha = 0.76f) else colors.outlineVariant),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = openPlayer).padding(10.dp)) {
             val coverSize = minOf(116.dp, maxWidth * 0.29f)
@@ -82,7 +77,7 @@ internal fun HomeListeningCard(openPlayer: () -> Unit) {
                     AsyncImage(metadata.artworkUri, null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(Res.string.catalog_now_playing), color = if (dark) ReferenceLilac else colors.secondary,
+                    Text(stringResource(Res.string.catalog_now_playing), color = colors.secondary,
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,

@@ -75,12 +75,6 @@ import com.kaspercito.makadimi.ui.navigation.destination.list.LocalPlaylistDesti
 import com.kaspercito.makadimi.ui.navigation.destination.home.RecentlySongsDestination
 import com.kaspercito.makadimi.ui.screen.library.LibraryDynamicPlaylistType
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
-import com.kaspercito.makadimi.ui.theme.ReferenceIce
-import com.kaspercito.makadimi.ui.theme.ReferenceLilac
-import com.kaspercito.makadimi.ui.theme.ReferenceMuted
-import com.kaspercito.makadimi.ui.theme.ReferenceNavy
-import com.kaspercito.makadimi.ui.theme.ReferencePanel
-import com.kaspercito.makadimi.ui.theme.ReferenceStroke
 import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.painterResource
@@ -90,10 +84,10 @@ import org.koin.compose.koinInject
 internal fun HomeTopAppBar(navController: NavController, accountName: String?, accountAvatar: String?) {
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
-    val accent = if (dark) ReferenceIce else colors.primary
-    val secondAccent = if (dark) ReferenceLilac else colors.secondary
+    val accent = colors.primary
+    val secondAccent = colors.secondary
     val text = if (dark) Color.White else colors.onBackground
-    val stroke = if (dark) ReferenceStroke.copy(alpha = 0.72f) else colors.outline
+    val stroke = if (dark) colors.outline.copy(alpha = 0.72f) else colors.outline
     val hour = remember { now().time.hour }
     val greeting = stringResource(
         when (hour) {
@@ -194,7 +188,7 @@ private fun HomeHeaderAction(icon: ImageVector, label: String, tint: Color, size
 internal fun HomeMoodChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
-    val background = if (dark) ReferenceIce else colors.primary
+    val background = colors.primary
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -205,9 +199,9 @@ internal fun HomeMoodChip(text: String, selected: Boolean, onClick: () -> Unit) 
             containerColor = Color.Transparent,
             labelColor = if (dark) Color.White else colors.onSurface,
             selectedContainerColor = background,
-            selectedLabelColor = if (dark) ReferenceNavy else colors.onPrimary,
+            selectedLabelColor = colors.onPrimary,
         ),
-        border = BorderStroke(1.dp, if (selected) background else if (dark) ReferenceStroke else colors.outline),
+        border = BorderStroke(1.dp, if (selected) background else colors.outline),
     )
 }
 
@@ -215,8 +209,8 @@ internal fun HomeMoodChip(text: String, selected: Boolean, onClick: () -> Unit) 
 internal fun HomeQuickAccess(navController: NavController) {
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
-    val accent = if (dark) ReferenceIce else colors.primary
-    val stroke = if (dark) ReferenceStroke.copy(alpha = 0.73f) else colors.outlineVariant
+    val accent = colors.primary
+    val stroke = if (dark) colors.outline.copy(alpha = 0.73f) else colors.outlineVariant
     val items = listOf(
         Triple(MaKaDiMiIcons.FavoriteBorder, stringResource(Res.string.favorite), LibraryDynamicPlaylistType.Favorite),
         Triple(MaKaDiMiIcons.DownloadForOffline, stringResource(Res.string.downloaded), LibraryDynamicPlaylistType.Downloaded),
@@ -233,7 +227,7 @@ internal fun HomeQuickAccess(navController: NavController) {
                         Surface(
                             modifier = Modifier.weight(1f).height(tileHeight),
                             shape = RoundedCornerShape(10.dp),
-                            color = if (dark) ReferencePanel else colors.surfaceContainer,
+                            color = colors.surface,
                             border = BorderStroke(1.dp, stroke),
                             onClick = {
                                 if (destination == null) navController.navigate(RecentlySongsDestination)
@@ -263,9 +257,8 @@ internal fun HomeLibraryShelf(navController: NavController) {
     val repository: LocalPlaylistRepository = koinInject()
     val playlists by remember(repository) { repository.getAllLocalPlaylists() }.collectAsStateWithLifecycle(emptyList())
     if (playlists.isEmpty()) return
-    val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
-    val accent = if (dark) ReferenceLilac else colors.primary
+    val accent = colors.secondary
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.your_playlists), modifier = Modifier.weight(1f),
@@ -293,7 +286,7 @@ internal fun HomeLibraryShelf(navController: NavController) {
                         ) {
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(7.dp))
-                                    .background(if (dark) ReferencePanel else colors.surfaceContainerHigh),
+                                    .background(colors.surfaceContainerHigh),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(MaKaDiMiIcons.LibraryMusic, null, tint = accent, modifier = Modifier.size(26.dp))
@@ -303,7 +296,7 @@ internal fun HomeLibraryShelf(navController: NavController) {
                             }
                             Text(playlist.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(stringResource(Res.string.spotify_tracks_count, playlist.tracks.orEmpty().size),
-                                color = if (dark) ReferenceMuted else colors.onSurfaceVariant,
+                                color = colors.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
