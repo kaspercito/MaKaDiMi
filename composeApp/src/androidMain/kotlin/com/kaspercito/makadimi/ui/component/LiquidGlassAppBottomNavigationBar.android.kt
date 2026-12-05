@@ -42,13 +42,6 @@ actual fun LiquidGlassAppBottomNavigationBar(
 ) {
     val nowPlaying by viewModel.nowPlayingState.collectAsStateWithLifecycle()
     val entry by navController.currentBackStackEntryAsState()
-    val isDetail = entry?.destination?.let { destination ->
-        destination.hasRoute(com.kaspercito.makadimi.ui.navigation.destination.list.AlbumDestination::class) ||
-            destination.hasRoute(com.kaspercito.makadimi.ui.navigation.destination.list.ArtistDestination::class) ||
-            destination.hasRoute(com.kaspercito.makadimi.ui.navigation.destination.list.PlaylistDestination::class) ||
-            destination.hasRoute(com.kaspercito.makadimi.ui.navigation.destination.list.LocalPlaylistDestination::class) ||
-            destination.hasRoute(com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination::class)
-    } == true
     val colors = MaterialTheme.colorScheme
     val background = colors.background
     val accent = colors.primary
@@ -75,7 +68,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             )
         }
 
-        if (!isDetail) Row(
+        Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
 
                 .selectableGroup().padding(4.dp),

@@ -967,13 +967,18 @@ internal class DataStoreManagerImpl(
 
     override val chartKey =
         settingsDataStore.data.map { preferences ->
-            preferences[CHART_KEY] ?: "ZZ"
+            when (val selection = preferences[CHART_KEY]) {
+                "GLOBAL_EXPLICIT" -> "ZZ"
+                null, "ZZ" -> preferences[LOCATION].orEmpty().ifBlank { "EC" }
+                    .uppercase().takeIf { it in com.kaspercito.common.CHART_SUPPORTED_COUNTRY.items } ?: "ZZ"
+                else -> selection
+            }
         }
 
     override suspend fun setChartKey(key: String) {
         withContext(Dispatchers.IO) {
             settingsDataStore.edit { settings ->
-                settings[CHART_KEY] = key
+                settings[CHART_KEY] = if (key == "ZZ") "GLOBAL_EXPLICIT" else key
             }
         }
     }

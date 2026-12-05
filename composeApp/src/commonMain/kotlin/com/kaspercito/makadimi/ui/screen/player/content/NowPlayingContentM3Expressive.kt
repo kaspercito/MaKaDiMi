@@ -458,46 +458,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                         middleLayoutPaddingDp.dp,
                                     ).fillMaxWidth(),
                         ) {
-                            val inlineLyrics = state.screenData.lyricsData?.lyrics
-                            val hasSyncedLyrics =
-                                inlineLyrics != null &&
-                                    inlineLyrics.syncType != null &&
-                                    inlineLyrics.syncType != "UNSYNCED" &&
-                                    inlineLyrics.lines != null
-                            val currentLyricLineText =
-                                if (!hasSyncedLyrics ||
-                                    state.screenData.fullscreenCanvas() != null ||
-                                    state.currentLyricLineIndex < 0
-                                ) {
-                                    ""
-                                } else {
-                                    inlineLyrics
-                                        ?.lines
-                                        ?.getOrNull(state.currentLyricLineIndex)
-                                        ?.words
-                                        ?.stripRichSyncTimestamps()
-                                        .orEmpty()
-                                }
-                            Crossfade(
-                                targetState = currentLyricLineText,
-                                animationSpec = tween(durationMillis = 300),
-                                label = "inlineLyricLineExpressive",
-                            ) { lineText ->
-                                LyricText(
-                                    text = lineText,
-                                    style = typo().labelSmall,
-                                    color = colorScheme.onSurface,
-                                    maxLines = 1,
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 20.dp)
-                                            .basicMarquee(
-                                                iterations = Int.MAX_VALUE,
-                                                animationMode = MarqueeAnimationMode.Immediately,
-                                            ).focusable(),
-                                )
-                            }
+                            InlinePlayerLyrics(state)
                         }
 
                         // === 6. Info block ===

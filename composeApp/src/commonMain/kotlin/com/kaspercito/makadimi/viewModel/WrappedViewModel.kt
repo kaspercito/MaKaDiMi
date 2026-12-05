@@ -79,7 +79,7 @@ class WrappedViewModel(
                 requiredDays = WrappedYear.REQUIRED_ACTIVE_DAYS,
                 favorites = songRepository.getLikedSongs().first().size,
                 downloads = songRepository.getDownloadedSongs().first().orEmpty().size,
-                topLocalSongs = songRepository.getMostPlayedSongs().first().take(5),
+                topLocalSongs = songRepository.getMostPlayedSongs().first(),
             )
         }
 

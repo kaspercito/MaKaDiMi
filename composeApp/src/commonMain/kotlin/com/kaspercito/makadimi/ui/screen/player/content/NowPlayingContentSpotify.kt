@@ -904,47 +904,7 @@ fun NowPlayingContentSpotify(
                                             middleLayoutPaddingDp.dp,
                                         ).fillMaxWidth(),
                             ) {
-                                val inlineLyrics = state.screenData.lyricsData?.lyrics
-                                val hasSyncedLyrics =
-                                    inlineLyrics != null &&
-                                        inlineLyrics.syncType != null &&
-                                        inlineLyrics.syncType != "UNSYNCED" &&
-                                        inlineLyrics.lines != null
-                                // Canvas mode has its own subtitle overlay — never show both.
-                                val currentLyricLineText =
-                                    if (!hasSyncedLyrics ||
-                                        state.screenData.fullscreenCanvas() != null ||
-                                        state.currentLyricLineIndex < 0
-                                    ) {
-                                        ""
-                                    } else {
-                                        inlineLyrics
-                                            ?.lines
-                                            ?.getOrNull(state.currentLyricLineIndex)
-                                            ?.words
-                                            ?.stripRichSyncTimestamps()
-                                            .orEmpty()
-                                    }
-                                Crossfade(
-                                    targetState = currentLyricLineText,
-                                    animationSpec = tween(durationMillis = 300),
-                                    label = "inlineLyricLine",
-                                ) { lineText ->
-                                    LyricText(
-                                        text = lineText,
-                                        style = typo().labelSmall,
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 20.dp)
-                                                .basicMarquee(
-                                                    iterations = Int.MAX_VALUE,
-                                                    animationMode = MarqueeAnimationMode.Immediately,
-                                                ).focusable(),
-                                    )
-                                }
+                                InlinePlayerLyrics(state)
                             }
 
                             // Info Layout

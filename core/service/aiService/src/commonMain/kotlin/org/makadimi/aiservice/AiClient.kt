@@ -131,7 +131,8 @@ class AiClient {
                         append(", preséntate como DJ MaKa, di que hoy pones música pensada para el oyente y ")
                         append("presenta la primera canción con entusiasmo.\n")
                     }
-                    append("Va a sonar ahora: ").append(next)
+                    append("Va a sonar ahora: ").append(next).append('\n')
+                    append("Habla como una locutora cercana. Usa un detalle concreto de los títulos, artistas o gustos de arriba si encaja. Evita muletillas como ‘sube el volumen’, ‘joya’ o ‘seguimos con’. No inventes género, año ni una relación. Devuelve solo lo que dirás al aire.")
                 }
             val line = service.djLine(prompt)
             if (line == null) Result.failure(IllegalStateException("Empty DJ line")) else Result.success(line)

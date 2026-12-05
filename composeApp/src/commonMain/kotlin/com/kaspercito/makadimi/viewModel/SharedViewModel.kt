@@ -360,7 +360,12 @@ class SharedViewModel(
                 }
             val lyricsProviderJob =
                 launch {
-                    dataStoreManager.lyricsProvider.distinctUntilChanged().collectLatest {
+                    combine(
+                        dataStoreManager.lyricsProvider,
+                        dataStoreManager.translationLanguage,
+                        dataStoreManager.useAITranslation,
+                    ) { provider, language, ai -> Triple(provider, language, ai) }
+                        .distinctUntilChanged().collectLatest {
                         setLyricsProvider()
                     }
                 }

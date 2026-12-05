@@ -644,56 +644,7 @@ private fun AppleMusicMainView(
                                             } + 16.dp,
                                     ),
                         ) {
-                            AnimatedVisibility(
-                                visible = state.currentLyricLineIndex > -1,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically(),
-                            ) {
-                                val lineText =
-                                    state.screenData.lyricsData
-                                        ?.lyrics
-                                        ?.lines
-                                        ?.getOrNull(state.currentLyricLineIndex)
-                                        ?.words
-                                        ?.stripRichSyncTimestamps()
-                                if (!lineText.isNullOrBlank()) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        LyricText(
-                                            text = lineText,
-                                            style = typography.idleLyric,
-                                            maxLines = 1,
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 20.dp, vertical = 2.dp)
-                                                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
-                                                    .focusable(),
-                                        )
-                                        val translatedLineText =
-                                            state.screenData.lyricsData
-                                                ?.translatedLyrics
-                                                ?.first
-                                                ?.lines
-                                                ?.getOrNull(state.currentLyricLineIndex)
-                                                ?.words
-                                                ?.stripRichSyncTimestamps()
-                                        if (!translatedLineText.isNullOrBlank()) {
-                                            LyricText(
-                                                text = translatedLineText,
-                                                alignmentText = lineText,
-                                                style = typography.idleTranslated,
-                                                maxLines = 1,
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(horizontal = 20.dp, vertical = 2.dp)
-                                                        .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
-                                                        .focusable(),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                            InlinePlayerLyrics(state)
                             Spacer(modifier = Modifier.height(8.dp))
                             // The DEFAULT style shows its full NowPlayingTrackInfoRow here — 55dp thumbnail
                             // and the ⊕ / ☆ / ⋯ actions. This is that row, not a stripped-down copy of it.

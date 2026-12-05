@@ -87,10 +87,6 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch {
-            regionCodeChart.value = dataStoreManager.chartKey.first()
-            exploreChart(regionCodeChart.value ?: "ZZ")
-        }
-        viewModelScope.launch {
             combine(
                 dataStoreManager.location.distinctUntilChanged(),
                 dataStoreManager.language.distinctUntilChanged(),

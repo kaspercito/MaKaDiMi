@@ -41,6 +41,10 @@ fun WrappedNotEnoughDataScreen(
     state: WrappedUiState.NotEnoughData,
     onBack: () -> Unit,
 ) {
+    val topArtists = state.topLocalSongs.flatMap { song ->
+        song.artistName.orEmpty().filter { it.isNotBlank() }.distinct().map { it to song.totalPlayTime }
+    }.groupBy({ it.first }, { it.second }).mapValues { (_, plays) -> plays.sum() }
+        .entries.sortedByDescending { it.value }.take(5)
     val stories = listOfNotNull(
         LibraryStory(
             stringResource(Res.string.wrapped_local_title), state.year.toString(),
@@ -50,6 +54,9 @@ fun WrappedNotEnoughDataScreen(
         LibraryStory(stringResource(Res.string.favorite), state.favorites.toString(), stringResource(Res.string.wrapped_story_favorites_caption), Color(0xFFFFB7ED), Color(0xFF591B46)),
         state.topLocalSongs.firstOrNull()?.let { song ->
             LibraryStory(stringResource(Res.string.wrapped_local_story_top), song.title, "", Color(0xFFFFD285), Color(0xFF552822))
+        },
+        topArtists.firstOrNull()?.let { artist ->
+            LibraryStory(stringResource(Res.string.wrapped_library_artists), artist.key, "", Color(0xFFAFE8FF), Color(0xFF203669))
         },
     )
     val pager = rememberPagerState(pageCount = { stories.size })
@@ -91,18 +98,24 @@ fun WrappedNotEnoughDataScreen(
                     BasicText(
                         story.figure,
                         style = MaterialTheme.typography.headlineLarge.copy(color = story.ink, fontWeight = FontWeight.Black),
-                        maxLines = if (index == 3) 4 else 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = if (index == 3) 56.sp else 104.sp),
+                        maxLines = if (index >= 3) 4 else 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = if (index >= 3) 56.sp else 104.sp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (index == 3) {
-                        state.topLocalSongs.forEachIndexed { rank, song ->
+                        state.topLocalSongs.take(5).forEachIndexed { rank, song ->
                             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.33f), RoundedCornerShape(12.dp)).padding(8.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text((rank + 1).toString(), color = story.ink, style = MaterialTheme.typography.titleMedium)
                                 AsyncImage(song.thumbnails, null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                 Text(song.title, color = Color.White, modifier = Modifier.weight(1f), maxLines = 2)
                             }
+                        }
+                    }
+                    if (index == 4) {
+                        Text(stringResource(Res.string.wrapped_library_artists_note), color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                        topArtists.forEachIndexed { rank, artist ->
+                            Text("${rank + 1}. ${artist.key}", color = Color.White, style = MaterialTheme.typography.titleMedium)
                         }
                     }
                     if (story.caption.isNotEmpty()) Text(story.caption, color = Color.White, style = MaterialTheme.typography.bodyLarge)

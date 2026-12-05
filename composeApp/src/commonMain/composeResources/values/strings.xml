@@ -1180,4 +1180,9 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="wrapped_milestone_tracks">Different tracks</string>
     <string name="wrapped_milestone_artists">Different artists</string>
     <string name="wrapped_milestone_days">Days with music</string>
+    <string name="inline_lyrics_show">Show lyrics</string>
+    <string name="inline_lyrics_hide">Hide lyrics</string>
+    <string name="inline_lyrics_unavailable">No synchronized line available</string>
+    <string name="wrapped_library_artists">Artists in your most-played tracks</string>
+    <string name="wrapped_library_artists_note">Ranked using play counts across your library.</string>
 </resources>
