@@ -61,7 +61,7 @@ fun WrappedNotEnoughDataScreen(
     )
     val pager = rememberPagerState(pageCount = { stories.size })
     val scope = rememberCoroutineScope()
-    val active = stories[pager.currentPage]
+    val active = stories[pager.currentPage.coerceIn(stories.indices)]
     Box(Modifier.fillMaxSize().background(Color(0xFF100D19))) {
         HorizontalPager(
             state = pager,
@@ -87,7 +87,13 @@ fun WrappedNotEnoughDataScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (index == 0 || index == 3) {
+                    if (index == 0 && state.libraryArtwork.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            state.libraryArtwork.forEach { artwork ->
+                                AsyncImage(artwork, null, Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                            }
+                        }
+                    } else if (index == 3) {
                         state.topLocalSongs.firstOrNull()?.thumbnails?.takeIf { it.isNotBlank() }?.let { artwork ->
                             AsyncImage(artwork, null, modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.Crop)
                         }
@@ -102,6 +108,12 @@ fun WrappedNotEnoughDataScreen(
                         autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = if (index >= 3) 56.sp else 104.sp),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (index == 0) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            LibraryStat(state.downloads, stringResource(Res.string.downloaded), Modifier.weight(1f))
+                            LibraryStat(state.favorites, stringResource(Res.string.favorite), Modifier.weight(1f))
+                        }
+                    }
                     if (index == 3) {
                         state.topLocalSongs.take(5).forEachIndexed { rank, song ->
                             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.33f), RoundedCornerShape(12.dp)).padding(8.dp),
@@ -134,7 +146,8 @@ fun WrappedNotEnoughDataScreen(
                     ))
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("${pager.currentPage + 1} / ${stories.size}", color = Color.White, style = MaterialTheme.typography.labelLarge)
                 TextButton(onClick = onBack) { Text(stringResource(Res.string.catalog_close), color = Color.White) }
 
             }
@@ -158,5 +171,13 @@ fun WrappedNotEnoughDataScreen(
                 Text(stringResource(if (pager.currentPage == stories.lastIndex) Res.string.catalog_close else Res.string.wrapped_story_next), color = Color(0xFF100D19))
             }
         }
+    }
+}
+
+@Composable
+private fun LibraryStat(value: Int, label: String, modifier: Modifier) {
+    Column(modifier.background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(12.dp)) {
+        Text(formatCount(value), color = Color(0xFFDFFF69), style = MaterialTheme.typography.headlineMedium)
+        Text(label, color = Color.White, style = MaterialTheme.typography.bodyMedium)
     }
 }

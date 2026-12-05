@@ -35,6 +35,7 @@ sealed interface WrappedUiState {
         val requiredDays: Int,
         val favorites: Int = 0,
         val downloads: Int = 0,
+        val libraryArtwork: List<String> = emptyList(),
         val topLocalSongs: List<com.kaspercito.domain.data.entities.SongEntity> = emptyList(),
     ) : WrappedUiState
 

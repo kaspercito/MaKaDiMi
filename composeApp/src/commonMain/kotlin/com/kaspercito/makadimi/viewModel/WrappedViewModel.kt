@@ -73,13 +73,19 @@ class WrappedViewModel(
         val (start, end) = yearRange(year)
         val stats = analyticsRepository.getPeriodStats(start, end)
         if (stats.isEmpty) {
+            val favorites = songRepository.getLikedSongs().first()
+            val downloads = songRepository.getDownloadedSongs().first().orEmpty()
+            val mostPlayed = songRepository.getMostPlayedSongs().first()
+            val artwork = sequenceOf(mostPlayed, downloads, favorites).flatten()
+                .mapNotNull { it.thumbnails?.takeIf(String::isNotBlank) }.distinct().take(3).toList()
             return WrappedUiState.NotEnoughData(
                 year = year,
                 activeDays = stats.activeDays,
                 requiredDays = WrappedYear.REQUIRED_ACTIVE_DAYS,
-                favorites = songRepository.getLikedSongs().first().size,
-                downloads = songRepository.getDownloadedSongs().first().orEmpty().size,
-                topLocalSongs = songRepository.getMostPlayedSongs().first(),
+                favorites = favorites.size,
+                downloads = downloads.size,
+                libraryArtwork = artwork,
+                topLocalSongs = mostPlayed,
             )
         }
 
