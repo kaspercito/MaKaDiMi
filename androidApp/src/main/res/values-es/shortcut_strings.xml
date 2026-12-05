@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home">Inicio</string>
+    <string name="search">Buscar</string>
+    <string name="library">Biblioteca</string>
+</resources>

@@ -135,6 +135,8 @@ internal class SimpleMediaService :
                 player.playWhenReady &&
                 (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
         if (simpleMediaServiceHandler.shouldReleaseOnTaskRemoved() || !canContinuePlayback) {
+            player.pause()
+            simpleMediaServiceHandler.mayBeSaveRecentSong()
             pauseAllPlayersAndStopSelf()
             releaseSession()
         }

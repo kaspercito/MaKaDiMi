@@ -58,6 +58,22 @@ import java.util.concurrent.TimeUnit
 
 @Suppress("DEPRECATION")
 class MainActivity : AppCompatActivity() {
+    override fun onResume() {
+        super.onResume()
+        val doom = com.kaspercito.domain.extension.isDoomSeason()
+        val selected = if (doom) "DoomLauncher" else "StandardLauncher"
+        val previous = if (doom) "StandardLauncher" else "DoomLauncher"
+        val enabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        val disabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val flags = android.content.pm.PackageManager.DONT_KILL_APP
+        for ((alias, state) in listOf(selected to enabled, previous to disabled)) {
+            val component = android.content.ComponentName(this, "${MainActivity::class.java.packageName}.$alias")
+            if (packageManager.getComponentEnabledSetting(component) != state) {
+                packageManager.setComponentEnabledSetting(component, state, flags)
+            }
+        }
+    }
+
     val viewModel: SharedViewModel by inject()
     val mediaPlayerHandler by inject<MediaPlayerHandler>()
     val dataStoreManager: DataStoreManager by inject()

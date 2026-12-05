@@ -29,7 +29,7 @@ class DiscordRPC(
         val songUrl = "https://music.youtube.com/watch?v=${song.videoId}"
         val artists = song.artistName?.filter { it.isNotBlank() }?.joinToString(", ")
         val cover = song.thumbnails?.takeIf { it.isNotBlank() }?.let { RpcImage.ExternalImage(it) }
-        val brand = RpcImage.ExternalImage(APP_ICON)
+        val brand = RpcImage.ExternalImage(if (com.kaspercito.domain.extension.isDoomSeason()) DOOM_ICON else APP_ICON)
 
         val delivered = setActivity(
             name = APP_NAME,
@@ -59,6 +59,7 @@ class DiscordRPC(
         private const val APPLICATION_ID = "1530805316894331113"
         private const val APP_NAME: String = "MaKaDiMi"
         // Use a versioned URL so Discord's image proxy gets a new cache key when the artwork changes.
+        private const val DOOM_ICON = "https://raw.githubusercontent.com/kaspercito/MaKaDiMi/v1.2.21/asset/makadimi-doom-rpc.png"
         private const val APP_ICON: String =
             "https://raw.githubusercontent.com/kaspercito/MaKaDiMi/v1.2.10/asset/makadimi-rpc-1.2.10.png"
     }

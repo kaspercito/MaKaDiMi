@@ -1,6 +1,21 @@
 package com.kaspercito.makadimi.ui.theme
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import com.kaspercito.domain.extension.now
+import kotlinx.coroutines.delay
+import kotlinx.datetime.Month
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
@@ -181,7 +196,19 @@ fun AppTheme(
         () -> Unit,
 ) {
     val isDark = isDarkTheme(themeMode)
-    val isDoomsday = themeColorSource == DataStoreManager.THEME_COLOR_DOOMSDAY
+    val doomsdaySeason = androidx.compose.runtime.produceState(com.kaspercito.domain.extension.isDoomSeason()) {
+        while (true) {
+            delay(30_000)
+            value = com.kaspercito.domain.extension.isDoomSeason()
+        }
+    }.value
+    val isDoomsday = doomsdaySeason && themeColorSource == DataStoreManager.THEME_COLOR_DOOMSDAY
+    val christmas = androidx.compose.runtime.produceState(now().month == Month.DECEMBER) {
+        while (true) {
+            delay(30_000)
+            value = now().month == Month.DECEMBER
+        }
+    }.value
     val wallpaperScheme =
         if (themeColorSource == DataStoreManager.THEME_COLOR_WALLPAPER) {
             platformDynamicColorScheme(isDark)
@@ -189,7 +216,7 @@ fun AppTheme(
             null
         }
     val customSeed = customThemeColor.takeIf { themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM }
-    val colorScheme = wallpaperScheme ?: if (customSeed != null) {
+    val baseScheme = wallpaperScheme ?: if (customSeed != null) {
         rememberDynamicColorScheme(seedColor = customSeed, isDark = isDark, style = PaletteStyle.Vibrant)
     } else {
         if (isDoomsday) {
@@ -198,7 +225,8 @@ fun AppTheme(
             if (isDark) MidnightDark else IceLight
         }
     }
-    val forcedDarkScheme =
+    val colorScheme = if (christmas) baseScheme.christmas(isDark, isDoomsday) else baseScheme
+    val baseForcedDarkScheme =
         when {
             isDark -> colorScheme
             isDoomsday -> DoomsdayDark
@@ -206,6 +234,7 @@ fun AppTheme(
                 rememberDynamicColorScheme(seedColor = customSeed, isDark = true, style = PaletteStyle.Vibrant)
             else -> MidnightDark
         }
+    val forcedDarkScheme = if (isDark || !christmas) baseForcedDarkScheme else baseForcedDarkScheme.christmas(true, isDoomsday)
     SystemBarAppearanceEffect(isDark)
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
@@ -219,10 +248,15 @@ fun AppTheme(
                 LocalForcedDarkColorScheme provides forcedDarkScheme,
                 LocalLiquidGlassEnabled provides (liquidGlassEnabled && !reducedEffects),
                 LocalReducedEffects provides reducedEffects,
-                content = content,
-            )
+            ) {
+                if (isDoomsday || christmas) {
+                    SeasonalFrame(isDoomsday, christmas, content)
+                } else {
+                    content()
+                }
+            }
         },
-        shapes = MakadimiShapes,
+        shapes = if (isDoomsday) DoomsdayShapes else MakadimiShapes,
         typography = typo(colorScheme),
     )
 }
@@ -289,7 +323,7 @@ fun ForceDarkContent(content: @Composable () -> Unit) {
                 content = content,
             )
         },
-        shapes = MakadimiShapes,
+        shapes = MaterialTheme.shapes,
         typography = typo(darkScheme, forceDark = true),
     )
 }
@@ -310,3 +344,61 @@ fun isDarkTheme(themeMode: String): Boolean =
     }
 
 val LocalDoomsday = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+private val DoomsdayShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(12.dp),
+)
+
+private fun ColorScheme.christmas(dark: Boolean, doomsday: Boolean): ColorScheme {
+    val berry = if (dark) Color(0xFFFFABB1) else Color(0xFF8D243C)
+    val gold = if (dark) Color(0xFFFFD48B) else Color(0xFF735000)
+    val ink = if (dark) Color(0xFF29170A) else Color.White
+    return copy(
+        primary = if (doomsday) primary else berry,
+        onPrimary = if (doomsday) onPrimary else ink,
+        secondary = if (doomsday) berry else if (dark) Color(0xFFB2E0C0) else Color(0xFF276044),
+        onSecondary = ink,
+        tertiary = gold,
+        onTertiary = ink,
+        outline = if (dark) Color(0xFF9CA898) else Color(0xFF677864),
+    )
+}
+
+@Composable
+private fun SeasonalFrame(doomsday: Boolean, christmas: Boolean, content: @Composable () -> Unit) {
+    val palette = MaterialTheme.colorScheme
+    val phase = rememberSeasonalEntrance(doomsday, christmas)
+    Box(
+        Modifier.fillMaxSize().drawWithContent {
+            drawContent()
+            val step = 5.dp.toPx()
+            val height = 26.dp.toPx()
+            val colors = if (christmas) listOf(palette.primary, palette.secondary, palette.tertiary) else listOf(palette.primary)
+            for (index in 0..4) {
+                val offset = (index + 1) * step
+                val color = colors[index % colors.size].copy(alpha = (if (doomsday) 0.7f else 0.5f) * phase.value)
+                val top = size.height / 2f - height / 2f + offset - (1f - phase.value) * height
+                drawLine(color, Offset(0f, top), Offset(step, top - if (doomsday) step else 0f), 1.dp.toPx())
+                drawLine(color, Offset(size.width, top), Offset(size.width - step, top - if (doomsday) step else 0f), 1.dp.toPx())
+            }
+        },
+    ) { content() }
+}
+
+@Composable
+internal fun rememberSeasonalEntrance(doomsday: Boolean, christmas: Boolean): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val reduced = LocalReducedEffects.current
+    val state = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val phase = remember(doomsday, christmas) { Animatable(if (doomsday || christmas) 0f else 1f) }
+    LaunchedEffect(state.value, reduced, phase) {
+        if (reduced) phase.snapTo(1f)
+        else if (state.value.isAtLeast(Lifecycle.State.RESUMED) && phase.value < 1f) {
+            phase.animateTo(1f, tween(durationMillis = 650))
+        }
+    }
+    return phase
+}

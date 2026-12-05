@@ -2,8 +2,8 @@
 <resources>
     <string name="notification_channel_name">Sonando ahora</string>
     <string name="download_channel_name">Descargas de música</string>
-    <string name="download_open">Abrir descargas</string>
-    <string name="download_preparing">Preparando descargas</string>
+    <string name="download_open">Ver descargas</string>
+    <string name="download_preparing">Preparando tu música</string>
     <string name="download_track_fallback">Descarga de música</string>
     <string name="liked">En favoritos</string>
     <string name="like">Añadir a favoritos</string>
@@ -16,9 +16,9 @@
         <item quantity="one">%d canción</item>
         <item quantity="other">%d canciones</item>
     </plurals>
-    <string name="download_progress">Descargando %1$d de %2$d</string>
-    <string name="download_waiting">Esperando conexión</string>
-    <string name="download_complete">Descarga completada</string>
-    <string name="download_failed">Descarga fallida</string>
+    <string name="download_progress">Descargando canción %1$d de %2$d</string>
+    <string name="download_waiting">La descarga continuará cuando vuelva la conexión</string>
+    <string name="download_complete">Tu música está lista para escuchar sin conexión</string>
+    <string name="download_failed">No se pudo descargar la música</string>
     <string name="download_queue_left">%1$d en cola</string>
 </resources>

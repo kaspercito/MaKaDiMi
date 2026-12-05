@@ -2,6 +2,8 @@ package com.kaspercito.makadimi.ui.screen.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.graphicsLayer
+import com.kaspercito.makadimi.ui.theme.rememberSeasonalEntrance
 import androidx.compose.foundation.Canvas
 import com.kaspercito.makadimi.ui.screen.home.wrapped.WrappedSeasonCard
 import com.kaspercito.makadimi.ui.theme.LocalDoomsday
@@ -93,6 +95,7 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
     val secondAccent = colors.secondary
     val text = if (dark) Color.White else colors.onBackground
     val stroke = if (dark) colors.outline.copy(alpha = 0.72f) else colors.outline
+    val logoEntrance = rememberSeasonalEntrance(doomsday, false)
     val hour = remember { now().time.hour }
     val greeting = stringResource(
         when (hour) {
@@ -110,7 +113,12 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(30.dp))
+                Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(30.dp).graphicsLayer {
+                    val entry = logoEntrance.value
+                    rotationZ = -12f * (1f - entry)
+                    scaleX = 0.82f + 0.18f * entry
+                    scaleY = scaleX
+                })
                 Text(
                     if (doomsday) "MaKaDiMi · Doomsday" else "MaKaDiMi",
                     style = TextStyle(brush = Brush.horizontalGradient(listOf(accent, secondAccent)), fontSize = 19.sp, fontWeight = FontWeight.Bold),
