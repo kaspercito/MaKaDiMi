@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -79,7 +80,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 } == true
                 val shape = RoundedCornerShape(if (doomsday) 6.dp else 18.dp)
                 Surface(
-                    modifier = Modifier.weight(if (selected) 1.48f else 1f).clip(shape).selectable(
+                    modifier = Modifier.weight(if (screen == BottomNavScreen.Library) 1.18f else 1f).clip(shape).selectable(
                         selected = selected,
                         role = Role.Tab,
                         onClick = {
@@ -116,11 +117,15 @@ actual fun LiquidGlassAppBottomNavigationBar(
                                 screen.icon()
                             }
                         }
-                        Text(
+                        androidx.compose.foundation.text.BasicText(
                             stringResource(screen.title),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 2,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = if (selected) colors.onPrimary else muted,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            ),
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 13.sp),
+                            maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

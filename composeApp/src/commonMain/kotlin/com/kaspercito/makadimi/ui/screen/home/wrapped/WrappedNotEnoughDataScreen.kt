@@ -23,6 +23,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import makadimi.composeapp.generated.resources.wrapped_local_summary
+import makadimi.composeapp.generated.resources.wrapped_local_top
+import makadimi.composeapp.generated.resources.wrapped_local_title
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
@@ -101,21 +104,20 @@ fun WrappedNotEnoughDataScreen(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = stringResource(Res.string.wrapped_not_enough_title),
+                text = stringResource(Res.string.wrapped_local_title),
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = notEnoughBody(state.activeDays),
+                text = stringResource(Res.string.wrapped_local_summary, state.favorites, state.downloads),
                 style = MaterialTheme.typography.bodyMedium,
             )
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            WrappedDaysProgress(
-                activeDays = state.activeDays,
-                requiredDays = state.requiredDays,
-            )
+            state.topLocalTitle?.let { title ->
+                Text(stringResource(Res.string.wrapped_local_top, title), style = MaterialTheme.typography.titleMedium)
+            }
             TextButton(onClick = onChooseYear) {
                 Text(stringResource(Res.string.wrapped_choose_year))
             }

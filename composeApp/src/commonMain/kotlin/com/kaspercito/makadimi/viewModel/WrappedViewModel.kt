@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.lastOrNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -77,11 +78,14 @@ class WrappedViewModel(
     private suspend fun composeYear(year: Int): WrappedUiState {
         val (start, end) = yearRange(year)
         val stats = analyticsRepository.getPeriodStats(start, end)
-        if (stats.activeDays < WrappedYear.REQUIRED_ACTIVE_DAYS) {
+        if (stats.isEmpty) {
             return WrappedUiState.NotEnoughData(
                 year = year,
                 activeDays = stats.activeDays,
                 requiredDays = WrappedYear.REQUIRED_ACTIVE_DAYS,
+                favorites = songRepository.getLikedSongs().first().size,
+                downloads = songRepository.getDownloadedSongs().first().orEmpty().size,
+                topLocalTitle = songRepository.getMostPlayedSongs().first().firstOrNull()?.title,
             )
         }
 

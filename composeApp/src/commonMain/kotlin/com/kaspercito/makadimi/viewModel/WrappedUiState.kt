@@ -33,6 +33,9 @@ sealed interface WrappedUiState {
         val year: Int,
         val activeDays: Int,
         val requiredDays: Int,
+        val favorites: Int = 0,
+        val downloads: Int = 0,
+        val topLocalTitle: String? = null,
     ) : WrappedUiState
 
     data class Ready(
@@ -87,7 +90,7 @@ data class WrappedYear(
         const val DECADE_COVERAGE_FLOOR = 0.5f
 
         /** Days of listening before Wrapped says anything at all. */
-        const val REQUIRED_ACTIVE_DAYS = 30
+        const val REQUIRED_ACTIVE_DAYS = 1
     }
 }
 

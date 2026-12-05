@@ -1167,4 +1167,7 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="video_play">Play</string>
     <string name="video_pause">Pause</string>
     <string name="wrapped_open_stories">Watch your year in music</string>
+    <string name="wrapped_local_title">Your library snapshot</string>
+    <string name="wrapped_local_summary">No listening history for this year. Your library has %1$d favorites and %2$d downloads.</string>
+    <string name="wrapped_local_top">Most played in your library · %1$s</string>
 </resources>

@@ -1127,4 +1127,7 @@
     <string name="video_play">Reproducir</string>
     <string name="video_pause">Pausar</string>
     <string name="wrapped_open_stories">Mira tu año en música</string>
+    <string name="wrapped_local_title">Tu biblioteca en números</string>
+    <string name="wrapped_local_summary">Aún no hay escuchas registradas para este año. Tienes %1$d favoritas y %2$d descargas en tu biblioteca.</string>
+    <string name="wrapped_local_top">Más escuchada en tu biblioteca · %1$s</string>
 </resources>
