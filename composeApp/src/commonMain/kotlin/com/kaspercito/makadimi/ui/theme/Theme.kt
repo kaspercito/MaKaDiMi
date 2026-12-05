@@ -211,6 +211,7 @@ fun AppTheme(
         colorScheme = colorScheme,
         content = {
             CompositionLocalProvider(
+                LocalDoomsday provides isDoomsday,
                 LocalRippleConfiguration provides SoftRippleConfiguration,
                 LocalContentColor provides colorScheme.onSurfaceVariant,
                 LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
@@ -307,3 +308,5 @@ fun isDarkTheme(themeMode: String): Boolean =
         DataStoreManager.THEME_MODE_SYSTEM -> isSystemInDarkTheme()
         else -> true
     }
+
+val LocalDoomsday = androidx.compose.runtime.staticCompositionLocalOf { false }

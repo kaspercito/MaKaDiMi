@@ -1,5 +1,6 @@
 package com.kaspercito.makadimi.ui.screen.home.wrapped.cards
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +77,18 @@ fun WrappedOpeningCard(
                 ),
             ),
         )
+        Canvas(Modifier.matchParentSize()) {
+            val center = androidx.compose.ui.geometry.Offset(size.width * 0.76f, size.height * 0.32f)
+            for (ring in 1..7) {
+                drawCircle(
+                    color = if (ring % 2 == 0) androidx.compose.ui.graphics.Color(0xFFDBFF65) else androidx.compose.ui.graphics.Color(0xFFEC9BFF),
+                    radius = size.minDimension * (0.10f + ring * 0.052f),
+                    center = center,
+                    alpha = 0.78f,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = (2 + ring % 3).dp.toPx()),
+                )
+            }
+        }
         Column(
             modifier =
                 Modifier

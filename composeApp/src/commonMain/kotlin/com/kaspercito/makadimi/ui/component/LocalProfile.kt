@@ -84,15 +84,17 @@ internal fun LocalProfileButton(
                 RatedSongList()
             } else {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(profileName ?: stringResource(Res.string.guest),
+                    Text(profileName?.let(::profileDisplayName) ?: stringResource(Res.string.guest),
                         style = MaterialTheme.typography.titleMedium)
                     RatingSummary()
                     ProfileMenuItem(MaKaDiMiIcons.StarBorder, stringResource(Res.string.song_ratings)) { showRatings = true }
-                    if (tracking == DataStoreManager.TRUE) {
+                    if (com.kaspercito.makadimi.ui.screen.home.wrapped.isWrappedSeason()) {
                         ProfileMenuItem(MaKaDiMiIcons.CalendarToday, stringResource(Res.string.wrapped)) {
                             open = false
                             navController.navigate(WrappedDestination)
                         }
+                    }
+                    if (tracking == DataStoreManager.TRUE) {
                         ProfileMenuItem(MaKaDiMiIcons.GraphicEq, stringResource(Res.string.analytics)) {
                             open = false
                             navController.navigate(AnalyticsDestination)
@@ -281,4 +283,8 @@ internal fun SongRatingButton(rating: Int?, onClick: () -> Unit) {
             tint = if (rating == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         )
     }
+}
+
+internal fun profileDisplayName(name: String): String = name.trim().let {
+    if (it == it.uppercase()) it.lowercase().replaceFirstChar(Char::titlecase) else it
 }

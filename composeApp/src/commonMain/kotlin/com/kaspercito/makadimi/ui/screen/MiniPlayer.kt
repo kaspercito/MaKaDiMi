@@ -269,7 +269,8 @@ fun MiniPlayer(
         // visible one.
         var showQuickControls by rememberSaveable { mutableStateOf(false) }
         if (showQuickControls) QuickPlaybackSheet(onDismiss = { showQuickControls = false })
-        val miniPlayerShape = RoundedCornerShape(11.dp)
+        val doomsday = com.kaspercito.makadimi.ui.theme.LocalDoomsday.current
+        val miniPlayerShape = RoundedCornerShape(if (doomsday) 4.dp else 11.dp)
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
             if (useGlassSurface) {
@@ -299,7 +300,11 @@ fun MiniPlayer(
                     disabledContainerColor = cardColor,
                 ),
             // Mismo borde neón que la barra inferior para que ambas cápsulas formen un conjunto.
-            border = if (isFlat) BorderStroke(1.dp, separatorColor) else null,
+            border = when {
+                doomsday -> BorderStroke(1.dp, playbackAccent.copy(alpha = 0.55f))
+                isFlat -> BorderStroke(1.dp, separatorColor)
+                else -> null
+            },
             modifier =
                 modifier
                     .then(
@@ -543,7 +548,7 @@ fun MiniPlayer(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat) Modifier.background(playbackAccent, RoundedCornerShape(50)) else Modifier),
+                                .then(if (isFlat) Modifier.background(playbackAccent, RoundedCornerShape(if (doomsday) 18 else 50)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {

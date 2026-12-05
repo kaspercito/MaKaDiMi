@@ -1074,7 +1074,7 @@
     <string name="sidebar_collapse">Contraer barra lateral</string>
     <string name="sidebar_expand">Expandir barra lateral</string>
     <string name="sidebar_playlists">Playlists</string>
-    <string name="sidebar_spot">Tu Spot</string>
+    <string name="sidebar_spot">Escuchar juntos</string>
     <string name="catalog_title">Canciones de tu biblioteca</string>
     <string name="catalog_hint">Título, artista o álbum</string>
     <string name="catalog_all">Todas</string>
@@ -1126,4 +1126,5 @@
     <string name="video_next">Canción siguiente</string>
     <string name="video_play">Reproducir</string>
     <string name="video_pause">Pausar</string>
+    <string name="wrapped_open_stories">Mira tu año en música</string>
 </resources>

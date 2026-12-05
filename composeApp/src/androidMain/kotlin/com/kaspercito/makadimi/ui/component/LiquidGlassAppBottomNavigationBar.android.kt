@@ -45,6 +45,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
     val background = colors.background
     val accent = colors.primary
     val muted = colors.onSurfaceVariant
+    val doomsday = com.kaspercito.makadimi.ui.theme.LocalDoomsday.current
     val tabs = remember {
         listOf(BottomNavScreen.Home, BottomNavScreen.MixForYou, BottomNavScreen.Library, BottomNavScreen.Search)
     }
@@ -68,17 +69,17 @@ actual fun LiquidGlassAppBottomNavigationBar(
 
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerHigh)
+
                 .selectableGroup().padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             tabs.forEach { screen ->
                 val selected = entry?.destination?.hierarchy?.any {
                     it.hasRoute(screen.destination::class)
                 } == true
-                val shape = RoundedCornerShape(20.dp)
+                val shape = RoundedCornerShape(if (doomsday) 6.dp else 18.dp)
                 Surface(
-                    modifier = Modifier.weight(1f).clip(shape).selectable(
+                    modifier = Modifier.weight(if (selected) 1.48f else 1f).clip(shape).selectable(
                         selected = selected,
                         role = Role.Tab,
                         onClick = {
@@ -99,8 +100,8 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         },
                     ),
                     shape = shape,
-                    color = if (selected) accent.copy(alpha = 0.15f) else Color.Transparent,
-                    contentColor = if (selected) accent else muted,
+                    color = if (selected) accent else colors.surfaceContainer,
+                    contentColor = if (selected) colors.onPrimary else muted,
                 ) {
                     Column(
                         Modifier.heightIn(min = 53.dp).padding(horizontal = 2.dp, vertical = 3.dp),
@@ -111,14 +112,15 @@ actual fun LiquidGlassAppBottomNavigationBar(
                             modifier = Modifier.size(width = 35.dp, height = 30.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CompositionLocalProvider(LocalContentColor provides if (selected) accent else muted) {
+                            CompositionLocalProvider(LocalContentColor provides if (selected) colors.onPrimary else muted) {
                                 screen.icon()
                             }
                         }
                         Text(
                             stringResource(screen.title),
                             style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
+                            maxLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

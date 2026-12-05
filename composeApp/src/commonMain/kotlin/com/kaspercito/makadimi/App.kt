@@ -784,6 +784,10 @@ fun App(
                         },
                         confirmButton = {
                             Button(
+                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
                                 enabled = updateProgress == null,
                                 onClick = {
                                     val apkUrl = response.assetUrl
@@ -825,7 +829,8 @@ fun App(
                                         installInApp -> Res.string.update_now
                                         else -> Res.string.download
                                     }),
-                                    style = typo().bodySmall,
+                                    color = if (updateProgress == null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    style = typo().labelLarge,
                                 )
                             }
                         },

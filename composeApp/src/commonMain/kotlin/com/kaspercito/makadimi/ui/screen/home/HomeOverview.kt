@@ -2,6 +2,9 @@ package com.kaspercito.makadimi.ui.screen.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import com.kaspercito.makadimi.ui.screen.home.wrapped.WrappedSeasonCard
+import com.kaspercito.makadimi.ui.theme.LocalDoomsday
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +59,7 @@ import com.kaspercito.domain.extension.now
 import com.kaspercito.domain.repository.LocalPlaylistRepository
 import com.kaspercito.makadimi.ui.component.CatalogButton
 import com.kaspercito.makadimi.ui.component.ListenTogetherIconButton
+import com.kaspercito.makadimi.ui.component.profileDisplayName
 import com.kaspercito.makadimi.ui.component.LocalProfileButton
 import com.kaspercito.makadimi.ui.icon.DownloadForOffline
 import com.kaspercito.makadimi.ui.icon.FavoriteBorder
@@ -82,6 +86,7 @@ import org.koin.compose.koinInject
 
 @Composable
 internal fun HomeTopAppBar(navController: NavController, accountName: String?, accountAvatar: String?) {
+    val doomsday = LocalDoomsday.current
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
@@ -107,7 +112,7 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(30.dp))
                 Text(
-                    "MaKaDiMi",
+                    if (doomsday) "MaKaDiMi · Doomsday" else "MaKaDiMi",
                     style = TextStyle(brush = Brush.horizontalGradient(listOf(accent, secondAccent)), fontSize = 19.sp, fontWeight = FontWeight.Bold),
                 )
             }
@@ -136,9 +141,6 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                     }
                 }
             }
-        }
-        accountName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
-            Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val compact = maxWidth / LocalDensity.current.fontScale < 402.dp
@@ -169,16 +171,34 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
             if (compact) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     title(Modifier)
-                    Box(Modifier.align(Alignment.End)) { actions() }
+                    accountName?.takeIf { it.isNotBlank() }?.let {
+                        Text(profileDisplayName(it), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    actions()
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    title(Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        title(Modifier)
+                        accountName?.takeIf { it.isNotBlank() }?.let { Text(profileDisplayName(it), color = colors.onSurfaceVariant) }
+                    }
                     actions()
                 }
             }
         }
-        HorizontalDivider(color = stroke.copy(alpha = 0.58f))
+        if (doomsday) {
+            Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+                val step = 12.dp.toPx()
+                var x = 0f
+                while (x < size.width) {
+                    drawLine(accent.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + step / 2, 0f), 2.dp.toPx())
+                    x += step
+                }
+            }
+        } else {
+            HorizontalDivider(color = stroke.copy(alpha = 0.58f))
+        }
+        WrappedSeasonCard(navController)
     }
 }
 
@@ -210,6 +230,7 @@ internal fun HomeMoodChip(text: String, selected: Boolean, onClick: () -> Unit) 
 
 @Composable
 internal fun HomeQuickAccess(navController: NavController) {
+    val doomsday = LocalDoomsday.current
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
@@ -229,8 +250,8 @@ internal fun HomeQuickAccess(navController: NavController) {
                     row.forEach { (icon, label, destination) ->
                         Surface(
                             modifier = Modifier.weight(1f).height(tileHeight),
-                            shape = RoundedCornerShape(10.dp),
-                            color = colors.surface,
+                            shape = RoundedCornerShape(if (doomsday) 4.dp else 10.dp),
+                            color = if (doomsday) colors.surfaceContainerHigh else colors.surface,
                             border = BorderStroke(1.dp, stroke),
                             onClick = {
                                 if (destination == null) navController.navigate(RecentlySongsDestination)
@@ -242,7 +263,13 @@ internal fun HomeQuickAccess(navController: NavController) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
-                                Icon(icon, null, tint = accent, modifier = Modifier.size(25.dp))
+                                if (doomsday) {
+                                    Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.14f), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                                        Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
+                                    }
+                                } else {
+                                    Icon(icon, null, tint = accent, modifier = Modifier.size(25.dp))
+                                }
                                 Box(Modifier.width(1.dp).height(25.dp).background(stroke))
                                 Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
