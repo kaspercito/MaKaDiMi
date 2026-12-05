@@ -298,14 +298,11 @@ private fun provideResolvingDataSourceFactory(
                 streamRepository.getNewFormat(mediaId).lastOrNull()?.let {
                     val audioUrl = it.audioUrl
                     if (audioUrl != null && it.expiredTime > now()) {
-                        Logger.d("Stream", "Audio from format")
-                        val is403Url = streamRepository.is403Url(audioUrl).firstOrNull() != false
-                        Logger.d("Stream", "is 403 $is403Url")
-                        if (!is403Url) {
-                            dataSpecReturn = dataSpec.withUri(audioUrl.toUri())
-                            resolved = true
-                            return@runBlocking
-                        }
+                        // Open a still-valid audio URL directly. The playback retry handles
+                        // a rejected URL by invalidating its format and resolving a fresh one.
+                        dataSpecReturn = dataSpec.withUri(audioUrl.toUri())
+                        resolved = true
+                        return@runBlocking
                     }
                 }
                 streamRepository
