@@ -1174,4 +1174,6 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="wrapped_local_story_top">Most played in your library</string>
     <string name="wrapped_story_previous">Previous</string>
     <string name="wrapped_story_next">Next</string>
+    <string name="wrapped_story_downloads_caption">Your downloaded tracks are ready whenever you go offline.</string>
+    <string name="wrapped_story_favorites_caption">Your favorites are the songs you chose to keep close.</string>
 </resources>

@@ -628,7 +628,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         )
     }
 
-    Column(Modifier.fillMaxSize().background(pageBackground)) {
+    val homeHeader: @Composable () -> Unit = {
         HomeTopAppBar(navController, accountName = accountInfo?.first, accountAvatar = accountInfo?.second)
         Row(
             modifier =
@@ -674,6 +674,8 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                 }
             }
         }
+    }
+    Column(Modifier.fillMaxSize().background(pageBackground)) {
         PullToRefreshBox(
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
             state = pullToRefreshState,
@@ -694,6 +696,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                 if (!loading) {
                     if (homeData.isEmpty()) {
                         LazyColumn(state = scrollState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            item(key = "home_header") { homeHeader() }
                             item { HomeDashboard(navController, openPlayer) }
                             item { HomeLibraryShelf(navController) }
                             item {
@@ -716,6 +719,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        item(key = "home_header") { homeHeader() }
                         item(key = "home_dashboard") {
                             HomeDashboard(navController, openPlayer)
                         }

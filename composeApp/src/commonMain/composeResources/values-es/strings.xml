@@ -1134,4 +1134,6 @@
     <string name="wrapped_local_story_top">La más escuchada de tu biblioteca</string>
     <string name="wrapped_story_previous">Anterior</string>
     <string name="wrapped_story_next">Siguiente</string>
+    <string name="wrapped_story_downloads_caption">Estas canciones viajan contigo, incluso sin conexión.</string>
+    <string name="wrapped_story_favorites_caption">Estas son las canciones que elegiste tener siempre a mano.</string>
 </resources>

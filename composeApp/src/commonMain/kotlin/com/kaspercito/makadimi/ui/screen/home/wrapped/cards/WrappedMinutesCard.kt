@@ -95,7 +95,7 @@ private fun MinutesBand(wrapped: WrappedYear) {
         )
         Column(Modifier.padding(start = 16.dp, top = 8.dp, bottom = BAND_UNDERHANG)) {
             BasicText(
-                text = formatCount(wholeMinutes(wrapped.stats.listenedSeconds)),
+                text = "${formatCount(wrapped.stats.listenedSeconds / 3600)} h ${formatCount(wholeMinutes(wrapped.stats.listenedSeconds) % 60)} min",
                 maxLines = 1,
                 autoSize =
                     TextAutoSize.StepBased(
@@ -114,7 +114,7 @@ private fun MinutesBand(wrapped: WrappedYear) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = stringResource(Res.string.wrapped_minutes_unit),
+                text = "",
                 style =
                     MaterialTheme.typography.labelMedium.copy(
                         color = MaterialTheme.colorScheme.primary,

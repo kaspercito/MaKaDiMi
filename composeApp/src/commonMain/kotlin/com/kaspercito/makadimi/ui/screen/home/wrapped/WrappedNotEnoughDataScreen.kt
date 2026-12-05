@@ -19,6 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -37,17 +40,16 @@ private data class LibraryStory(val title: String, val figure: String, val capti
 fun WrappedNotEnoughDataScreen(
     state: WrappedUiState.NotEnoughData,
     onBack: () -> Unit,
-    onChooseYear: () -> Unit,
 ) {
     val stories = listOfNotNull(
         LibraryStory(
             stringResource(Res.string.wrapped_local_title), state.year.toString(),
             stringResource(Res.string.wrapped_local_story_note), Color(0xFFDFFF69), Color(0xFF331161),
         ),
-        LibraryStory(stringResource(Res.string.downloaded), state.downloads.toString(), "", Color(0xFF8FFFD1), Color(0xFF073F41)),
-        LibraryStory(stringResource(Res.string.favorite), state.favorites.toString(), "", Color(0xFFFFB7ED), Color(0xFF591B46)),
-        state.topLocalTitle?.let { title ->
-            LibraryStory(stringResource(Res.string.wrapped_local_story_top), title, "", Color(0xFFFFD285), Color(0xFF552822))
+        LibraryStory(stringResource(Res.string.downloaded), state.downloads.toString(), stringResource(Res.string.wrapped_story_downloads_caption), Color(0xFF8FFFD1), Color(0xFF073F41)),
+        LibraryStory(stringResource(Res.string.favorite), state.favorites.toString(), stringResource(Res.string.wrapped_story_favorites_caption), Color(0xFFFFB7ED), Color(0xFF591B46)),
+        state.topLocalSongs.firstOrNull()?.let { song ->
+            LibraryStory(stringResource(Res.string.wrapped_local_story_top), song.title, "", Color(0xFFFFD285), Color(0xFF552822))
         },
     )
     val pager = rememberPagerState(pageCount = { stories.size })
@@ -78,15 +80,31 @@ fun WrappedNotEnoughDataScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Spacer(Modifier.height(40.dp))
+                    if (index == 0 || index == 3) {
+                        state.topLocalSongs.firstOrNull()?.thumbnails?.takeIf { it.isNotBlank() }?.let { artwork ->
+                            AsyncImage(artwork, null, modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.Crop)
+                        }
+                    } else {
+                        Spacer(Modifier.height(40.dp))
+                    }
                     Text(story.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
                     BasicText(
                         story.figure,
                         style = MaterialTheme.typography.headlineLarge.copy(color = story.ink, fontWeight = FontWeight.Black),
-                        maxLines = if (story.caption.isEmpty() && index == 3) 4 else 1,
+                        maxLines = if (index == 3) 4 else 1,
                         autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = if (index == 3) 56.sp else 104.sp),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (index == 3) {
+                        state.topLocalSongs.forEachIndexed { rank, song ->
+                            Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.33f), RoundedCornerShape(12.dp)).padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text((rank + 1).toString(), color = story.ink, style = MaterialTheme.typography.titleMedium)
+                                AsyncImage(song.thumbnails, null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                                Text(song.title, color = Color.White, modifier = Modifier.weight(1f), maxLines = 2)
+                            }
+                        }
+                    }
                     if (story.caption.isNotEmpty()) Text(story.caption, color = Color.White, style = MaterialTheme.typography.bodyLarge)
                 }
             }
@@ -105,7 +123,7 @@ fun WrappedNotEnoughDataScreen(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onBack) { Text(stringResource(Res.string.catalog_close), color = Color.White) }
-                TextButton(onClick = onChooseYear) { Text(stringResource(Res.string.wrapped_choose_year), color = Color.White) }
+
             }
         }
         Row(

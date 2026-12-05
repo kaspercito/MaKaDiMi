@@ -32,7 +32,7 @@ internal fun isWrappedSeason(): Boolean {
 @Composable
 internal fun WrappedSeasonCard(navController: NavController) {
     if (!isWrappedSeason()) return
-    val year = now().year
+    val year = 2026
     Surface(
         onClick = { navController.navigate(WrappedDestination) },
         modifier = Modifier.fillMaxWidth(),

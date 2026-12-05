@@ -148,7 +148,6 @@ fun WrappedScreen(
     wrappedViewModel: WrappedViewModel = koinViewModel(),
 ) {
     val state by wrappedViewModel.uiState.collectAsStateWithLifecycle()
-    var choosingYear by rememberSaveable { mutableStateOf(false) }
 
     // The reel is a takeover, the way the fullscreen player is: the bottom bar would sit across
     // the footer's own hint and share pill, and the mini player rides in the same slot. Restoring
@@ -176,7 +175,6 @@ fun WrappedScreen(
                 ) {
                     Text(stringResource(Res.string.wrapped_load_failed))
                     TextButton(onClick = wrappedViewModel::retry) { Text(stringResource(Res.string.retry)) }
-                    TextButton(onClick = { choosingYear = true }) { Text(stringResource(Res.string.wrapped_choose_year)) }
                     TextButton(onClick = { navController.navigateUp() }) { Text(stringResource(Res.string.catalog_close)) }
                 }
 
@@ -184,40 +182,15 @@ fun WrappedScreen(
                     WrappedNotEnoughDataScreen(
                         state = current,
                         onBack = { navController.navigateUp() },
-                        onChooseYear = { choosingYear = true },
                     )
 
                 is WrappedUiState.Ready -> key(current.wrapped.year) {
                     WrappedReel(
                         wrapped = current.wrapped,
                         onClose = { navController.navigateUp() },
-                        yearPickerOpen = choosingYear,
-                        onChooseYear = { choosingYear = true },
                     )
                 }
             }
-        }
-        if (choosingYear) {
-            AlertDialog(
-                onDismissRequest = { choosingYear = false },
-                title = { Text(stringResource(Res.string.wrapped_choose_year)) },
-                text = {
-                    Column {
-                        for (year in wrappedViewModel.currentYear downTo wrappedViewModel.currentYear - 1) {
-                            TextButton(
-                                onClick = {
-                                    choosingYear = false
-                                    wrappedViewModel.selectYear(year)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text(year.toString()) }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { choosingYear = false }) { Text(stringResource(Res.string.cancel)) }
-                },
-            )
         }
     }
 }
@@ -289,8 +262,6 @@ private fun WrappedTheme(
 private fun WrappedReel(
     wrapped: WrappedYear,
     onClose: () -> Unit,
-    yearPickerOpen: Boolean,
-    onChooseYear: () -> Unit,
 ) {
     val cards = remember(wrapped) { wrapped.cards }
     val pagerState = rememberPagerState(pageCount = { cards.size })
@@ -317,8 +288,7 @@ private fun WrappedReel(
     var paused by rememberSaveable { mutableStateOf(reducedEffects) }
     val share = rememberWrappedShare(wrapped, captureControllers[page]) { busy = it }
 
-    val pickerIsOpen by rememberUpdatedState(yearPickerOpen)
-    fun isFrozen(): Boolean = paused || pressed || busy || pickerIsOpen || pagerState.isScrollInProgress
+    fun isFrozen(): Boolean = paused || pressed || busy || pagerState.isScrollInProgress
 
     // What the close button and the share pill refract. The SOURCE is the card layer below; the
     // two glass surfaces are its SIBLINGS, never its children — nesting a glass surface inside the
@@ -451,7 +421,6 @@ private fun WrappedReel(
             progress = { progress },
             backdrop = backdrop,
             onClose = onClose,
-            onChooseYear = onChooseYear,
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
@@ -533,7 +502,6 @@ private fun WrappedHeader(
     progress: () -> Float,
     backdrop: PlatformBackdrop,
     onClose: () -> Unit,
-    onChooseYear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -583,11 +551,7 @@ private fun WrappedHeader(
             // Matching it by hand is what let the header and the cards drift a scale step apart
             // once already; one definition cannot. `wrapped_year` is rendered nowhere but Wrapped,
             // which is the condition for uppercasing a translated string in code at all.
-            TextButton(
-                onClick = onChooseYear,
-                modifier = Modifier.weight(1f),
-                enabled = !busy,
-            ) { WrappedEyebrow(text = stringResource(Res.string.wrapped_year, year.toString())) }
+            Box(Modifier.weight(1f)) { WrappedEyebrow(text = stringResource(Res.string.wrapped_year, year.toString())) }
             IconButton(onClick = onPrevious, enabled = !busy && currentCard > 0) {
                 Icon(MaKaDiMiIcons.SkipPrevious, stringResource(Res.string.wrapped_previous))
             }

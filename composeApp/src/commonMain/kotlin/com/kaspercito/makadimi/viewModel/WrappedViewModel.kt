@@ -48,7 +48,7 @@ class WrappedViewModel(
      * pays that until something is watching, and Lazily never restarts, so the year is composed
      * once per instance however often the screen comes and goes.
      */
-    val currentYear = now().date.year
+    private val currentYear = 2026
     private val request = MutableStateFlow(currentYear to 0)
 
     val uiState: StateFlow<WrappedUiState> =
@@ -69,12 +69,6 @@ class WrappedViewModel(
         request.update { (year, attempt) -> year to attempt + 1 }
     }
 
-    fun selectYear(year: Int) {
-        if (year in (currentYear - 1)..currentYear) {
-            request.update { (previous, attempt) -> if (previous == year) previous to attempt else year to 0 }
-        }
-    }
-
     private suspend fun composeYear(year: Int): WrappedUiState {
         val (start, end) = yearRange(year)
         val stats = analyticsRepository.getPeriodStats(start, end)
@@ -85,7 +79,7 @@ class WrappedViewModel(
                 requiredDays = WrappedYear.REQUIRED_ACTIVE_DAYS,
                 favorites = songRepository.getLikedSongs().first().size,
                 downloads = songRepository.getDownloadedSongs().first().orEmpty().size,
-                topLocalTitle = songRepository.getMostPlayedSongs().first().firstOrNull()?.title,
+                topLocalSongs = songRepository.getMostPlayedSongs().first().take(5),
             )
         }
 
