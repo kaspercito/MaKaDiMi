@@ -160,7 +160,7 @@ private fun NeonDock(
 ) {
     val cs = MaterialTheme.colorScheme
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val dockShape = MaterialTheme.shapes.extraLarge
+    val dockShape = RoundedCornerShape(24.dp)
     var showDj by remember { mutableStateOf(false) }
     val aiDjValue by koinInject<com.kaspercito.domain.manager.DataStoreManager>().aiDj
         .collectAsState(com.kaspercito.domain.manager.DataStoreManager.FALSE)
@@ -176,10 +176,8 @@ private fun NeonDock(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    // Resplandor suave detrás del dock: se siente "flotando" sobre el contenido.
-                    .neonGlow(cs.primary.copy(alpha = 0.16f), 18.dp)
                     .clip(dockShape)
-                    .glassPanel(dockShape, tint = cs.surfaceContainerHigh, alpha = 0.82f, borderAlpha = 0.9f)
+                    .background(cs.surfaceContainer)
                     .padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
@@ -220,11 +218,11 @@ private fun NeonDock(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Box(
-                        Modifier.background(if (selected) cs.primaryContainer else Color.Transparent, RoundedCornerShape(50))
+                        Modifier.background(if (selected) cs.primary else Color.Transparent, tabShape)
                             .padding(horizontal = 12.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides if (selected) cs.onPrimaryContainer else contentColor) {
+                        CompositionLocalProvider(LocalContentColor provides if (selected) cs.onPrimary else contentColor) {
                             screen.icon()
                         }
                     }

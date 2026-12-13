@@ -774,10 +774,15 @@ val mpvSetupAll by tasks.registering {
     // the tag or the mpv version would silently keep shipping the previous natives.
     inputs.property("mpvNativesTag", mpvNativesTag)
     inputs.property("mpvNativesChecksums", mpvNativesChecksums)
+    val requestedSlices = providers.gradleProperty("mpvTarget").orNull?.let { target ->
+        require(target in mpvSlices) { "Unsupported mpv target: $target" }
+        listOf(target)
+    } ?: mpvSlices
+    inputs.property("mpvSlices", requestedSlices)
     outputs.dir(outputRoot)
     doLast {
         val cache = mpvCacheDir.get().asFile
-        mpvSlices.forEach { slice ->
+        requestedSlices.forEach { slice ->
             // Cache key includes the tag, not just the version: re-publishing corrected natives
             // under a new tag at the same mpv version must not reuse the stale download.
             val archive = cache.resolve("mpv-natives-$slice-$mpvNativesTag.tar.gz")
@@ -821,7 +826,7 @@ val mpvSetupAll by tasks.registering {
                 logger.lifecycle("[mpv-multi] $slice: stripped ${appleDouble.size} AppleDouble sidecars")
             }
         }
-        logger.lifecycle("[mpv-multi] Unpacked ${mpvSlices.size} verified native slices into mpv-natives/")
+        logger.lifecycle("[mpv-multi] Unpacked ${requestedSlices.size} verified native slices into mpv-natives/")
     }
 }
 

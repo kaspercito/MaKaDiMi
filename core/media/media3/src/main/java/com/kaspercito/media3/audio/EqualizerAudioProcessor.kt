@@ -142,6 +142,12 @@ class EqualizerAudioProcessor(
             return
         }
 
+        if (remaining >= 1024 &&
+            PulseEq.processBlock(inputBuffer, output, channelCount, preampGain, coefficients, state)
+        ) {
+            output.flip()
+            return
+        }
         inputBuffer.order(ByteOrder.nativeOrder())
         // Media3 guarantees a whole number of frames per buffer, so restarting the channel counter
         // here keeps every sample on its own channel's filter history.

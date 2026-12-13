@@ -97,6 +97,9 @@ import makadimi.composeapp.generated.resources.dj_no_songs
 import makadimi.composeapp.generated.resources.dj_start
 import makadimi.composeapp.generated.resources.dj_stop
 import makadimi.composeapp.generated.resources.dj_title
+import makadimi.composeapp.generated.resources.pulse_mix
+import makadimi.composeapp.generated.resources.pulse_empty
+import makadimi.composeapp.generated.resources.pulse_error
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -381,6 +384,8 @@ fun DjSheet(
     var starting by remember { mutableStateOf(false) }
     val needKeyText = stringResource(Res.string.dj_need_key)
     val noSongsText = stringResource(Res.string.dj_no_songs)
+    val emptyMix = stringResource(Res.string.pulse_empty)
+    val mixError = stringResource(Res.string.pulse_error)
     val cs = MaterialTheme.colorScheme
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, shape = LeafShapeLarge) {
@@ -469,7 +474,9 @@ fun DjSheet(
                             DjSession.tasteProfile = buildTasteProfile(liked, played) + direction
                             DjSession.suggestionTaste = buildSuggestionTaste(liked, played) + direction
                             // Tus canciones (favoritas y más escuchadas) ancladas a la cola.
-                            val own = (liked + played).distinctBy { it.videoId }
+                            val own = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                pulseMix(liked + played, rejected + skipped + seed.videoId, recentIds, limit = 100)
+                            }
                             val suggestions =
                                 djQueueBuilder.suggestions(
                                     taste = buildSuggestionTaste(liked, played) + direction,
@@ -486,7 +493,7 @@ fun DjSheet(
                             kotlinx.coroutines.delay(200)
                             sharedViewModel.startDjSession(
                                 seed = seed.toTrack(),
-                                own = own.shuffled().map { it.toTrack() },
+                                own = own.map { it.toTrack() },
                                 suggestions = suggestions,
                             )
                             onDismiss()
@@ -504,6 +511,43 @@ fun DjSheet(
                     Text(stringResource(Res.string.dj_start), color = cs.onPrimary, fontWeight = FontWeight.Bold)
                 }
             }
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !starting,
+                onClick = {
+                    scope.launch {
+                        starting = true
+                        message = null
+                        try {
+                            val tracks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                val blocked = dataStoreManager.musicOption(MusicOption.DISLIKED).first().lines().toSet()
+                                val recent = songRepository.getRecentSong(12, 0).map { it.videoId }.toSet()
+                                pulseMix(songRepository.getDownloadedSongs().first().orEmpty(), blocked, recent)
+                                    .map { it.toTrack() }
+                            }
+                            if (tracks.isEmpty()) {
+                                message = emptyMix
+                                return@launch
+                            }
+                            dataStoreManager.setAiDj(false)
+                            sharedViewModel.startDjSession(
+                                seed = tracks.first(),
+                                own = emptyList(),
+                                suggestions = kotlinx.coroutines.flow.flow {
+                                    for (track in tracks.drop(1)) emit(track)
+                                },
+                            )
+                            onDismiss()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            message = mixError
+                        } finally {
+                            starting = false
+                        }
+                    }
+                },
+            ) { Text(stringResource(Res.string.pulse_mix), color = cs.primary) }
             if (active) {
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),

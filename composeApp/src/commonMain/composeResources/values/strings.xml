@@ -1213,4 +1213,12 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="flow_artists">Top artists</string>
     <string name="flow_library">No plays dated in this period. Showing all-time library counts.</string>
     <string name="flow_no_tracks">No tracks with play counts yet.</string>
+    <string name="snow_menu">Menu snowfall</string>
+    <string name="snow_none">Off</string>
+    <string name="snow_soft">Light</string>
+    <string name="snow_deep">Layered</string>
+    <string name="snow_note">Static in Eco or battery saver. Hidden during video.</string>
+    <string name="pulse_mix">Pulse · Mix my downloads</string>
+    <string name="pulse_empty">Download songs to make an offline mix.</string>
+    <string name="pulse_error">Could not read your library. Try again.</string>
 </resources>

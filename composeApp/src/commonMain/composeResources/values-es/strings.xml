@@ -1173,4 +1173,12 @@
     <string name="flow_artists">Top artistas</string>
     <string name="flow_library">Sin escuchas fechadas en este periodo. Estos son los totales de tu biblioteca.</string>
     <string name="flow_no_tracks">Aún no hay canciones con recuentos de reproducción.</string>
+    <string name="snow_menu">Nieve en los menús</string>
+    <string name="snow_none">Sin nieve</string>
+    <string name="snow_soft">Suave</string>
+    <string name="snow_deep">Intensa</string>
+    <string name="snow_note">En Eco o con ahorro de batería, la nieve queda quieta. Se oculta al ver vídeos.</string>
+    <string name="pulse_mix">Pulse · Mezclar mis descargas</string>
+    <string name="pulse_empty">Descarga canciones para crear tu mezcla sin conexión.</string>
+    <string name="pulse_error">No se pudo leer tu biblioteca. Inténtalo otra vez.</string>
 </resources>

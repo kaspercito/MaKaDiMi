@@ -8,11 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import com.kaspercito.domain.extension.now
 import kotlinx.coroutines.delay
 import kotlinx.datetime.Month
@@ -99,56 +94,56 @@ fun parseThemeColorHex(hex: String): Color? {
 
 private val MidnightDark = darkColorScheme(
     primary = ReferenceIce, onPrimary = ReferenceNavy,
-    primaryContainer = Color(0xFF263A53), onPrimaryContainer = Color(0xFFEAF5FF),
+    primaryContainer = Color(0xFF174743), onPrimaryContainer = Color(0xFFEAF5FF),
     secondary = ReferenceLilac, onSecondary = Color(0xFF2B2441),
     secondaryContainer = Color(0xFF3C3451), onSecondaryContainer = Color(0xFFE8DEFF),
     tertiary = Color(0xFFAFC3DA), onTertiary = Color(0xFF263748),
     background = ReferenceNavy, onBackground = Color.White,
     surface = ReferencePanel, onSurface = Color.White,
     surfaceContainerLowest = ReferenceNavy, surfaceContainerLow = ReferencePanel,
-    surfaceContainer = Color(0xFF121B2C), surfaceContainerHigh = Color(0xFF192438),
-    surfaceContainerHighest = Color(0xFF223044), surfaceVariant = Color(0xFF223044),
+    surfaceContainer = Color(0xFF171934), surfaceContainerHigh = Color(0xFF212346),
+    surfaceContainerHighest = Color(0xFF292B50), surfaceVariant = Color(0xFF292B50),
     onSurfaceVariant = ReferenceMuted, outline = ReferenceStroke,
-    outlineVariant = Color(0xFF3A4C62), surfaceTint = ReferenceIce,
+    outlineVariant = Color(0xFF414569), surfaceTint = ReferenceIce,
 )
 
 private val IceLight = lightColorScheme(
-    primary = Color(0xFF315777), onPrimary = Color.White,
-    primaryContainer = Color(0xFFD7E9F9), onPrimaryContainer = Color(0xFF10283D),
+    primary = Color(0xFF155F65), onPrimary = Color.White,
+    primaryContainer = Color(0xFFB7F6E9), onPrimaryContainer = Color(0xFF10283D),
     secondary = Color(0xFF655581), onSecondary = Color.White,
     secondaryContainer = Color(0xFFE9DFF8), onSecondaryContainer = Color(0xFF261B37),
     tertiary = Color(0xFF884D32), onTertiary = Color.White,
-    background = Color(0xFFF4F7FB), onBackground = Color(0xFF162130),
+    background = Color(0xFFF5F4FF), onBackground = Color(0xFF162130),
     surface = Color.White, onSurface = Color(0xFF162130),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF4F7FB),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF5F4FF),
     surfaceContainer = Color(0xFFEAF0F8), surfaceContainerHigh = Color(0xFFE3EBF5),
     surfaceContainerHighest = Color(0xFFDCE6F2), surfaceVariant = Color(0xFFDCE6F2),
     onSurfaceVariant = Color(0xFF43556A), outline = Color(0xFF64768B),
-    outlineVariant = Color(0xFFBFCBDD), surfaceTint = Color(0xFF315777),
+    outlineVariant = Color(0xFFBFCBDD), surfaceTint = Color(0xFF155F65),
 )
 
 private val DoomsdayDark = MidnightDark.copy(
-    primary = Color(0xFFC5F17D),
-    onPrimary = Color(0xFF18240B),
-    primaryContainer = Color(0xFF304519),
+    primary = Color(0xFF89F8CD),
+    onPrimary = Color(0xFF062A26),
+    primaryContainer = Color(0xFF174841),
     onPrimaryContainer = Color(0xFFE3FFB8),
     secondary = Color(0xFFA3D7CA),
     onSecondary = Color(0xFF102D26),
     secondaryContainer = Color(0xFF233D34),
     onSecondaryContainer = Color(0xFFC5EFE3),
     tertiary = Color(0xFFF4BD80),
-    background = Color(0xFF0D1512),
-    surface = Color(0xFF141E19),
-    surfaceContainerLowest = Color(0xFF0D1512),
-    surfaceContainerLow = Color(0xFF141E19),
-    surfaceContainer = Color(0xFF1B2720),
-    surfaceContainerHigh = Color(0xFF223127),
-    surfaceContainerHighest = Color(0xFF2B3D31),
-    surfaceVariant = Color(0xFF2B3D31),
+    background = Color(0xFF080F1D),
+    surface = Color(0xFF11182D),
+    surfaceContainerLowest = Color(0xFF080F1D),
+    surfaceContainerLow = Color(0xFF11182D),
+    surfaceContainer = Color(0xFF14213A),
+    surfaceContainerHigh = Color(0xFF1C2946),
+    surfaceContainerHighest = Color(0xFF283655),
+    surfaceVariant = Color(0xFF283655),
     onSurfaceVariant = Color(0xFFC1CFC5),
     outline = Color(0xFF9CAB9D),
     outlineVariant = Color(0xFF475A4C),
-    surfaceTint = Color(0xFFC5F17D),
+    surfaceTint = Color(0xFF89F8CD),
 )
 
 private val DoomsdayLight = IceLight.copy(
@@ -226,7 +221,7 @@ fun AppTheme(
             if (isDark) MidnightDark else IceLight
         }
     }
-    val seasonal = if (christmas) baseScheme.christmas(isDark, isDoomsday) else baseScheme
+    val seasonal = if (christmas && wallpaperScheme == null && customSeed == null) baseScheme.christmas(isDark, isDoomsday) else baseScheme
     val colorScheme = if (oled && isDark) seasonal.copy(
         background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
     ) else seasonal
@@ -245,6 +240,7 @@ fun AppTheme(
         content = {
             CompositionLocalProvider(
                 LocalDoomsday provides isDoomsday,
+                LocalChristmas provides christmas,
                 LocalRippleConfiguration provides SoftRippleConfiguration,
                 LocalContentColor provides colorScheme.onSurfaceVariant,
                 LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
@@ -253,11 +249,7 @@ fun AppTheme(
                 LocalLiquidGlassEnabled provides (liquidGlassEnabled && !reducedEffects),
                 LocalReducedEffects provides reducedEffects,
             ) {
-                if (isDoomsday || christmas) {
-                    SeasonalFrame(isDoomsday, christmas, content)
-                } else {
-                    content()
-                }
+                content()
             }
         },
         shapes = if (isDoomsday) DoomsdayShapes else MakadimiShapes,
@@ -347,6 +339,7 @@ fun isDarkTheme(themeMode: String): Boolean =
         else -> true
     }
 
+internal val LocalChristmas = staticCompositionLocalOf { false }
 val LocalDoomsday = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 private val DoomsdayShapes = Shapes(
@@ -358,53 +351,20 @@ private val DoomsdayShapes = Shapes(
 )
 
 private fun ColorScheme.christmas(dark: Boolean, doomsday: Boolean): ColorScheme {
-    val berry = if (dark) Color(0xFFFFABB1) else Color(0xFF8D243C)
+    val berry = if (dark) Color(0xFFBCA6FF) else Color(0xFF8D243C)
     val gold = if (dark) Color(0xFFFFD48B) else Color(0xFF735000)
-    val ink = if (dark) Color(0xFF29170A) else Color.White
+    val ink = if (dark) Color(0xFF081B23) else Color.White
     return copy(
-        primary = if (doomsday) primary else berry,
+        primary = if (doomsday) primary else if (dark) Color(0xFF70EDDB) else Color(0xFF006855),
         onPrimary = if (doomsday) onPrimary else ink,
-        secondary = if (doomsday) berry else if (dark) Color(0xFFB2E0C0) else Color(0xFF276044),
+        secondary = if (doomsday) berry else if (dark) Color(0xFFB8D9FF) else Color(0xFF295684),
         onSecondary = ink,
+        surfaceContainer = if (dark) Color(0xFF131C34) else Color(0xFFE8F4F3),
+        surfaceContainerHigh = if (dark) Color(0xFF1E2847) else Color(0xFFDDEDEC),
         tertiary = gold,
         onTertiary = ink,
-        outline = if (dark) Color(0xFF9CA898) else Color(0xFF677864),
+        outline = if (dark) Color(0xFF929BC0) else Color(0xFF677864),
     )
-}
-
-@Composable
-private fun SeasonalFrame(doomsday: Boolean, christmas: Boolean, content: @Composable () -> Unit) {
-    val palette = MaterialTheme.colorScheme
-    val phase = rememberSeasonalEntrance(doomsday, christmas)
-    Box(
-        Modifier.fillMaxSize().drawWithContent {
-            drawContent()
-            val step = 5.dp.toPx()
-            val height = 26.dp.toPx()
-            val colors = if (christmas) listOf(palette.primary, palette.secondary, palette.tertiary) else listOf(palette.primary)
-            if (christmas) {
-                for (index in 0 until 24) {
-                    val x = size.width * (((index * 37 + 9) % 97) / 97f)
-                    val y = size.height * (0.06f + ((index * 23) % 83) / 100f) - (1f - phase.value) * 18.dp.toPx()
-                    val center = Offset(x, y)
-                    val radius = (if (index % 4 == 0) 7.dp else 3.dp).toPx()
-                    val frost = palette.onSurface.copy(alpha = (if (index % 4 == 0) 0.32f else 0.22f) * phase.value)
-                    for (axis in 0..2) {
-                        val angle = axis * kotlin.math.PI / 3.0
-                        val tip = Offset(kotlin.math.cos(angle).toFloat() * radius, kotlin.math.sin(angle).toFloat() * radius)
-                        drawLine(frost, center - tip, center + tip, 0.8.dp.toPx())
-                    }
-                }
-            }
-            for (index in 0..4) {
-                val offset = (index + 1) * step
-                val color = colors[index % colors.size].copy(alpha = (if (doomsday) 0.7f else 0.5f) * phase.value)
-                val top = size.height / 2f - height / 2f + offset - (1f - phase.value) * height
-                drawLine(color, Offset(0f, top), Offset(step, top - if (doomsday) step else 0f), 1.dp.toPx())
-                drawLine(color, Offset(size.width, top), Offset(size.width - step, top - if (doomsday) step else 0f), 1.dp.toPx())
-            }
-        },
-    ) { content() }
 }
 
 @Composable

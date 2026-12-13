@@ -77,7 +77,10 @@ actual fun LiquidGlassAppBottomNavigationBar(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
 
-                .clip(RoundedCornerShape(30.dp)).background(colors.surfaceContainer)
+                .clip(RoundedCornerShape(24.dp))
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(colors.surfaceContainerHigh, colors.surfaceContainer, colors.surfaceContainerHigh),
+                ))
                 .selectableGroup().padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -85,8 +88,8 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 val selected = entry?.destination?.hierarchy?.any {
                     it.hasRoute(screen.destination::class)
                 } == true
-                val shape = RoundedCornerShape(if (doomsday) 16.dp else 25.dp)
-                val fill by animateColorAsState(if (selected) accent else Color.Transparent, label = "dock")
+                val shape = RoundedCornerShape(18.dp)
+                val fill by animateColorAsState(if (selected) accent.copy(alpha = .10f) else Color.Transparent, label = "dock")
                 Surface(
                     modifier = Modifier.weight(if (screen == BottomNavScreen.Library) 1.18f else 1f).clip(shape).selectable(
                         selected = selected,
@@ -111,7 +114,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                     ),
                     shape = shape,
                     color = fill,
-                    contentColor = if (selected) colors.onPrimary else muted,
+                    contentColor = if (selected) accent else muted,
                 ) {
                     Column(
                         Modifier.heightIn(min = 53.dp).padding(horizontal = 2.dp, vertical = 3.dp),
@@ -119,7 +122,12 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
                         Box(
-                            modifier = Modifier.size(width = 35.dp, height = 30.dp),
+                            modifier = Modifier.size(width = 44.dp, height = 28.dp)
+                                .background(
+                                    if (selected) accent else Color.Transparent,
+                                    RoundedCornerShape(topStart = 15.dp, bottomEnd = 15.dp,
+                                        topEnd = if (doomsday) 3.dp else 8.dp, bottomStart = 8.dp),
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             CompositionLocalProvider(LocalContentColor provides if (selected) colors.onPrimary else muted) {
@@ -129,7 +137,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         androidx.compose.foundation.text.BasicText(
                             stringResource(screen.title),
                             style = MaterialTheme.typography.labelMedium.copy(
-                                color = if (selected) colors.onPrimary else muted,
+                                color = if (selected) accent else muted,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             ),
                             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 13.sp),

@@ -28,7 +28,7 @@ internal fun applyWindowsTitleBar(window: Window, dark: Boolean) {
         }
         set(IMMERSIVE_DARK_MODE, if (dark) 1 else 0)
         // COLORREF stores the red channel in the low byte.
-        set(CAPTION_COLOR, if (dark) 0x170F0B else DEFAULT_COLOR)
-        set(TEXT_COLOR, if (dark) 0xF4E8DE else DEFAULT_COLOR)
+        set(CAPTION_COLOR, if (dark) 0x1A0908 else DEFAULT_COLOR)
+        set(TEXT_COLOR, if (dark) 0xDBED70 else DEFAULT_COLOR)
     }
 }

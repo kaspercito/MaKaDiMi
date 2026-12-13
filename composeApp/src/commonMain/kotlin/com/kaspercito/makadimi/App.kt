@@ -98,6 +98,13 @@ import com.kaspercito.makadimi.ui.navigation.destination.list.AlbumDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.ArtistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.PlaylistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.player.FullscreenDestination
+import com.kaspercito.makadimi.ui.navigation.destination.search.SearchDestination
+import com.kaspercito.makadimi.extension.rememberIsInPipMode
+import com.kaspercito.makadimi.ui.theme.MenuSnow
+import com.kaspercito.makadimi.ui.theme.LocalChristmas
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.kaspercito.makadimi.ui.navigation.graph.AppNavigationGraph
 import com.kaspercito.makadimi.ui.screen.MiniPlayer
 import com.kaspercito.makadimi.ui.screen.other.UnofficialBuildScreen
@@ -518,6 +525,13 @@ fun App(
 
         val artworkUri = nowPlayingData?.mediaItem?.metadata?.artworkUri
         val desktopPanel = MaterialTheme.colorScheme.surfaceContainerLowest
+        val inPip = rememberIsInPipMode()
+        val menu = navBackStackEntry?.destination?.let { screen ->
+            screen.hasRoute(HomeDestination::class) || screen.hasRoute(LibraryDestination::class) ||
+                screen.hasRoute(SearchDestination::class) || screen.hasRoute(MixForYouDestination::class) ||
+                screen.hasRoute(LibraryDynamicPlaylistDestination::class) || screen.hasRoute(ArtistDestination::class) ||
+                screen.hasRoute(AlbumDestination::class) || screen.hasRoute(PlaylistDestination::class)
+        } == true
         Scaffold(
             // Watches for userStarted without consuming anything. Dialogs and sheets are windows or
             // layers of their own, so a press inside one (closing the update dialog, say) does not count.
@@ -676,6 +690,16 @@ fun App(
                                             isScrolledToTop = it
                                         },
                                     )
+                                    if (LocalChristmas.current && menu && !inPip && !isShowNowPlaylistScreen &&
+                                        !isInFullscreen && !appDialogOpen && !openDj && isNavBarVisible
+                                    ) {
+                                        MenuSnow(
+                                            Modifier.fillMaxSize()
+                                                .padding(bottom = innerPadding.calculateBottomPadding())
+                                                .windowInsetsPadding(WindowInsets.safeDrawing),
+                                            profile = profile,
+                                        )
+                                    }
                                 }
                             }
                         }

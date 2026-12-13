@@ -7,6 +7,10 @@ import com.kaspercito.makadimi.ui.theme.rememberSeasonalEntrance
 import androidx.compose.foundation.Canvas
 import com.kaspercito.makadimi.ui.screen.home.wrapped.WrappedSeasonCard
 import com.kaspercito.makadimi.ui.theme.LocalDoomsday
+import com.kaspercito.makadimi.ui.theme.LocalChristmas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +99,8 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
     val secondAccent = colors.secondary
     val text = if (dark) Color.White else colors.onBackground
     val stroke = if (dark) colors.outline.copy(alpha = 0.72f) else colors.outline
-    val logoEntrance = rememberSeasonalEntrance(doomsday, false)
+    val festive = LocalChristmas.current
+    val logoEntrance = rememberSeasonalEntrance(doomsday, festive)
     val hour = remember { now().time.hour }
     val greeting = stringResource(
         when (hour) {
@@ -113,7 +118,7 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(30.dp).graphicsLayer {
+                Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(38.dp).graphicsLayer {
                     val entry = logoEntrance.value
                     rotationZ = -12f * (1f - entry)
                     scaleX = 0.82f + 0.18f * entry
@@ -181,7 +186,9 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
             }
             actions()
         }
-        if (doomsday) {
+        if (festive) {
+            HolidayLights(colors.primary, colors.secondary, colors.tertiary)
+        } else if (doomsday) {
             Canvas(Modifier.fillMaxWidth().height(10.dp)) {
                 val step = 12.dp.toPx()
                 var x = 0f
@@ -194,6 +201,30 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
             HorizontalDivider(color = stroke.copy(alpha = 0.58f))
         }
         WrappedSeasonCard(navController)
+    }
+}
+
+@Composable
+private fun HolidayLights(mint: Color, ice: Color, gold: Color) {
+    val bulbs = remember(mint, ice, gold) { listOf(gold, ice, mint, Color(0xFFFF9186)) }
+    Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+        val groups = (size.width / 130.dp.toPx()).toInt().coerceIn(2, 8)
+        val width = size.width / groups
+        val cord = Path().apply {
+            moveTo(0f, 0f)
+            repeat(groups) { n ->
+                quadraticTo((n + .5f) * width, size.height, (n + 1) * width, 0f)
+            }
+        }
+        drawPath(cord, ice.copy(alpha = .38f), style = Stroke(1.dp.toPx()))
+        repeat(groups * 5) { index ->
+            val fraction = (index % 5 + .5f) / 5f
+            val center = Offset((index + .5f) * width / 5f, 2f * fraction * (1f - fraction) * size.height + 2.dp.toPx())
+            val tint = bulbs[index % bulbs.size]
+            drawCircle(tint.copy(alpha = .12f), 5.dp.toPx(), center)
+            drawCircle(tint, 2.4.dp.toPx(), center)
+            drawCircle(Color.White.copy(alpha = .85f), .85.dp.toPx(), center - Offset(.6.dp.toPx(), .7.dp.toPx()))
+        }
     }
 }
 
@@ -238,34 +269,41 @@ internal fun HomeQuickAccess(navController: NavController) {
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth / LocalDensity.current.fontScale < 235.dp) 1 else 2
-        val tileHeight = with(LocalDensity.current) { 36.sp.toDp() } + 18.dp
+        val festive = LocalChristmas.current
+        val tileHeight = with(LocalDensity.current) { 40.sp.toDp() } + 18.dp
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { (icon, label, destination) ->
                         Surface(
                             modifier = Modifier.weight(1f).height(tileHeight),
-                            shape = RoundedCornerShape(if (doomsday) 4.dp else 10.dp),
+                            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 12.dp, bottomEnd = 22.dp, bottomStart = 12.dp),
                             color = if (doomsday) colors.surfaceContainerHigh else colors.surface,
-                            border = BorderStroke(1.dp, stroke),
+                            border = BorderStroke(1.dp, accent.copy(alpha = if (dark) .26f else .55f)),
                             onClick = {
                                 if (destination == null) navController.navigate(RecentlySongsDestination)
                                 else navController.navigate(LibraryDynamicPlaylistDestination(type = destination.toStringParams()))
                             },
                         ) {
                             Row(
-                                Modifier.padding(horizontal = 10.dp),
+                                Modifier.then(Modifier.background(Brush.horizontalGradient(
+                                    listOf(accent.copy(alpha = .13f), Color.Transparent, colors.tertiary.copy(alpha = .045f)),
+                                ))).padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                             ) {
-                                if (doomsday) {
+                                if (festive) {
+                                    Box(Modifier.size(32.dp).background(accent.copy(alpha = .16f), CircleShape), contentAlignment = Alignment.Center) {
+                                        Icon(icon, null, tint = accent, modifier = Modifier.size(19.dp))
+                                    }
+                                } else if (doomsday) {
                                     Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.14f), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
                                         Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
                                     }
                                 } else {
                                     Icon(icon, null, tint = accent, modifier = Modifier.size(25.dp))
                                 }
-                                Box(Modifier.width(1.dp).height(25.dp).background(stroke))
+                                if (!festive) Box(Modifier.width(1.dp).height(25.dp).background(stroke))
                                 Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }

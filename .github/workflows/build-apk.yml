@@ -29,6 +29,24 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-37.0" "platforms;android-36" "build-tools;36.0.0" || true
 
+      - name: Probar DSP y enlace JNI
+        working-directory: native/pulse
+        run: |
+          rustup target add aarch64-linux-android
+          cargo test --release
+          cargo build --release --locked
+          javac -d target PulseEq.java
+          java -Djava.library.path=target/release -cp target com.kaspercito.media3.audio.PulseEq
+
+      - name: Empaquetar motor PCM para Android arm64
+        run: |
+          ndk=28.2.13676358
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_HOME/ndk/$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo build --manifest-path native/pulse/Cargo.toml --release --locked --target aarch64-linux-android
+          install -Dm755 native/pulse/target/aarch64-linux-android/release/libmakadimi_pulse.so androidApp/src/main/jniLibs/arm64-v8a/libmakadimi_pulse.so
+
       - name: Restaurar llave de firma
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -55,6 +73,7 @@ jobs:
       - name: Compilar APK release
         run: |
           chmod +x gradlew
+          ./gradlew :composeApp:jvmTest --tests 'com.kaspercito.makadimi.ui.component.PulseMixTest' --no-daemon --stacktrace
           ./gradlew :media3:testDebugUnitTest :androidApp:assembleRelease :androidApp:bundleRelease --no-daemon --stacktrace
 
       - name: Verificar paquete y versión
@@ -74,6 +93,7 @@ jobs:
           manifest=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "${apks[0]}" | sed -n '1p')
           [[ "$manifest" == *"name='com.makadimi.app'"* ]]
           [[ "$manifest" == *"versionCode='${code}'"* && "$manifest" == *"versionName='${version}'"* ]]
+          unzip -Z1 "${apks[0]}" | grep -Fx lib/arm64-v8a/libmakadimi_pulse.so
           mkdir -p salida
           cp "${apks[0]}" "salida/MaKaDiMi-v${version}-arm64.apk"
           cp "${bundles[0]}" "salida/MaKaDiMi-v${version}.aab"

@@ -845,6 +845,9 @@ fun SettingScreen(
                     )
                 }
                 SettingGroup(title = stringResource(Res.string.user_interface)) {
+                    if (com.kaspercito.makadimi.ui.theme.LocalChristmas.current) {
+                        com.kaspercito.makadimi.ui.theme.SnowControls()
+                    }
                     val themeModeLabels =
                         listOf(
                             DataStoreManager.THEME_MODE_SYSTEM to stringResource(Res.string.theme_mode_system),

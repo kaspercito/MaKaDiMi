@@ -35,10 +35,10 @@ jobs:
           path: mpv-natives
           key: mpv-natives-${{ hashFiles('composeApp/build.gradle.kts') }}
 
-      - name: Descargar libmpv para todos los sistemas
+      - name: Descargar y verificar libmpv para Windows x64
         run: |
           chmod +x gradlew
-          ./gradlew :composeApp:mpvSetupAll --no-configuration-cache --stacktrace
+          ./gradlew :composeApp:mpvSetupAll -PmpvTarget=windows-x64 --no-configuration-cache --stacktrace
 
       - name: Generar configuración de Conveyor
         run: ./gradlew :desktopApp:writeConveyorConfig --no-configuration-cache --stacktrace

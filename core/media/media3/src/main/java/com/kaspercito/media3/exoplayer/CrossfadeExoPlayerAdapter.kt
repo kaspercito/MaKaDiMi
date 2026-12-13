@@ -371,6 +371,9 @@ internal class CrossfadeExoPlayerAdapter(
         if (maxPrecacheCount == 0 || com.kaspercito.common.OfflineMode.enabled) return false
         val power = context.getSystemService(android.os.PowerManager::class.java)
         if (power?.isPowerSaveMode == true) return false
+        if (android.os.Build.VERSION.SDK_INT >= 29 &&
+            (power?.currentThermalStatus ?: 0) >= android.os.PowerManager.THERMAL_STATUS_MODERATE
+        ) return false
         val manager = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
         val network = manager.activeNetwork ?: return false
         val caps = manager.getNetworkCapabilities(network) ?: return false
@@ -3286,6 +3289,9 @@ internal class CrossfadeExoPlayerAdapter(
                         if (idx == index) continue
 
                         val mediaItem = playlist.getOrNull(idx) ?: continue
+                        if (mediaItem.mediaId == playlist.getOrNull(index)?.mediaId ||
+                            precachedPlayers.containsKey(mediaItem.mediaId)
+                        ) continue
 
                         try {
                             val pwf = createExoPlayerInstance()
