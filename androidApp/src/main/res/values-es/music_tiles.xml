@@ -1,0 +1,7 @@
+<resources>
+    <string name="tile_dj">DJ MaKa</string>
+    <string name="tile_favorites">Favoritos</string>
+    <string name="tile_offline">Música sin conexión</string>
+    <string name="tile_downloads">Descargas</string>
+    <string name="widget_for_now">Para este momento</string>
+</resources>

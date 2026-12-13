@@ -1,4 +1,5 @@
 package com.kaspercito.makadimi.ui.screen.home.wrapped
+import androidx.compose.runtime.*
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -44,7 +45,7 @@ fun WrappedNotEnoughDataScreen(
     val topArtists = state.topLocalSongs.flatMap { song ->
         song.artistName.orEmpty().filter { it.isNotBlank() }.distinct().map { it to song.totalPlayTime }
     }.groupBy({ it.first }, { it.second }).mapValues { (_, plays) -> plays.sum() }
-        .entries.sortedByDescending { it.value }.take(5)
+        .entries.sortedByDescending { it.value }.take(10)
     val stories = listOfNotNull(
         LibraryStory(
             stringResource(Res.string.wrapped_local_title), state.year.toString(),
@@ -59,6 +60,8 @@ fun WrappedNotEnoughDataScreen(
             LibraryStory(stringResource(Res.string.wrapped_library_artists), artist.key, "", Color(0xFFAFE8FF), Color(0xFF203669))
         },
     )
+    var memories by remember { mutableStateOf(false) }
+    if (memories) Memories(close = { memories = false })
     val pager = rememberPagerState(pageCount = { stories.size })
     val scope = rememberCoroutineScope()
     val active = stories[pager.currentPage.coerceIn(stories.indices)]
@@ -115,19 +118,20 @@ fun WrappedNotEnoughDataScreen(
                         }
                     }
                     if (index == 3) {
-                        state.topLocalSongs.take(5).forEachIndexed { rank, song ->
+                        state.topLocalSongs.take(10).forEachIndexed { rank, song ->
                             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.33f), RoundedCornerShape(12.dp)).padding(8.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text((rank + 1).toString(), color = story.ink, style = MaterialTheme.typography.titleMedium)
                                 AsyncImage(song.thumbnails, null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                 Text(song.title, color = Color.White, modifier = Modifier.weight(1f), maxLines = 2)
+                                Text("×" + song.totalPlayTime, color = story.ink)
                             }
                         }
                     }
                     if (index == 4) {
                         Text(stringResource(Res.string.wrapped_library_artists_note), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                         topArtists.forEachIndexed { rank, artist ->
-                            Text("${rank + 1}. ${artist.key}", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                            Text("${rank + 1}. ${artist.key}  ×${artist.value}", color = Color.White, style = MaterialTheme.typography.titleMedium)
                         }
                     }
                     if (story.caption.isNotEmpty()) Text(story.caption, color = Color.White, style = MaterialTheme.typography.bodyLarge)
@@ -148,6 +152,7 @@ fun WrappedNotEnoughDataScreen(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("${pager.currentPage + 1} / ${stories.size}", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = { memories = true }) { Text("Memories ↗", color = Color.White) }
                 TextButton(onClick = onBack) { Text(stringResource(Res.string.catalog_close), color = Color.White) }
 
             }

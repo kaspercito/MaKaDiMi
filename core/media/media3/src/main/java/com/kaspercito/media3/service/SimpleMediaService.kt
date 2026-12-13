@@ -52,7 +52,9 @@ internal class SimpleMediaService :
                 PendingIntent.getActivity(
                     context,
                     0,
-                    Intent(context, activity),
+                    Intent(context, activity).setAction(Intent.ACTION_VIEW)
+                        .setData(android.net.Uri.parse("makadimi://player"))
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_IMMUTABLE,
                 ),
             )
@@ -177,7 +179,9 @@ internal class SimpleMediaService :
             .apply {
                 service.packageManager.getLaunchIntentForPackage(service.packageName)?.let { launch ->
                     setSessionActivity(
-                        PendingIntent.getActivity(service, 0, launch, PendingIntent.FLAG_IMMUTABLE),
+                        PendingIntent.getActivity(service, 0, launch.setAction(Intent.ACTION_VIEW)
+                            .setData(android.net.Uri.parse("makadimi://player"))
+                            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE),
                     )
                 }
             }

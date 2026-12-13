@@ -46,13 +46,13 @@ fun AppNavigationGraph(
         navController,
         startDestination = startDestination,
         enterTransition = {
-            fadeIn() + slideInHorizontally { -it }
+            fadeIn() + slideInHorizontally { it / 6 }
         },
         exitTransition = {
-            fadeOut() + slideOutHorizontally { it }
+            fadeOut() + slideOutHorizontally { -it / 12 }
         },
         popEnterTransition = {
-            fadeIn() + slideInHorizontally { -it }
+            fadeIn() + slideInHorizontally { -it / 12 }
         },
         popExitTransition = {
             fadeOut() + slideOutHorizontally { it }

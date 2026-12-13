@@ -1576,6 +1576,7 @@ fun SettingScreen(
         if (getPlatform() == Platform.Android) {
             item(key = "audio") {
                 SettingGroup(title = stringResource(Res.string.audio)) {
+                    MusicControls()
                     SettingItem(
                         title = stringResource(Res.string.normalize_volume),
                         subtitle = stringResource(Res.string.balance_media_loudness),

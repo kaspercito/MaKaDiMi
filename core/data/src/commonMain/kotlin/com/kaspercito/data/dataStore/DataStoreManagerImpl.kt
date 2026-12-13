@@ -1,4 +1,5 @@
 package com.kaspercito.data.dataStore
+import com.kaspercito.domain.manager.MusicOption
 
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -1483,6 +1484,15 @@ internal class DataStoreManagerImpl(
         settingsDataStore.data.map { preferences ->
             preferences[DJ_VOICE_DEEPGRAM_KEY] ?: ""
         }
+
+    private fun musicKey(option: MusicOption) = stringPreferencesKey("music_" + option.name.lowercase())
+
+    override fun musicOption(option: MusicOption) =
+        settingsDataStore.data.map { it[musicKey(option)] ?: option.initial }
+
+    override suspend fun setMusicOption(option: MusicOption, value: String) {
+        settingsDataStore.edit { it[musicKey(option)] = value }
+    }
 
     override suspend fun setDjEveryTracks(tracks: Int) {
         withContext(Dispatchers.IO) {

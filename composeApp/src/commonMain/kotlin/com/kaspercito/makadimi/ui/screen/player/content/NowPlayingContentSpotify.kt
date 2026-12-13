@@ -901,7 +901,7 @@ fun NowPlayingContentSpotify(
                                     Modifier
                                         .animateContentSize()
                                         .height(
-                                            middleLayoutPaddingDp.dp,
+                                            middleLayoutPaddingDp.coerceAtLeast(48).dp,
                                         ).fillMaxWidth(),
                             ) {
                                 InlinePlayerLyrics(state)

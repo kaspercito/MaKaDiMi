@@ -1,4 +1,7 @@
 package com.kaspercito.makadimi.ui.component
+import com.kaspercito.domain.manager.MusicOption
+import org.koin.compose.koinInject
+import androidx.compose.animation.animateColorAsState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +46,9 @@ actual fun LiquidGlassAppBottomNavigationBar(
     val nowPlaying by viewModel.nowPlayingState.collectAsStateWithLifecycle()
     val entry by navController.currentBackStackEntryAsState()
     val colors = MaterialTheme.colorScheme
+    val settings = koinInject<com.kaspercito.domain.manager.DataStoreManager>()
+    val haptics by remember(settings) { settings.musicOption(MusicOption.HAPTIC) }.collectAsStateWithLifecycle("1")
+    val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
     val background = colors.background
     val accent = colors.primary
     val muted = colors.onSurfaceVariant
@@ -71,19 +77,22 @@ actual fun LiquidGlassAppBottomNavigationBar(
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
 
-                .selectableGroup().padding(4.dp),
+                .clip(RoundedCornerShape(30.dp)).background(colors.surfaceContainer)
+                .selectableGroup().padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             tabs.forEach { screen ->
                 val selected = entry?.destination?.hierarchy?.any {
                     it.hasRoute(screen.destination::class)
                 } == true
-                val shape = RoundedCornerShape(if (doomsday) 6.dp else 18.dp)
+                val shape = RoundedCornerShape(if (doomsday) 16.dp else 25.dp)
+                val fill by animateColorAsState(if (selected) accent else Color.Transparent, label = "dock")
                 Surface(
                     modifier = Modifier.weight(if (screen == BottomNavScreen.Library) 1.18f else 1f).clip(shape).selectable(
                         selected = selected,
                         role = Role.Tab,
                         onClick = {
+                            if (haptics == "1" && !selected) feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                             if (screen == BottomNavScreen.Home && entry?.destination?.hasRoute(screen.destination::class) != true) {
                                 navController.navigate(screen.destination) {
                                     popUpTo(navController.graph.startDestinationId)
@@ -101,7 +110,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         },
                     ),
                     shape = shape,
-                    color = if (selected) accent else colors.surfaceContainer,
+                    color = fill,
                     contentColor = if (selected) colors.onPrimary else muted,
                 ) {
                     Column(

@@ -342,6 +342,26 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/insights_widget_info" />
         </receiver>
+        <service android:name=".DjTile" android:label="@string/tile_dj"
+            android:icon="@drawable/monochrome" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".FavoritesTile" android:label="@string/tile_favorites"
+            android:icon="@drawable/monochrome" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".OfflineTile" android:label="@string/tile_offline"
+            android:icon="@drawable/monochrome" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".DownloadsTile" android:label="@string/tile_downloads"
+            android:icon="@drawable/monochrome" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
     </application>
 
 </manifest>

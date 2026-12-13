@@ -1,4 +1,5 @@
 package com.kaspercito.makadimi.ui.screen
+import com.kaspercito.domain.manager.MusicOption
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -221,7 +222,12 @@ fun MiniPlayer(
         label = "",
     )
 
-    val offsetX = remember { Animatable(initialValue = 0f) }
+    val dragX = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val flowSettings = koinInject<DataStoreManager>()
+    val vibrate by remember(flowSettings) { flowSettings.musicOption(MusicOption.HAPTIC) }.collectAsStateWithLifecycle("1")
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val speaking by com.kaspercito.domain.dj.DjSession.speaking.collectAsStateWithLifecycle()
+    val swipeFeedback = androidx.compose.runtime.rememberUpdatedState(vibrate == "1")
     val offsetY = remember { Animatable(0f) }
 
     var loading by rememberSaveable {
@@ -270,7 +276,8 @@ fun MiniPlayer(
         var showQuickControls by rememberSaveable { mutableStateOf(false) }
         if (showQuickControls) QuickPlaybackSheet(onDismiss = { showQuickControls = false })
         val doomsday = com.kaspercito.makadimi.ui.theme.LocalDoomsday.current
-        val miniPlayerShape = RoundedCornerShape(if (doomsday) 4.dp else 11.dp)
+        val capsule by remember(flowSettings) { flowSettings.musicOption(MusicOption.CAPSULE) }.collectAsStateWithLifecycle("1")
+    val miniPlayerShape = RoundedCornerShape(if (capsule == "1") 30.dp else if (doomsday) 4.dp else 11.dp)
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
             if (useGlassSurface) {
@@ -364,41 +371,22 @@ fun MiniPlayer(
                         Row(
                             modifier =
                                 Modifier
-                                    .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                                    .offset { IntOffset(dragX.floatValue.roundToInt(), 0) }
                                     .pointerInput(Unit) {
+                                        val threshold = 54.dp.toPx()
                                         detectHorizontalDragGestures(
-                                            onDragStart = {
+                                            onDragStart = { dragX.floatValue = 0f },
+                                            onHorizontalDrag = { change, amount ->
+                                                change.consume()
+                                                dragX.floatValue = (dragX.floatValue + amount).coerceIn(-2f * threshold, 2f * threshold)
                                             },
-                                            onHorizontalDrag = {
-                                                change: PointerInputChange,
-                                                dragAmount: Float,
-                                                ->
-                                                coroutineScope.launch {
-                                                    change.consume()
-                                                    offsetX.animateTo(offsetX.value + dragAmount * 2)
-                                                    Logger.w("MiniPlayer", "Dragged ${offsetX.value}")
-                                                }
-                                            },
-                                            onDragCancel = {
-                                                Logger.w("MiniPlayer", "Drag Cancelled")
-                                                coroutineScope.launch {
-                                                    if (offsetX.value > 200) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Previous)
-                                                    } else if (offsetX.value < -120) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Next)
-                                                    }
-                                                    offsetX.animateTo(0f)
-                                                }
-                                            },
+                                            onDragCancel = { dragX.floatValue = 0f },
                                             onDragEnd = {
-                                                Logger.w("MiniPlayer", "Drag Ended")
-                                                coroutineScope.launch {
-                                                    if (offsetX.value > 200) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Previous)
-                                                    } else if (offsetX.value < -120) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Next)
-                                                    }
-                                                    offsetX.animateTo(0f)
+                                                val distance = dragX.floatValue
+                                                dragX.floatValue = 0f
+                                                if (kotlin.math.abs(distance) >= threshold) {
+                                                    if (swipeFeedback.value) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                    sharedViewModel.onUIEvent(if (distance > 0) UIEvent.Previous else UIEvent.Next)
                                                 }
                                             },
                                         )
@@ -425,8 +413,26 @@ fun MiniPlayer(
                                     modifier =
                                         Modifier
                                             .size(40.dp)
-                                            .clip(RoundedCornerShape(6.dp)),
+                                            .clip(if (capsule == "1") CircleShape else RoundedCornerShape(6.dp)),
                                 )
+                                if (capsule == "1") {
+                                    val waveColor = MaterialTheme.colorScheme.onPrimary
+                                    val animateBars = isPlaying && !LocalReducedEffects.current && isVisible
+                                    androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                                        drawArc(playbackAccent, -90f, 360f * animatedProgress.coerceIn(0f, 1f), false,
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                                        if (animateBars) {
+                                            val center = androidx.compose.ui.geometry.Offset(size.width * 0.84f, size.height * 0.84f)
+                                            drawCircle(playbackAccent, 8.dp.toPx(), center)
+                                            repeat(3) { i ->
+                                                val x = center.x + (i - 1) * 3.dp.toPx()
+                                                val height = (2f + 2f * kotlin.math.abs(kotlin.math.sin(timelineState.current / 380f + i))).dp.toPx()
+                                                drawLine(waveColor, androidx.compose.ui.geometry.Offset(x, center.y - height),
+                                                    androidx.compose.ui.geometry.Offset(x, center.y + height), 1.5.dp.toPx(), StrokeCap.Round)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             if (isFlat) {
                                 Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(30.dp)
@@ -497,7 +503,7 @@ fun MiniPlayer(
                                                 )
                                             }
                                             Text(
-                                                text = target.artistName?.connectArtists().orEmpty(),
+                                                text = if (speaking) "DJ MaKa  •  ▂▅▇▃" else target.artistName?.connectArtists().orEmpty(),
                                                 style = typo().bodySmall,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
@@ -532,6 +538,7 @@ fun MiniPlayer(
                         contentAlignment = Alignment.Center,
                     ) {
                         HeartCheckBox(checked = liked, size = 25, tint = textColor) {
+                            if (vibrate == "1") haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                             sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                         }
                     }

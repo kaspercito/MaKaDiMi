@@ -288,7 +288,9 @@ private fun WrappedReel(
     var paused by rememberSaveable { mutableStateOf(reducedEffects) }
     val share = rememberWrappedShare(wrapped, captureControllers[page]) { busy = it }
 
-    fun isFrozen(): Boolean = paused || pressed || busy || pagerState.isScrollInProgress
+    var memories by remember { mutableStateOf(false) }
+    if (memories) Memories(close = { memories = false })
+    fun isFrozen(): Boolean = memories || paused || pressed || busy || pagerState.isScrollInProgress
 
     // What the close button and the share pill refract. The SOURCE is the card layer below; the
     // two glass surfaces are its SIBLINGS, never its children — nesting a glass surface inside the
@@ -410,6 +412,7 @@ private fun WrappedReel(
         }
 
         WrappedHeader(
+            onMemories = { memories = true },
             year = wrapped.year,
             cardCount = cards.size,
             currentCard = page,
@@ -492,6 +495,7 @@ private fun WrappedCardSlot(
 /** Progress segments, the year, and the way out. */
 @Composable
 private fun WrappedHeader(
+    onMemories: () -> Unit,
     year: Int,
     cardCount: Int,
     currentCard: Int,
@@ -552,7 +556,10 @@ private fun WrappedHeader(
             // Matching it by hand is what let the header and the cards drift a scale step apart
             // once already; one definition cannot. `wrapped_year` is rendered nowhere but Wrapped,
             // which is the condition for uppercasing a translated string in code at all.
-            Box(Modifier.weight(1f)) { WrappedEyebrow(text = stringResource(Res.string.wrapped_year, year.toString())) }
+            Column(Modifier.weight(1f).clickable(onClick = onMemories)) {
+                WrappedEyebrow(text = stringResource(Res.string.wrapped_year, year.toString()))
+                Text("Memories ↗", style = MaterialTheme.typography.labelMedium)
+            }
             IconButton(onClick = onPrevious, enabled = !busy && currentCard > 0) {
                 Icon(MaKaDiMiIcons.SkipPrevious, stringResource(Res.string.wrapped_previous))
             }

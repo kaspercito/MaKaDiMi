@@ -74,7 +74,7 @@ internal class MusicDownloadService :
         val detail = if (waiting > 0) "$songTitle\n${getString(R.string.download_queue_left, waiting)}" else songTitle
         val progressKnown = processed > 0 || active.any { it.percentDownloaded >= 0f }
         val openDownloads = openDownloadsIntent(this)
-        return NotificationCompat
+        val notification = NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_download)
             .setColor(ACCENT_COLOR)
@@ -97,6 +97,14 @@ internal class MusicDownloadService :
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .build()
+        if (android.os.Build.VERSION.SDK_INT >= 36 && progressKnown && notMetRequirements == 0) {
+            val progress = Notification.ProgressStyle()
+                .setProgressSegments(mutableListOf(Notification.ProgressStyle.Segment(100).setColor(ACCENT_COLOR)))
+                .setProgress(percent.coerceIn(0, 100))
+            return Notification.Builder.recoverBuilder(this, notification)
+                .setContentText(detail).setStyle(progress).build()
+        }
+        return notification
     }
 
     /**

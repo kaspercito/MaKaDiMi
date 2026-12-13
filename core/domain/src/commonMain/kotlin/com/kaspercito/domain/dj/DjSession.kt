@@ -9,6 +9,11 @@ package com.kaspercito.domain.dj
  *    interruptor se guarda en disco, al abrir la app se apaga una sola vez por proceso.
  */
 object DjSession {
+    val speaking = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    @Volatile
+    var rejected: Set<String> = emptySet()
+
     @Volatile
     var tasteProfile: String? = null
 

@@ -4,7 +4,14 @@ import com.kaspercito.domain.data.model.network.ProxyConfiguration
 import com.kaspercito.domain.data.player.ReverbPreset
 import kotlinx.coroutines.flow.Flow
 
+enum class MusicOption(val initial: String = "0") {
+    PROFILE("1"), WIFI_ONLY("1"), OLED, HAPTIC("1"), AUTO_LANGUAGE, LYRICS, QUOTES, DISLIKED, MOOD, CAPSULE("1"), OFFLOAD
+}
+
 interface DataStoreManager {
+    fun musicOption(option: MusicOption): Flow<String>
+    suspend fun setMusicOption(option: MusicOption, value: String)
+
     val appVersion: Flow<String>
 
     suspend fun setAppVersion(version: String)

@@ -1,4 +1,9 @@
 package com.kaspercito.makadimi.ui.component
+import com.kaspercito.domain.manager.MusicOption
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import makadimi.composeapp.generated.resources.*
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -363,8 +368,12 @@ fun DjSheet(
     songRepository: SongRepository = koinInject<SongRepository>(),
     sharedViewModel: SharedViewModel = koinInject<SharedViewModel>(),
     djQueueBuilder: DjQueueBuilder = koinInject<DjQueueBuilder>(),
+    history: com.kaspercito.domain.repository.AnalyticsRepository = koinInject(),
 ) {
     val scope = rememberCoroutineScope()
+    val mood by remember(dataStoreManager) { dataStoreManager.musicOption(MusicOption.MOOD) }.collectAsState("0")
+    val options = listOf("Flow", stringResource(Res.string.flow_study), "Gaming", stringResource(Res.string.flow_sleep),
+        stringResource(Res.string.flow_travel), stringResource(Res.string.flow_train), stringResource(Res.string.flow_surprise))
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val aiDj by dataStoreManager.aiDj.collectAsState(DataStoreManager.FALSE)
     val active = aiDj == DataStoreManager.TRUE
@@ -376,7 +385,7 @@ fun DjSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, shape = LeafShapeLarge) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -399,6 +408,15 @@ fun DjSheet(
                 DjFeatureRow(stringResource(Res.string.dj_feature_voice))
                 DjFeatureRow(stringResource(Res.string.dj_feature_fresh))
             }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                options.forEachIndexed { index, text ->
+                    androidx.compose.material3.FilterChip(
+                        selected = mood == index.toString(),
+                        onClick = { scope.launch { dataStoreManager.setMusicOption(MusicOption.MOOD, index.toString()) } },
+                        label = { Text(text) },
+                    )
+                }
+            }
             message?.let {
                 Text(it, color = cs.error, textAlign = TextAlign.Center)
             }
@@ -420,26 +438,44 @@ fun DjSheet(
                                 message = needKeyText
                                 return@launch
                             }
-                            val liked = songRepository.getLikedSongs().first()
-                            val played = songRepository.getMostPlayedSongs().first()
-                            val seed = liked.ifEmpty { played }.randomOrNull()
+                            val rejected = dataStoreManager.musicOption(MusicOption.DISLIKED).first().lines().toSet()
+                            DjSession.rejected = rejected
+                            val events = if (dataStoreManager.localTrackingEnabled.first() == DataStoreManager.TRUE) {
+                                history.getPlaybackEventsByOffset(0, 200).first()
+                            } else emptyList()
+                            val completed = events.filter { it.durationSecond > 0 && it.listenedSecond >= it.durationSecond * 0.85 }
+                                .map { it.videoId }.toSet()
+                            val skipped = events.filter { it.durationSecond >= 60 && it.listenedSecond in 1L..12L }
+                                .groupingBy { it.videoId }.eachCount().filterValues { it >= 2 }.keys - completed
+                            val liked = songRepository.getLikedSongs().first().filterNot { it.videoId in rejected }
+                                .sortedByDescending { it.videoId in completed }
+                            val played = songRepository.getMostPlayedSongs().first().filterNot { it.videoId in rejected || it.videoId in skipped }
+                                .sortedByDescending { it.videoId in completed }
+                            val scenario = listOf("", "instrumental focus, minimal vocals", "energetic gaming", "gentle sleep, low tempo",
+                                "road trip", "intense workout", "surprise me with adjacent genres and unfamiliar artists")
+                                .getOrNull(mood.toIntOrNull() ?: 0).orEmpty()
+                            val direction = if (scenario.isBlank()) "" else "\nSession priority: " + scenario
+                            val recentlyPlayed = songRepository.getRecentSong(100, 0)
+                            val recentIds = recentlyPlayed.take(12).map { it.videoId }.toSet()
+                            val candidates = (played.take(12) + liked).distinctBy { it.videoId }
+                            val fresh = candidates.filterNot { it.videoId in recentIds || it.videoId in skipped }
+                            val seed = fresh.filter { it.videoId in completed }.ifEmpty { fresh }.ifEmpty { candidates }.randomOrNull()
                             if (seed == null) {
                                 message = noSongsText
                                 return@launch
                             }
                             message = null
                             // Tus gustos: el DJ los usa para que sus comentarios suenen a ti.
-                            DjSession.tasteProfile = buildTasteProfile(liked, played)
-                            DjSession.suggestionTaste = buildSuggestionTaste(liked, played)
+                            DjSession.tasteProfile = buildTasteProfile(liked, played) + direction
+                            DjSession.suggestionTaste = buildSuggestionTaste(liked, played) + direction
                             // Tus canciones (favoritas y más escuchadas) ancladas a la cola.
                             val own = (liked + played).distinctBy { it.videoId }
-                            val recentlyPlayed = songRepository.getRecentSong(100, 0)
                             val suggestions =
                                 djQueueBuilder.suggestions(
-                                    taste = buildSuggestionTaste(liked, played),
+                                    taste = buildSuggestionTaste(liked, played) + direction,
                                     seed = seed.displayName(),
                                     avoidTitles = own.shuffled().take(40).map { it.displayName() },
-                                    avoidIds = (own + recentlyPlayed).map { it.videoId }.toSet(),
+                                    avoidIds = (own + recentlyPlayed).map { it.videoId }.toSet() + rejected + skipped,
                                 )
                             // Si ya estaba encendido, se apaga un instante para que vuelva a "encenderse" y saludar.
                             if (active) {

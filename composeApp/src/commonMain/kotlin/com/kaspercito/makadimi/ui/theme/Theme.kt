@@ -191,6 +191,7 @@ fun AppTheme(
     customThemeColor: Color? = null,
     liquidGlassEnabled: Boolean = true,
     reducedEffects: Boolean = false,
+    oled: Boolean = false,
     content:
         @Composable()
         () -> Unit,
@@ -225,7 +226,10 @@ fun AppTheme(
             if (isDark) MidnightDark else IceLight
         }
     }
-    val colorScheme = if (christmas) baseScheme.christmas(isDark, isDoomsday) else baseScheme
+    val seasonal = if (christmas) baseScheme.christmas(isDark, isDoomsday) else baseScheme
+    val colorScheme = if (oled && isDark) seasonal.copy(
+        background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+    ) else seasonal
     val baseForcedDarkScheme =
         when {
             isDark -> colorScheme

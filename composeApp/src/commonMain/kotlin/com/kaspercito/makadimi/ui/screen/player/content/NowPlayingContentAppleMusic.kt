@@ -100,7 +100,6 @@ import com.kaspercito.makadimi.ui.icon.Subtitles
 import com.kaspercito.makadimi.ui.icon.SubtitlesOff
 import com.kaspercito.makadimi.ui.screen.player.content.applemusic.AppleMusicBottomCluster
 import com.kaspercito.makadimi.ui.screen.player.content.applemusic.AppleMusicHeaderActions
-import com.kaspercito.makadimi.ui.screen.player.content.applemusic.AppleMusicLyricStrip
 import com.kaspercito.makadimi.ui.screen.player.content.applemusic.AppleMusicLyricsView
 import com.kaspercito.makadimi.ui.screen.player.content.applemusic.AppleMusicMeshBackdrop
 import com.kaspercito.makadimi.ui.screen.player.content.applemusic.AppleMusicOutputSheet
@@ -571,11 +570,7 @@ private fun AppleMusicMainView(
             ) {
                 AppleMusicMainTitleRow(state = state, actions = actions, typography = typography)
                 Spacer(modifier = Modifier.height(20.dp))
-                AppleMusicLyricStrip(
-                    state = state,
-                    typography = typography,
-                    onClick = { onSelectView(AppleMusicView.LYRICS) },
-                )
+                InlinePlayerLyrics(state, onExpand = { onSelectView(AppleMusicView.LYRICS) })
                 AppleMusicBottomCluster(
                     state = state,
                     actions = actions,

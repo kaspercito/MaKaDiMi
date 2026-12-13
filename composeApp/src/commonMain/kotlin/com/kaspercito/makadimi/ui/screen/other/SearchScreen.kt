@@ -1,4 +1,5 @@
 package com.kaspercito.makadimi.ui.screen.other
+import androidx.compose.ui.graphics.graphicsLayer
 
 import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
 import com.kaspercito.makadimi.ui.theme.neonBorder
@@ -204,7 +205,8 @@ fun SearchScreen(
         focusManager.clearFocus()
         keyboardController?.hide()
     }
-    PlatformBackHandler(enabled = isSearchPanelVisible, onBack = dismissSearchPanel)
+    val backProgress = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    PlatformBackHandler(enabled = isSearchPanelVisible, onProgress = { backProgress.floatValue = it }, onBack = dismissSearchPanel)
 
     // The bar floats OVER the content (a Box, not a Column) so there is something behind it to
     // blur — same arrangement HomeScreen uses. Each branch owns a scroll state, hoisted here so
@@ -398,7 +400,13 @@ fun SearchScreen(
         // equal to the bar's measured height to keep its first item clear of it.
         Crossfade(
             targetState = searchUIType,
-            modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                val fraction = backProgress.floatValue
+                scaleX = 1f - 0.05f * fraction
+                scaleY = scaleX
+                translationY = 24.dp.toPx() * fraction
+                alpha = 1f - 0.25f * fraction
+            }.hazeSource(hazeState),
         ) {
             when (it) {
                 SearchUIType.SEARCH_SUGGESTIONS -> {

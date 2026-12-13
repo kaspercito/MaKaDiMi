@@ -286,6 +286,7 @@ internal class AndroidDjAnnouncer(
                     if (voiceClip != null) {
                         player.sleepFadeFactor = DUCKED_LEVEL
                         ducked = true
+                        DjSession.speaking.value = true
                         delay(150)
                         playClip(voiceClip)
                         return@launch
@@ -300,6 +301,7 @@ internal class AndroidDjAnnouncer(
                     applyLanguage(engine, languageCode)
                     player.sleepFadeFactor = DUCKED_LEVEL
                     ducked = true
+                    DjSession.speaking.value = true
                     delay(150)
 
                     // Se habla por frases, con una pausa corta entre ellas: suena a persona, no a lector.
@@ -357,6 +359,7 @@ internal class AndroidDjAnnouncer(
                     Logger.w(TAG, "No se pudo reproducir la voz del DJ: ${e.message}")
                 } finally {
                     withContext(NonCancellable) {
+                        DjSession.speaking.value = false
                         if (ducked && !isSleepTimerActive()) restoreMusic()
                     }
                 }

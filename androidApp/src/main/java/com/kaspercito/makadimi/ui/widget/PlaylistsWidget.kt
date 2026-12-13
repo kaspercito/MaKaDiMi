@@ -75,6 +75,7 @@ class PlaylistsWidget : GlanceAppWidget(), KoinComponent {
     override val sizeMode: SizeMode = SizeMode.Exact
     private val sharedViewModel by inject<SharedViewModel>()
     private val commonRepository by inject<CommonRepository>()
+    private val songs by inject<com.kaspercito.domain.repository.SongRepository>()
 
     @SuppressLint("RestrictedApi")
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -94,10 +95,22 @@ class PlaylistsWidget : GlanceAppWidget(), KoinComponent {
                 LaunchedEffect(artworkUrl) {
                     artwork = context.loadBitmap(artworkUrl, "widget-player:$artworkUrl", 384)
                 }
-                LaunchedEffect(showLibrary, tileCount) {
+                val localHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                val offline = com.kaspercito.common.OfflineMode.enabled
+                LaunchedEffect(showLibrary, tileCount, localHour, offline) {
                     tiles = if (showLibrary) {
-                        commonRepository.getAllRecentData().firstOrNull().orEmpty()
-                            .take(tileCount).mapNotNull { it.toTile(context) }
+                        val picks = when {
+                            offline -> songs.getDownloadedSongs().firstOrNull().orEmpty()
+                            localHour < 12 -> songs.getLikedSongs().firstOrNull().orEmpty()
+                            else -> songs.getMostPlayedSongs().firstOrNull().orEmpty()
+                        }.take(24)
+                        val rotated = if (picks.isEmpty()) picks else {
+                            val start = (localHour * tileCount) % picks.size
+                            picks.drop(start) + picks.take(start)
+                        }
+                        val entries: List<RecentlyType> = if (offline || rotated.size >= tileCount) rotated
+                            else rotated + commonRepository.getAllRecentData().firstOrNull().orEmpty()
+                        entries.take(tileCount).mapNotNull { it.toTile(context) }
                     } else {
                         emptyList()
                     }
@@ -155,7 +168,7 @@ class PlaylistsWidget : GlanceAppWidget(), KoinComponent {
                                 .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 7.dp),
                         ) {
                             Text(
-                                text = context.getString(R.string.widget_recently_added),
+                                text = context.getString(if (offline) R.string.tile_downloads else R.string.widget_for_now),
                                 style = TextStyle(color = ColorProvider(widgetAccent), fontSize = 11.sp, fontWeight = FontWeight.Medium),
                                 modifier = GlanceModifier.padding(bottom = 4.dp),
                             )

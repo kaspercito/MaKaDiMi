@@ -1,4 +1,5 @@
 package com.kaspercito.makadimi.viewModel
+import com.kaspercito.domain.manager.MusicOption
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.viewModelScope
@@ -364,7 +365,8 @@ class SharedViewModel(
                         dataStoreManager.lyricsProvider,
                         dataStoreManager.translationLanguage,
                         dataStoreManager.useAITranslation,
-                    ) { provider, language, ai -> Triple(provider, language, ai) }
+                        dataStoreManager.musicOption(MusicOption.AUTO_LANGUAGE),
+                    ) { provider, language, ai, auto -> listOf(provider, language, ai, auto) }
                         .distinctUntilChanged().collectLatest {
                         setLyricsProvider()
                     }
@@ -869,26 +871,11 @@ class SharedViewModel(
         }
     }
 
-    private fun getSavedLyrics(track: Track) {
-        viewModelScope.launch {
-            lyricsCanvasRepository.getSavedLyrics(track.videoId).cancellable().collectLatest { lyrics ->
-                if (lyrics != null) {
-                    val lyricsData = lyrics.toLyrics()
-                    Logger.d(tag, "Saved Lyrics $lyricsData")
-                    updateLyrics(
-                        track.videoId,
-                        track.durationSeconds ?: 0,
-                        lyricsData,
-                        false,
-                        LyricsProvider.OFFLINE,
-                    )
-                    getAITranslationLyrics(
-                        track.videoId,
-                        lyricsData,
-                    )
-                }
-            }
-        }
+    private suspend fun getSavedLyrics(track: Track) {
+        val saved = lyricsCanvasRepository.getSavedLyrics(track.videoId).firstOrNull() ?: return
+        val lyrics = saved.toLyrics()
+        updateLyrics(track.videoId, track.durationSeconds ?: 0, lyrics, false, LyricsProvider.OFFLINE)
+        getAITranslationLyrics(track.videoId, lyrics)
     }
 
     fun loadSharedMediaItem(videoId: String) {
@@ -1037,7 +1024,7 @@ class SharedViewModel(
             }
             if (pending.isNotEmpty()) mediaPlayerHandler.loadMoreCatalog(pending, false)
             if (!found) {
-                val fallback = ownQueue.take(10).filter { djQueuedIds.add(it.videoId) }
+                val fallback = ownQueue.filterNot { it.videoId in DjSession.rejected }.take(10).filter { djQueuedIds.add(it.videoId) }
                 if (fallback.isNotEmpty()) mediaPlayerHandler.loadMoreCatalog(ArrayList(fallback), false)
             }
             startDjRefillWatcher()
@@ -1104,7 +1091,7 @@ class SharedViewModel(
                 val fallback = ArrayList<Track>()
                 while (fallback.size < 5) {
                     val next = djOwnPool.removeFirstOrNull() ?: break
-                    if (next.videoId !in inQueueIds && djQueuedIds.add(next.videoId)) fallback.add(next)
+                    if (next.videoId !in DjSession.rejected && next.videoId !in inQueueIds && djQueuedIds.add(next.videoId)) fallback.add(next)
                 }
                 if (fallback.isNotEmpty()) mediaPlayerHandler.loadMoreCatalog(fallback, false)
             }
@@ -1448,7 +1435,7 @@ class SharedViewModel(
                     viewModelScope.launch {
                         lyricsCanvasRepository.removeTranslatedLyrics(
                             videoId,
-                            dataStoreManager.translationLanguage.first(),
+                            activeTranslationTarget ?: dataStoreManager.translationLanguage.first(),
                         )
                         log("Removed out-of-sync translated lyrics for $videoId")
                         val makadimiLyricsId = lyrics.makadimiLyrics?.id
@@ -1515,7 +1502,7 @@ class SharedViewModel(
                                     dataStoreManager,
                                     track,
                                     lyrics,
-                                    dataStoreManager.translationLanguage.first(),
+                                    activeTranslationTarget ?: dataStoreManager.translationLanguage.first(),
                                 ).collect {
                                     when (it) {
                                         is Resource.Error -> {
@@ -1624,7 +1611,11 @@ class SharedViewModel(
                             ?: ""
                     }
                 resetLyricsVoteState()
-                resolveLyrics(song, artist ?: "", duration, dataStoreManager.lyricsProvider.first())
+                if (com.kaspercito.common.OfflineMode.enabled) {
+                    getSavedLyrics(song.toTrack().copy(durationSeconds = duration))
+                } else {
+                    resolveLyrics(song, artist ?: "", duration, dataStoreManager.lyricsProvider.first())
+                }
             }
     }
 
@@ -1744,12 +1735,28 @@ class SharedViewModel(
             else -> null
         }
 
+    private var activeTranslationTarget: String? = null
+
+    private suspend fun targetFor(lyrics: Lyrics): String {
+        val preferred = dataStoreManager.translationLanguage.first()
+        if (dataStoreManager.musicOption(MusicOption.AUTO_LANGUAGE).first() != "1") return preferred
+        val words = lyrics.lines.orEmpty().take(32).joinToString(" ") { it.words }
+            .lowercase().split(Regex("[^a-záéíóúñ]+")).toSet()
+        val spanish = listOf("que", "una", "para", "con", "del", "pero", "como", "por", "eres", "sin", "este", "mi", "yo", "tú", "te", "las", "los").count { it in words }
+        val english = listOf("the", "you", "for", "with", "and", "your", "but", "this", "are", "from", "my", "have", "we", "that", "what", "can", "it").count { it in words }
+        return when {
+            spanish >= 2 && spanish > english -> "en"
+            english >= 2 && english > spanish -> "es"
+            else -> preferred
+        }
+    }
+
     private suspend fun getMakadimiTranslatedLyrics(
         videoId: String,
         lyrics: Lyrics,
     ) {
-        val translationLanguage =
-            dataStoreManager.translationLanguage.first()
+        val translationLanguage = targetFor(lyrics)
+        activeTranslationTarget = translationLanguage
         lyricsCanvasRepository.getMakadimiTranslatedLyrics(videoId, translationLanguage).collectLatest { response ->
             val data = response.data
             when (response) {
@@ -1801,16 +1808,15 @@ class SharedViewModel(
         lyrics: Lyrics,
     ) {
         Logger.d(tag, "Get AI Translation Lyrics for $videoId")
-        if (dataStoreManager.useAITranslation.first() == TRUE &&
+        val target = targetFor(lyrics)
+        activeTranslationTarget = target
+        val savedTranslatedLyrics = lyricsCanvasRepository.getSavedTranslatedLyrics(videoId, target).firstOrNull()
+        if (savedTranslatedLyrics != null || (
+            dataStoreManager.useAITranslation.first() == TRUE &&
             dataStoreManager.aiApiKey.first().isNotEmpty() &&
-            dataStoreManager.enableTranslateLyric.first() == FALSE
-        ) {
-            val savedTranslatedLyrics =
-                lyricsCanvasRepository
-                    .getSavedTranslatedLyrics(
-                        videoId,
-                        dataStoreManager.translationLanguage.first(),
-                    ).firstOrNull()
+            dataStoreManager.enableTranslateLyric.first() == FALSE &&
+            !com.kaspercito.common.OfflineMode.enabled
+        )) {
             if (savedTranslatedLyrics != null) {
                 Logger.d(tag, "Get Saved Translated Lyrics")
                 updateLyrics(
@@ -1832,7 +1838,7 @@ class SharedViewModel(
                 lyricsCanvasRepository
                     .getAITranslationLyrics(
                         lyricsForAi,
-                        dataStoreManager.translationLanguage.first(),
+                        target,
                     ).cancellable()
                     .collectLatest {
                         val data = it.data
@@ -1842,7 +1848,7 @@ class SharedViewModel(
                                 lyricsCanvasRepository.insertTranslatedLyrics(
                                     TranslatedLyricsEntity(
                                         videoId = videoId,
-                                        language = dataStoreManager.translationLanguage.first(),
+                                        language = target,
                                         error = false,
                                         lines = data.lines,
                                         syncType = data.syncType,

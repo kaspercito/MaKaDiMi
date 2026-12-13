@@ -1,4 +1,7 @@
 package com.kaspercito.media3.exoplayer
+import com.kaspercito.domain.manager.MusicOption
+import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -114,6 +117,7 @@ internal class CrossfadeExoPlayerAdapter(
         coroutineScope.launch {
             dataStoreManager.crossfadeEnabled.collect { enabled ->
                 crossfadeEnabled = (enabled == DataStoreManager.TRUE)
+                if (crossfadeEnabled && allowOffload) disableHardwareAudio()
                 Logger.d(TAG, "Crossfade enabled: $crossfadeEnabled")
             }
         }
@@ -343,7 +347,57 @@ internal class CrossfadeExoPlayerAdapter(
         }
     }
     private var precacheEnabled = true
-    private val maxPrecacheCount = 2
+    @Volatile private var maxPrecacheCount = 1
+    @Volatile private var wifiOnly = true
+    @Volatile private var allowOffload = false
+
+    // New players opt in at construction. Release the hardware path as soon as
+    // an effect needs PCM, including for a player prepared before the change.
+    private fun disableHardwareAudio() {
+        coroutineScope.launch {
+            val disabled = AudioOffloadPreferences.Builder()
+                .setAudioOffloadMode(AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED).build()
+            val players = listOfNotNull(currentPlayer, secondaryPlayer) + precachedPlayers.values.map { it.player }
+            players.forEach { player ->
+                val params = player.trackSelectionParameters
+                if (params.audioOffloadPreferences.audioOffloadMode == AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED) {
+                    player.trackSelectionParameters = params.buildUpon().setAudioOffloadPreferences(disabled).build()
+                }
+            }
+        }
+    }
+
+    private fun canPreload(): Boolean {
+        if (maxPrecacheCount == 0 || com.kaspercito.common.OfflineMode.enabled) return false
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        if (power?.isPowerSaveMode == true) return false
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val network = manager.activeNetwork ?: return false
+        val caps = manager.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
+            (!wifiOnly || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))
+    }
+
+    init {
+        coroutineScope.launch {
+            kotlinx.coroutines.flow.combine(
+                dataStoreManager.musicOption(MusicOption.PROFILE),
+                dataStoreManager.musicOption(MusicOption.WIFI_ONLY),
+                dataStoreManager.musicOption(MusicOption.OFFLOAD),
+            ) { profile, wifi, offload -> Triple(profile, wifi, offload) }
+                .distinctUntilChanged().collect { (profile, wifi, offload) ->
+                    maxPrecacheCount = profile.toIntOrNull()?.coerceIn(0, 2) ?: 1
+                    wifiOnly = wifi == "1"
+                    val previous = allowOffload
+                    allowOffload = offload == "1"
+                    if (previous && !allowOffload) disableHardwareAudio()
+                    if (precachedPlayers.size > maxPrecacheCount || (wifiOnly && !canPreload())) {
+                        cancelPrecaching()
+                        clearAllPrecacheInternal()
+                    }
+                }
+        }
+    }
     private var precacheJob: Job? = null
 
     // ========== Crossfade System ==========
@@ -611,6 +665,12 @@ internal class CrossfadeExoPlayerAdapter(
                         ).build()
             }
 
+        val metered = context.getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered != false
+        val maxBuffer = when {
+            maxPrecacheCount == 0 -> 20_000
+            metered -> 30_000
+            else -> DefaultLoadControl.DEFAULT_MAX_BUFFER_MS
+        }
         val player =
             ExoPlayer
                 .Builder(context)
@@ -619,10 +679,10 @@ internal class CrossfadeExoPlayerAdapter(
                     DefaultLoadControl
                         .Builder()
                         .setBufferDurationsMs(
-                            DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                            DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                            minOf(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, maxBuffer),
+                            maxBuffer,
                             0,
-                            1_000,
+                            if (metered) 1_500 else 1_000,
                         ).build(),
                 ).setWakeMode(C.WAKE_MODE_NETWORK)
                 .setHandleAudioBecomingNoisy(true)
@@ -631,6 +691,18 @@ internal class CrossfadeExoPlayerAdapter(
                 .setMediaSourceFactory(mediaSourceFactory)
                 .setRenderersFactory(perPlayerRenderers)
                 .build()
+
+        if (allowOffload && !crossfadeEnabled && internalPlaybackSpeed == 1f &&
+            internalPlaybackPitch == 1f && !internalSkipSilence &&
+            internalSleepFadeFactor == 1f && internalEqualizerCurve.isFlat && internalAudioEffects == AudioEffects.NONE
+        ) {
+            val preferences = AudioOffloadPreferences.Builder()
+                .setAudioOffloadMode(AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
+                .setIsGaplessSupportRequired(true)
+                .build()
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setAudioOffloadPreferences(preferences).build()
+        }
 
         // The output the user picked, if any: a player built for the next track, a crossfade or a
         // precache starts where the others are playing rather than back on the system's choice.
@@ -1429,6 +1501,7 @@ internal class CrossfadeExoPlayerAdapter(
         set(value) {
             internalPlaybackSpeed = value.speed
             internalPlaybackPitch = value.pitch
+            if (allowOffload && (value.speed != 1f || value.pitch != 1f)) disableHardwareAudio()
             val params = PlaybackParameters(value.speed, value.pitch)
             currentPlayer?.playbackParameters = params
             // Also apply to secondary player during crossfade
@@ -1471,6 +1544,7 @@ internal class CrossfadeExoPlayerAdapter(
             // the local pipeline produces no audio, so the processor never sees data and the fade
             // would have to be rebuilt as a volume ramp on the receiver. Decided against: the sleep
             // timer simply stops the cast device without fading.
+            if (allowOffload && internalSleepFadeFactor == 1f && value < 1f) disableHardwareAudio()
             internalSleepFadeFactor = value.coerceIn(0f, 1f)
         }
 
@@ -1491,6 +1565,7 @@ internal class CrossfadeExoPlayerAdapter(
         preampDb: Float,
     ) {
         internalEqualizerCurve = EqualizerCurve(bandsDb, preampDb)
+        if (allowOffload && !internalEqualizerCurve.isFlat) disableHardwareAudio()
     }
 
     /**
@@ -1507,12 +1582,14 @@ internal class CrossfadeExoPlayerAdapter(
      */
     override fun setAudioEffects(effects: AudioEffects) {
         internalAudioEffects = effects
+        if (allowOffload && effects != AudioEffects.NONE) disableHardwareAudio()
     }
 
     override var skipSilenceEnabled: Boolean
         get() = internalSkipSilence
         set(value) {
             internalSkipSilence = value
+            if (allowOffload && value) disableHardwareAudio()
             currentPlayer?.skipSilenceEnabled = value
             // Also apply to secondary player during crossfade
             secondaryPlayer?.skipSilenceEnabled = value
@@ -3171,7 +3248,7 @@ internal class CrossfadeExoPlayerAdapter(
      * and calls prepare(), which triggers URL resolution and buffering via MediaSourceFactory.
      */
     private fun triggerPrecachingInternal() {
-        if (!precacheEnabled || playlist.isEmpty() || isCastActive) return
+        if (!precacheEnabled || playlist.isEmpty() || isCastActive || !canPreload()) return
 
         cancelPrecaching()
         Logger.d(TAG, "Trigger precache")
@@ -3204,8 +3281,9 @@ internal class CrossfadeExoPlayerAdapter(
                         }
                     }
 
-                    for (idx in indicesToPrecache) {
-                        if (!isActive) break
+                    for (idx in indicesToPrecache.distinct()) {
+                        if (!isActive || !canPreload() || precachedPlayers.size >= maxPrecacheCount) break
+                        if (idx == index) continue
 
                         val mediaItem = playlist.getOrNull(idx) ?: continue
 

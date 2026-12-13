@@ -1,4 +1,5 @@
 package com.kaspercito.makadimi
+import com.kaspercito.domain.manager.MusicOption
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -228,6 +229,14 @@ fun App(
     val hazeState =
         rememberHazeState()
 
+    var openPlayback by remember { mutableStateOf(false) }
+    LaunchedEffect(openPlayback, isShowMiniPlayer) {
+        if (openPlayback) {
+            if (isShowMiniPlayer) isShowNowPlaylistScreen = true else kotlinx.coroutines.delay(4000)
+            openPlayback = false
+        }
+    }
+    var openDj by remember { mutableStateOf(false) }
     LaunchedEffect(intent) {
         val intent = intent ?: return@LaunchedEffect
         val data = intent.data
@@ -277,6 +286,8 @@ fun App(
                 val youTubeLoggedIn = viewModel.getYouTubeLoggedIn().first() == TRUE
                 viewModel.setIntent(null)
                 when (appPath) {
+                    "player" -> openPlayback = true
+                    "dj" -> openDj = true
                     "watch" -> {
                         data.getQueryParameter("v")?.let { videoId ->
                             viewModel.loadSharedMediaItem(videoId)
@@ -480,7 +491,10 @@ fun App(
     }
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val desktopSidebarCanExpand = windowSize.isWidthAtLeastBreakpoint(840)
-    val reducedEffects = backgroundStyle == DataStoreManager.BACKGROUND_STYLE_BLACK
+    val musicSettings = koinInject<DataStoreManager>()
+    val profile by remember(musicSettings) { musicSettings.musicOption(MusicOption.PROFILE) }.collectAsStateWithLifecycle("1")
+    val oled by remember(musicSettings) { musicSettings.musicOption(MusicOption.OLED) }.collectAsStateWithLifecycle("0")
+    val reducedEffects = profile == "0" || backgroundStyle == DataStoreManager.BACKGROUND_STYLE_BLACK
     val useLiquidGlass = !isDesktopShell && !reducedEffects && liquidGlassSetting == TRUE
     val isTabletLandscape = isTablet && currentOrientation() == Orientation.LANDSCAPE
 
@@ -490,7 +504,9 @@ fun App(
         customThemeColor = parseThemeColorHex(customThemeColorHex),
         liquidGlassEnabled = useLiquidGlass,
         reducedEffects = reducedEffects,
+        oled = oled == "1",
     ) {
+        if (openDj && isOfficialBuild) com.kaspercito.makadimi.ui.component.DjSheet(onDismiss = { openDj = false })
         if (!isOfficialBuild) {
             UnofficialBuildScreen()
             return@AppTheme
@@ -511,7 +527,7 @@ fun App(
                         Modifier
                     } else {
                         Modifier.appBackground(
-                            style = backgroundStyle,
+                            style = if (oled == "1" && !isLightScheme) DataStoreManager.BACKGROUND_STYLE_BLACK else backgroundStyle,
                             glowColor = parseThemeColorHex(backgroundGlowHex),
                             intensity = backgroundIntensity,
                             imageUri = backgroundImageUri,
@@ -628,7 +644,9 @@ fun App(
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .artworkAmbient(artworkUri, MaterialTheme.colorScheme.primary, !isLightScheme)
+                                    .then(if (oled == "1" && !isLightScheme) Modifier else Modifier.artworkAmbient(
+                                        artworkUri, MaterialTheme.colorScheme.primary, !isLightScheme,
+                                    ))
                                     .then(
                                         if (useLiquidGlass && isTablet && !isInFullscreen) {
                                             Modifier.layerBackdrop(backdrop)

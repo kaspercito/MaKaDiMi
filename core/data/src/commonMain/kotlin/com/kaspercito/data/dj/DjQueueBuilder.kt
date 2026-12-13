@@ -51,7 +51,7 @@ class DjQueueBuilder internal constructor(
                     gate.withPermit {
                         val track = resolve(name) ?: return@withPermit
                         val fresh = lock.withLock { seen.add(track.videoId) }
-                        if (fresh) send(track)
+                        if (fresh && track.videoId !in com.kaspercito.domain.dj.DjSession.rejected) send(track)
                     }
                 }
             }
