@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -374,7 +375,8 @@ fun DjSheet(
     history: com.kaspercito.domain.repository.AnalyticsRepository = koinInject(),
 ) {
     val scope = rememberCoroutineScope()
-    val mood by remember(dataStoreManager) { dataStoreManager.musicOption(MusicOption.MOOD) }.collectAsState("0")
+    val moodFlow = remember(dataStoreManager) { dataStoreManager.musicOption(MusicOption.MOOD) }
+    val mood by moodFlow.collectAsState("0")
     val options = listOf("Flow", stringResource(Res.string.flow_study), "Gaming", stringResource(Res.string.flow_sleep),
         stringResource(Res.string.flow_travel), stringResource(Res.string.flow_train), stringResource(Res.string.flow_surprise))
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
