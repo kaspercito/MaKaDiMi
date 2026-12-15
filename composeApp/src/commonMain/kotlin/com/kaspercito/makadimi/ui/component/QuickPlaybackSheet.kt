@@ -161,6 +161,8 @@ fun QuickPlaybackSheet(
                     )
                 }
             }
+            ListeningRoomButton()
+            SegmentControls()
             if (videoTab) {
                 // --- Modo vídeo ---
                 QuickCard {

@@ -117,7 +117,10 @@ import com.kaspercito.makadimi.extension.formatDuration
 import com.kaspercito.makadimi.getPlatform
 import com.kaspercito.makadimi.ui.component.ExplicitBadge
 import com.kaspercito.makadimi.ui.component.HeartCheckBox
-import com.kaspercito.makadimi.ui.component.PlayPauseButton
+import com.kaspercito.makadimi.ui.icon.Pause
+import com.kaspercito.makadimi.ui.icon.PlayArrow
+import makadimi.composeapp.generated.resources.pulse_pause
+import makadimi.composeapp.generated.resources.pulse_play
 import com.kaspercito.makadimi.ui.component.PlayerControlLayout
 import com.kaspercito.makadimi.ui.component.QueueBottomSheet
 import com.kaspercito.makadimi.ui.component.liquidGlass
@@ -277,7 +280,7 @@ fun MiniPlayer(
         if (showQuickControls) QuickPlaybackSheet(onDismiss = { showQuickControls = false })
         val doomsday = com.kaspercito.makadimi.ui.theme.LocalDoomsday.current
         val capsule by remember(flowSettings) { flowSettings.musicOption(MusicOption.CAPSULE) }.collectAsStateWithLifecycle("1")
-    val miniPlayerShape = RoundedCornerShape(if (capsule == "1") 30.dp else if (doomsday) 4.dp else 11.dp)
+    val miniPlayerShape = RoundedCornerShape(if (capsule == "1") 30.dp else if (doomsday) 18.dp else 16.dp)
         // Without glass the card follows the theme, not the playing artwork.
         val cardColor =
             if (useGlassSurface) {
@@ -308,7 +311,7 @@ fun MiniPlayer(
                 ),
             // Mismo borde neón que la barra inferior para que ambas cápsulas formen un conjunto.
             border = when {
-                doomsday -> BorderStroke(1.dp, playbackAccent.copy(alpha = 0.55f))
+                doomsday -> BorderStroke(1.dp, playbackAccent.copy(alpha = 0.28f))
                 isFlat -> BorderStroke(1.dp, separatorColor)
                 else -> null
             },
@@ -434,12 +437,7 @@ fun MiniPlayer(
                                     }
                                 }
                             }
-                            if (isFlat) {
-                                Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(30.dp)
-                                    .align(Alignment.CenterVertically).background(separatorColor))
-                            } else {
-                                Spacer(Modifier.width(10.dp))
-                            }
+                            Spacer(Modifier.width(12.dp))
                             AnimatedContent(
                                 targetState = songEntity,
                                 modifier = Modifier.weight(1F).fillMaxHeight(),
@@ -522,12 +520,8 @@ fun MiniPlayer(
                         }
                     }
                     val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
-                    if (isFlat) {
-                        Box(Modifier.padding(start = 5.dp, end = 4.dp).width(1.dp).height(30.dp).background(separatorColor))
-                    } else {
-                        Spacer(Modifier.width(10.dp))
-                    }
+                    val playColor = MaterialTheme.colorScheme.onPrimary
+                    Spacer(Modifier.width(4.dp))
                     Box(
                         modifier =
                             if (isFlat) {
@@ -550,34 +544,29 @@ fun MiniPlayer(
                             Icon(MaKaDiMiIcons.QueueMusic, stringResource(Res.string.queue), tint = textColor)
                         }
                     }
-                    Spacer(modifier = Modifier.width(if (isFlat) 3.dp else 8.dp))
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(controlSize)
-                                .then(if (isFlat) Modifier.background(playbackAccent, RoundedCornerShape(if (doomsday) 18 else 50)) else Modifier),
-                        contentAlignment = Alignment.Center,
+                    Spacer(Modifier.width(3.dp))
+                    androidx.compose.material3.IconButton(
+                        onClick = { sharedViewModel.onUIEvent(UIEvent.PlayPause) },
+                        modifier = Modifier.size(48.dp),
                     ) {
-                        Crossfade(targetState = loading, label = "") {
-                            if (it) {
-                                Box(modifier = Modifier.size(controlSize), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        color = playColor,
-                                        strokeWidth = 3.dp,
-                                    )
-                                }
+                        Box(
+                            Modifier.size(42.dp).clip(CircleShape).background(playbackAccent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (loading) {
+                                CircularProgressIndicator(Modifier.size(20.dp), color = playColor, strokeWidth = 2.dp)
                             } else {
-                                PlayPauseButton(isPlaying = isPlaying, modifier = Modifier.size(controlSize), tint = playColor) {
-                                    sharedViewModel.onUIEvent(UIEvent.PlayPause)
-                                }
+                                Icon(
+                                    if (isPlaying) MaKaDiMiIcons.Pause else MaKaDiMiIcons.PlayArrow,
+                                    stringResource(if (isPlaying) Res.string.pulse_pause else Res.string.pulse_play),
+                                    Modifier.size(26.dp), tint = playColor,
+                                )
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(Modifier.width(5.dp))
                 }
-                Box(Modifier.matchParentSize()) {
+                if (capsule != "1") Box(Modifier.matchParentSize()) {
                     Box(
                         modifier =
                             Modifier

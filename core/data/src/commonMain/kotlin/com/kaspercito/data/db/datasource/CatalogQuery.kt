@@ -14,6 +14,11 @@ internal fun catalogQuery(filter: CatalogFilter, limit: Int): RoomRawQuery {
             CatalogScope.Favorites -> add("liked = 1")
             CatalogScope.Downloads -> add("downloadState = ${DownloadState.STATE_DOWNLOADED}")
             CatalogScope.Unplayed -> add("totalPlayTime = 0")
+            CatalogScope.OfflineNew -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND totalPlayTime = 0")
+            CatalogScope.OfflineLikes -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND liked = 1")
+            CatalogScope.Clean -> add("isExplicit = 0")
+            CatalogScope.ShortTracks -> add("durationSeconds BETWEEN 1 AND 179")
+            CatalogScope.LongTracks -> add("durationSeconds >= 360")
         }
         repeat(tokens.size) {
             add("(title LIKE ? ESCAPE '!' OR artistName LIKE ? ESCAPE '!' OR albumName LIKE ? ESCAPE '!')")
@@ -25,6 +30,10 @@ internal fun catalogQuery(filter: CatalogFilter, limit: Int): RoomRawQuery {
         CatalogOrder.TitleAscending -> "title COLLATE NOCASE ASC"
         CatalogOrder.TitleDescending -> "title COLLATE NOCASE DESC"
         CatalogOrder.ListeningTime -> "totalPlayTime DESC"
+        CatalogOrder.Oldest -> "inLibrary ASC"
+        CatalogOrder.DurationAsc -> "CASE WHEN durationSeconds <= 0 THEN 1 ELSE 0 END, durationSeconds ASC"
+        CatalogOrder.DurationDesc -> "durationSeconds DESC"
+        CatalogOrder.LeastPlayed -> "totalPlayTime ASC, inLibrary DESC"
     }
     return RoomRawQuery("SELECT * FROM song $where ORDER BY $order, videoId ASC LIMIT ?") { statement ->
         var index = 1

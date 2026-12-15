@@ -2,6 +2,7 @@ package com.kaspercito.makadimi.ui.component
 
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.icon.ArrowForwardIos
+import com.kaspercito.makadimi.ui.icon.Tune
 import com.kaspercito.makadimi.ui.theme.neonBorder
 import com.kaspercito.makadimi.ui.theme.glassPanel
 import androidx.compose.material3.SwitchDefaults
@@ -102,19 +103,19 @@ fun SettingItem(
                     ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary) {
                 Box(
                     modifier =
                         Modifier
                             .size(40.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = .11f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(
-                        imageVector = icon,
+                        imageVector = icon ?: MaKaDiMiIcons.Tune,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -132,8 +133,8 @@ fun SettingItem(
                         },
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
+                if (subtitle.isNotBlank()) Spacer(Modifier.height(4.dp))
+                if (subtitle.isNotBlank()) Text(
                     text = subtitle,
                     style =
                         if (smallSubtitle) {

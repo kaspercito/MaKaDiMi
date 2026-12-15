@@ -173,9 +173,9 @@ private val DoomsdayLight = IceLight.copy(
 private val MakadimiShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(22.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -187,24 +187,28 @@ fun AppTheme(
     liquidGlassEnabled: Boolean = true,
     reducedEffects: Boolean = false,
     oled: Boolean = false,
+    seasonMode: String = "auto",
     content:
         @Composable()
         () -> Unit,
 ) {
     val isDark = isDarkTheme(themeMode)
-    val doomsdaySeason = androidx.compose.runtime.produceState(com.kaspercito.domain.extension.isDoomSeason()) {
+    val date = androidx.compose.runtime.produceState(now().date) {
         while (true) {
             delay(30_000)
-            value = com.kaspercito.domain.extension.isDoomSeason()
+            value = now().date
         }
     }.value
-    val isDoomsday = doomsdaySeason && themeColorSource == DataStoreManager.THEME_COLOR_DOOMSDAY
-    val christmas = androidx.compose.runtime.produceState(now().month == Month.DECEMBER) {
-        while (true) {
-            delay(30_000)
-            value = now().month == Month.DECEMBER
-        }
-    }.value
+    val event = if (seasonMode != "auto") seasonMode else when {
+        date.month == Month.DECEMBER -> "winter"
+        date.month == Month.JANUARY && date.day <= 5 -> "newyear"
+        date.month == Month.OCTOBER && date.day >= 24 -> "halloween"
+        date.month == Month.FEBRUARY && date.day in 10..15 -> "valentine"
+        else -> "off"
+    }
+    val christmas = event == "winter"
+    val isDoomsday = christmas && seasonMode == "auto" && date.day < 25 &&
+        themeColorSource == DataStoreManager.THEME_COLOR_DOOMSDAY
     val wallpaperScheme =
         if (themeColorSource == DataStoreManager.THEME_COLOR_WALLPAPER) {
             platformDynamicColorScheme(isDark)
@@ -221,7 +225,21 @@ fun AppTheme(
             if (isDark) MidnightDark else IceLight
         }
     }
-    val seasonal = if (christmas && wallpaperScheme == null && customSeed == null) baseScheme.christmas(isDark, isDoomsday) else baseScheme
+    val seasonal = when {
+        wallpaperScheme != null || customSeed != null -> baseScheme
+        christmas -> baseScheme.christmas(isDark, isDoomsday)
+        event == "halloween" -> baseScheme.copy(
+            primary = if (isDark) Color(0xFFFFBA74) else Color(0xFF883A00),
+            secondary = if (isDark) Color(0xFFC8AFFF) else Color(0xFF62318A),
+            surfaceContainerHigh = if (isDark) Color(0xFF312040) else Color(0xFFF0E4FF))
+        event == "newyear" -> baseScheme.copy(
+            primary = if (isDark) Color(0xFFFFDE8B) else Color(0xFF705000),
+            secondary = if (isDark) Color(0xFF88E8E1) else Color(0xFF075D55))
+        event == "valentine" -> baseScheme.copy(
+            primary = if (isDark) Color(0xFFE0B7FF) else Color(0xFF703580),
+            surfaceContainerHigh = if (isDark) Color(0xFF382040) else Color(0xFFF5E4FC))
+        else -> baseScheme
+    }
     val colorScheme = if (oled && isDark) seasonal.copy(
         background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
     ) else seasonal
@@ -345,9 +363,9 @@ val LocalDoomsday = androidx.compose.runtime.staticCompositionLocalOf { false }
 private val DoomsdayShapes = Shapes(
     extraSmall = RoundedCornerShape(2.dp),
     small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 private fun ColorScheme.christmas(dark: Boolean, doomsday: Boolean): ColorScheme {

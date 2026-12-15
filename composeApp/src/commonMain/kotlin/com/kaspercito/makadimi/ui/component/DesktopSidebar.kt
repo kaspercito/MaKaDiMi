@@ -136,11 +136,14 @@ private fun SidebarItem(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.medium
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
     var focused by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
-            .background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
+                if (selected) listOf(colors.primaryContainer, colors.primaryContainer.copy(alpha = .70f))
+                else listOf(Color.Transparent, Color.Transparent)
+            ))
             .border(1.dp, if (focused) colors.secondary else if (selected) colors.outlineVariant else Color.Transparent, shape)
             .onFocusChanged { focused = it.isFocused }
             .selectable(selected, role = Role.Tab, onClick = onClick)
@@ -151,7 +154,7 @@ private fun SidebarItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides
-            if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
+            if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
         ) {
             icon()
             if (expanded) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,

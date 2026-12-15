@@ -37,9 +37,9 @@ import makadimi.composeapp.generated.resources.space_mono_regular
  */
 
 /** Geometría de marca: esquinas opuestas grandes y pequeñas, como una hoja / pastilla cortada. */
-val LeafShape = RoundedCornerShape(16.dp)
-val LeafShapeLarge = RoundedCornerShape(24.dp)
-val LeafShapeSmall = RoundedCornerShape(10.dp)
+val LeafShape = RoundedCornerShape(20.dp, 12.dp, 20.dp, 12.dp)
+val LeafShapeLarge = RoundedCornerShape(28.dp, 28.dp, 20.dp, 20.dp)
+val LeafShapeSmall = RoundedCornerShape(14.dp, 9.dp, 14.dp, 9.dp)
 
 /** Degradado de marca: del acento principal al terciario (verde neón -> lima). */
 @Composable
@@ -106,8 +106,10 @@ fun Modifier.glassPanel(
 ): Modifier {
     val cs = MaterialTheme.colorScheme
     if (LocalReducedEffects.current) return background(tint, shape)
-    return background(tint.copy(alpha = alpha.coerceIn(0f, 1f)), shape)
-        .border(1.dp, cs.outlineVariant.copy(alpha = borderAlpha.coerceIn(0f, 1f)), shape)
+    val opacity = alpha.coerceIn(0f, 1f)
+    return background(Brush.linearGradient(listOf(
+        tint.copy(alpha = (opacity + .08f).coerceAtMost(1f)), tint.copy(alpha = opacity),
+    )), shape).border(1.dp, cs.outlineVariant.copy(alpha = borderAlpha.coerceIn(0f, 1f)), shape)
 }
 
 /**

@@ -135,6 +135,13 @@ import com.kaspercito.makadimi.ui.component.EndOfPage
 import com.kaspercito.makadimi.ui.component.LoadingDialog
 import com.kaspercito.makadimi.ui.component.RippleIconButton
 import com.kaspercito.makadimi.ui.component.SettingGroup
+import com.kaspercito.makadimi.ui.icon.Smartphone
+import com.kaspercito.makadimi.ui.icon.CloudOff
+import com.kaspercito.makadimi.ui.icon.Cookie
+import com.kaspercito.makadimi.ui.icon.AutoGraph
+import com.kaspercito.makadimi.ui.icon.Logout
+import com.kaspercito.makadimi.ui.icon.AccessAlarm
+import com.kaspercito.makadimi.ui.icon.Update
 import com.kaspercito.makadimi.ui.component.SettingItem
 import com.kaspercito.makadimi.ui.icon.ArrowBackIosNew
 import com.kaspercito.makadimi.ui.icon.Close
@@ -829,6 +836,7 @@ fun SettingScreen(
                     modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
                 ) {
                     SettingItem(
+                        icon = MaKaDiMiIcons.Sync,
                         title =
                             stringResource(
                                 if (getPlatform() == Platform.Android) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
@@ -845,6 +853,7 @@ fun SettingScreen(
                     )
                 }
                 SettingGroup(title = stringResource(Res.string.user_interface)) {
+                    StudioControls()
                     if (com.kaspercito.makadimi.ui.theme.LocalChristmas.current) {
                         com.kaspercito.makadimi.ui.theme.SnowControls()
                     }
@@ -855,6 +864,7 @@ fun SettingScreen(
                             DataStoreManager.THEME_MODE_LIGHT to stringResource(Res.string.theme_mode_light),
                         )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Smartphone,
                         title = stringResource(Res.string.theme),
                         subtitle = themeModeLabels.firstOrNull { it.first == themeMode }?.second ?: "",
                         onClick = {
@@ -891,6 +901,7 @@ fun SettingScreen(
                                 stringResource(Res.string.now_playing_style_apple_music) + requiresAndroid12,
                         )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Smartphone,
                         title = stringResource(Res.string.now_playing_style),
                         subtitle = nowPlayingStyleLabels.firstOrNull { it.first == nowPlayingStyle }?.second ?: "",
                         onClick = {
@@ -924,6 +935,7 @@ fun SettingScreen(
                                     stringResource(Res.string.lyrics_style_apple_music) + requiresAndroid12,
                             )
                         SettingItem(
+                            icon = MaKaDiMiIcons.Lyrics,
                             title = stringResource(Res.string.lyrics_style),
                             subtitle = lyricsStyleLabels.firstOrNull { it.first == lyricsStyle }?.second ?: "",
                             onClick = {
@@ -969,6 +981,7 @@ fun SettingScreen(
                         )
                     val romanizationSelected = RomanizationLanguage.parse(romanizationStored)
                     SettingItem(
+                        icon = MaKaDiMiIcons.Lyrics,
                         title = stringResource(Res.string.lyrics_romanization),
                         // Two different jobs for one line. Off, the row has to explain what the
                         // feature IS — nobody guesses "romanization" from the title alone. On, the only
@@ -1036,6 +1049,7 @@ fun SettingScreen(
                             add(DataStoreManager.THEME_COLOR_CUSTOM to stringResource(Res.string.theme_color_custom))
                         }
                     SettingItem(
+                        icon = MaKaDiMiIcons.Smartphone,
                         title = stringResource(Res.string.theme_color),
                         subtitle = colorSourceLabels.firstOrNull { it.first == themeColorSource }?.second ?: "",
                         onClick = {
@@ -1063,6 +1077,7 @@ fun SettingScreen(
                     )
                     if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
                         SettingItem(
+                            icon = MaKaDiMiIcons.Smartphone,
                             title = stringResource(Res.string.custom_color),
                             subtitle = "#${customThemeColorHex.takeLast(6)}",
                             smallSubtitle = true,
@@ -1078,6 +1093,7 @@ fun SettingScreen(
                             DataStoreManager.BACKGROUND_STYLE_IMAGE to stringResource(Res.string.background_style_image),
                         )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Smartphone,
                         title = stringResource(Res.string.app_background),
                         subtitle = backgroundStyleLabels.firstOrNull { it.first == backgroundStyle }?.second ?: "",
                         onClick = {
@@ -1106,6 +1122,7 @@ fun SettingScreen(
                     )
                     if (backgroundStyle == DataStoreManager.BACKGROUND_STYLE_IMAGE) {
                         SettingItem(
+                            icon = MaKaDiMiIcons.Smartphone,
                             title = stringResource(Res.string.background_pick_image),
                             subtitle =
                                 if (backgroundImageUri.isBlank()) {
@@ -1121,6 +1138,7 @@ fun SettingScreen(
                         backgroundStyle != DataStoreManager.BACKGROUND_STYLE_IMAGE
                     ) {
                         SettingItem(
+                            icon = MaKaDiMiIcons.Smartphone,
                             title = stringResource(Res.string.background_glow_color),
                             subtitle =
                                 if (backgroundGlowHex.isBlank()) {
@@ -1134,6 +1152,7 @@ fun SettingScreen(
                     }
                     if (backgroundStyle != DataStoreManager.BACKGROUND_STYLE_BLACK) {
                         SettingItem(
+                            icon = MaKaDiMiIcons.Smartphone,
                             title = stringResource(Res.string.background_intensity),
                             subtitle = "$backgroundIntensity%",
                             smallSubtitle = true,
@@ -1146,12 +1165,14 @@ fun SettingScreen(
         item(key = "content") {
             SettingGroup(title = stringResource(Res.string.content)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.CloudOff,
                     title = stringResource(Res.string.offline_mode_setting_title),
                     subtitle = stringResource(Res.string.offline_mode_setting_description),
                     smallSubtitle = true,
                     switch = (offlineMode to { viewModel.setOfflineMode(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.PeopleAlt,
                     title = stringResource(Res.string.youtube_account),
                     subtitle = stringResource(Res.string.manage_your_youtube_accounts),
                     onClick = {
@@ -1160,6 +1181,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sensors,
                     title = stringResource(Res.string.language),
                     subtitle =
                         SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US").let {
@@ -1202,6 +1224,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sensors,
                     title = stringResource(Res.string.content_country),
                     subtitle = if (locationAuto) "$automaticLabel · ${location ?: ""}" else location ?: "",
                     onClick = {
@@ -1231,6 +1254,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Headphones,
                     title = stringResource(Res.string.preferred_audio_language),
                     subtitle = preferredAudioLanguage.ifEmpty { stringResource(Res.string.original_audio) },
                     onClick = {
@@ -1258,6 +1282,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Headphones,
                     title = stringResource(Res.string.quality),
                     subtitle = quality ?: "",
                     smallSubtitle = true,
@@ -1282,6 +1307,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Download,
                     title = stringResource(Res.string.download_quality),
                     subtitle = downloadQuality ?: "",
                     smallSubtitle = true,
@@ -1330,6 +1356,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Download,
                     title = stringResource(Res.string.video_download_quality),
                     subtitle = videoDownloadQuality ?: "",
                     onClick = {
@@ -1353,24 +1380,28 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Download,
                     title = stringResource(Res.string.auto_download_liked_songs),
                     subtitle = stringResource(Res.string.auto_download_liked_songs_description),
                     smallSubtitle = true,
                     switch = (autoDownloadLikedSongs to { viewModel.setAutoDownloadLikedSongs(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Movie,
                     title = stringResource(Res.string.play_video_for_video_track_instead_of_audio_only),
                     subtitle = stringResource(Res.string.such_as_music_video_lyrics_video_podcasts_and_more),
                     smallSubtitle = true,
                     switch = (playVideo to { viewModel.setPlayVideoInsteadOfAudio(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Headphones,
                     title = stringResource(Res.string.radio_audio_only),
                     subtitle = stringResource(Res.string.radio_audio_only_description),
                     smallSubtitle = true,
                     switch = (radioAudioOnly to { viewModel.setRadioAudioOnly(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sync,
                     title = stringResource(Res.string.sync_follow_to_youtube),
                     subtitle = stringResource(Res.string.sync_follow_to_youtube_description),
                     smallSubtitle = true,
@@ -1382,6 +1413,7 @@ fun SettingScreen(
                     isEnable = loggedIn == DataStoreManager.TRUE,
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Insights,
                     title = stringResource(Res.string.send_back_listening_data_to_google),
                     subtitle =
                         stringResource(
@@ -1392,23 +1424,27 @@ fun SettingScreen(
                     switch = (sendData to { viewModel.setSendBackToGoogle(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.PlayCircle,
                     title = stringResource(Res.string.play_explicit_content),
                     subtitle = stringResource(Res.string.play_explicit_content_description),
                     switch = (explicitContentEnabled to { viewModel.setExplicitContentEnabled(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.LibraryMusic,
                     title = stringResource(Res.string.keep_your_youtube_playlist_offline),
                     subtitle = stringResource(Res.string.keep_your_youtube_playlist_offline_description),
                     switch = (keepYoutubePlaylistOffline to { viewModel.setKeepYouTubePlaylistOffline(it) }),
                 )
                 /*
                 SettingItem(
+                    icon = MaKaDiMiIcons.Tune,
                     title = stringResource(Res.string.combine_local_and_youtube_liked_songs),
                     subtitle = stringResource(Res.string.combine_local_and_youtube_liked_songs_description),
                     switch = (combineLocalAndYouTubeLiked to { viewModel.setCombineLocalAndYouTubeLiked(it) })
                 )
                  */
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sensors,
                     title = stringResource(Res.string.proxy),
                     subtitle = stringResource(Res.string.proxy_description),
                     switch = (usingProxy to { viewModel.setUsingProxy(it) }),
@@ -1417,6 +1453,7 @@ fun SettingScreen(
                     if (it) {
                         Column {
                             SettingItem(
+                                icon = MaKaDiMiIcons.Sensors,
                                 title = stringResource(Res.string.proxy_type),
                                 subtitle =
                                     when (proxyType) {
@@ -1459,6 +1496,7 @@ fun SettingScreen(
                                 },
                             )
                             SettingItem(
+                                icon = MaKaDiMiIcons.Sensors,
                                 title = stringResource(Res.string.proxy_host),
                                 subtitle = proxyHost,
                                 onClick = {
@@ -1488,6 +1526,7 @@ fun SettingScreen(
                                 },
                             )
                             SettingItem(
+                                icon = MaKaDiMiIcons.Sensors,
                                 title = stringResource(Res.string.proxy_port),
                                 subtitle = proxyPort.toString(),
                                 onClick = {
@@ -1517,6 +1556,7 @@ fun SettingScreen(
                                 },
                             )
                             SettingItem(
+                                icon = MaKaDiMiIcons.Sensors,
                                 title = stringResource(Res.string.proxy_username),
                                 subtitle = proxyUsername,
                                 onClick = {
@@ -1542,6 +1582,7 @@ fun SettingScreen(
                                 },
                             )
                             SettingItem(
+                                icon = MaKaDiMiIcons.Cookie,
                                 title = stringResource(Res.string.proxy_password),
                                 subtitle =
                                     if (proxyPassword.isEmpty()) {
@@ -1581,11 +1622,13 @@ fun SettingScreen(
                 SettingGroup(title = stringResource(Res.string.audio)) {
                     MusicControls()
                     SettingItem(
+                        icon = MaKaDiMiIcons.GraphicEq,
                         title = stringResource(Res.string.normalize_volume),
                         subtitle = stringResource(Res.string.balance_media_loudness),
                         switch = (normalizeVolume to { viewModel.setNormalizeVolume(it) }),
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.GraphicEq,
                         title = stringResource(Res.string.skip_silent),
                         subtitle = stringResource(Res.string.skip_no_music_part),
                         switch = (skipSilent to { viewModel.setSkipSilent(it) }),
@@ -1596,6 +1639,7 @@ fun SettingScreen(
                             DataStoreManager.EQUALIZER_TYPE_SYSTEM to stringResource(Res.string.equalizer_type_system),
                         )
                     SettingItem(
+                        icon = MaKaDiMiIcons.GraphicEq,
                         title = stringResource(Res.string.equalizer_type),
                         subtitle = equalizerTypeLabels.firstOrNull { it.first == equalizerType }?.second ?: "",
                         onClick = {
@@ -1620,6 +1664,7 @@ fun SettingScreen(
                     )
                     AnimatedVisibility(visible = equalizerType == DataStoreManager.EQUALIZER_TYPE_SYSTEM) {
                         SettingItem(
+                            icon = MaKaDiMiIcons.GraphicEq,
                             title = stringResource(Res.string.open_system_equalizer),
                             subtitle =
                                 if (castState.isRemote) {
@@ -1641,6 +1686,7 @@ fun SettingScreen(
         item(key = "playback") {
             SettingGroup(title = stringResource(Res.string.playback)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.CloudOff,
                     title = stringResource(Res.string.data_saver),
                     subtitle = stringResource(Res.string.data_saver_description),
                     smallSubtitle = true,
@@ -1653,6 +1699,7 @@ fun SettingScreen(
                 AnimatedVisibility(visible = getPlatform() != Platform.Android || equalizerType != DataStoreManager.EQUALIZER_TYPE_SYSTEM) {
                     Column {
                         SettingItem(
+                            icon = MaKaDiMiIcons.GraphicEq,
                             title = stringResource(Res.string.equalizer),
                             subtitle = stringResource(Res.string.equalizer_description),
                             smallSubtitle = true,
@@ -1671,6 +1718,7 @@ fun SettingScreen(
                 // hunting for "reverb" looks wherever the sound settings are, not under a heading
                 // they have to guess.
                 SettingItem(
+                    icon = MaKaDiMiIcons.Headphones,
                     title = stringResource(Res.string.audio_delay),
                     subtitle = stringResource(Res.string.audio_delay_description),
                     smallSubtitle = true,
@@ -1682,6 +1730,7 @@ fun SettingScreen(
                     DelaySection()
                 }
                 SettingItem(
+                    icon = MaKaDiMiIcons.GraphicEq,
                     title = stringResource(Res.string.audio_reverb),
                     subtitle = stringResource(Res.string.audio_reverb_description),
                     smallSubtitle = true,
@@ -1692,12 +1741,14 @@ fun SettingScreen(
                     ReverbSection()
                 }
                 SettingItem(
+                    icon = MaKaDiMiIcons.PlayCircle,
                     title = stringResource(Res.string.save_playback_state),
                     subtitle = stringResource(Res.string.save_shuffle_and_repeat_mode),
                     switch = (savePlaybackState to { viewModel.setSavedPlaybackState(it) }),
                 )
                 if (getPlatform() == Platform.Android) {
                     SettingItem(
+                        icon = MaKaDiMiIcons.CloudOff,
                         title = stringResource(Res.string.kill_service_on_exit),
                         subtitle = stringResource(Res.string.kill_service_on_exit_description),
                         switch = (killServiceOnExit to { viewModel.setKillServiceOnExit(it) }),
@@ -1705,6 +1756,7 @@ fun SettingScreen(
                 }
                 // Crossfade (all platforms)
                 SettingItem(
+                    icon = MaKaDiMiIcons.GraphicEq,
                     title = stringResource(Res.string.crossfade),
                     subtitle =
                         if (castState.isRemote) {
@@ -1719,6 +1771,7 @@ fun SettingScreen(
                 AnimatedVisibility(visible = crossfadeEnabled) {
                     Column {
                         SettingItem(
+                            icon = MaKaDiMiIcons.GraphicEq,
                             title = stringResource(Res.string.crossfade_duration),
                             subtitle =
                                 if (castState.isRemote) {
@@ -1782,6 +1835,7 @@ fun SettingScreen(
                         )
 //                        if (getPlatform() == Platform.Android) {
                         SettingItem(
+                            icon = MaKaDiMiIcons.GraphicEq,
                             title = stringResource(Res.string.crossfade_dj_mode),
                             subtitle =
                                 if (castState.isRemote) {
@@ -1794,6 +1848,7 @@ fun SettingScreen(
                             isEnable = !castState.isRemote,
                         )
                         SettingItem(
+                            icon = MaKaDiMiIcons.GraphicEq,
                             title = stringResource(Res.string.crossfade_skip_album),
                             subtitle =
                                 if (castState.isRemote) {
@@ -1816,11 +1871,13 @@ fun SettingScreen(
         item(key = "listening_history") {
             SettingGroup(title = stringResource(Res.string.listening_history)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Insights,
                     title = stringResource(Res.string.local_tracking_title),
                     subtitle = stringResource(Res.string.local_tracking_description),
                     switch = (localTrackingEnabled to { viewModel.setLocalTrackingEnabled(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.History,
                     title = stringResource(Res.string.clear_listening_history),
                     subtitle = stringResource(Res.string.clear_listening_history_description),
                     onClick = {
@@ -1842,6 +1899,7 @@ fun SettingScreen(
         item(key = "lyrics") {
             SettingGroup(title = stringResource(Res.string.lyrics)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.main_lyrics_provider),
                     subtitle =
                         when (mainLyricsProvider) {
@@ -1887,6 +1945,7 @@ fun SettingScreen(
                 )
 
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.lyrics_offset),
                     subtitle =
                         stringResource(
@@ -1927,6 +1986,7 @@ fun SettingScreen(
                 )
 
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.translation_language),
                     subtitle = translationLanguage ?: "",
                     onClick = {
@@ -1954,6 +2014,7 @@ fun SettingScreen(
                     isEnable = true,
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.youtube_subtitle_language),
                     subtitle = youtubeSubtitleLanguage,
                     onClick = {
@@ -1980,11 +2041,13 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.help_build_lyrics_database),
                     subtitle = stringResource(Res.string.help_build_lyrics_database_description),
                     switch = (helpBuildLyricsDatabase to { viewModel.setHelpBuildLyricsDatabase(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.PeopleAlt,
                     title = stringResource(Res.string.contributor_name),
                     subtitle = contributor.first.ifEmpty { stringResource(Res.string.anonymous) },
                     isEnable = helpBuildLyricsDatabase,
@@ -2008,6 +2071,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.PeopleAlt,
                     title = stringResource(Res.string.contributor_email),
                     subtitle = contributor.second.ifEmpty { stringResource(Res.string.anonymous) },
                     isEnable = helpBuildLyricsDatabase,
@@ -2042,6 +2106,7 @@ fun SettingScreen(
         item(key = "AI") {
             SettingGroup(title = stringResource(Res.string.ai)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.AutoGraph,
                     title = stringResource(Res.string.ai_provider),
                     subtitle =
                         when (aiProvider) {
@@ -2089,6 +2154,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Cookie,
                     title = stringResource(Res.string.ai_api_key),
                     subtitle = if (isHasApiKey) "XXXXXXXXXX" else "N/A",
                     onClick = {
@@ -2114,6 +2180,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.AutoGraph,
                     title = stringResource(Res.string.custom_ai_model_id),
                     subtitle = customModelId.ifEmpty { stringResource(Res.string.default_models) },
                     onClick = {
@@ -2139,6 +2206,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Cookie,
                     title = stringResource(Res.string.dj_voice_deepgram_key),
                     subtitle = stringResource(if (hasDjDeepgramKey) Res.string.dj_voice_key_on else Res.string.dj_voice_key_off),
                     onClick = {
@@ -2163,6 +2231,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Cookie,
                     title = stringResource(Res.string.dj_voice_key),
                     subtitle = stringResource(if (hasDjVoiceKey) Res.string.dj_voice_key_on else Res.string.dj_voice_key_off),
                     onClick = {
@@ -2187,6 +2256,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Headphones,
                     title = stringResource(Res.string.dj_every_tracks),
                     subtitle = stringResource(Res.string.dj_every_tracks_value, djEveryTracks.toString()),
                     onClick = {
@@ -2230,6 +2300,7 @@ fun SettingScreen(
                     val customHeadersMessage =
                         stringResource(Res.string.custom_headers_message) + "\n{\"key1\":\"value1\",\"key2\":\"value2\"}"
                     SettingItem(
+                        icon = MaKaDiMiIcons.Tune,
                         title = customBaseUrlTitle,
                         subtitle = customOpenAIBaseUrl.ifEmpty { defaultBaseUrl },
                         onClick = {
@@ -2257,6 +2328,7 @@ fun SettingScreen(
                         },
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Cookie,
                         title = stringResource(Res.string.custom_headers),
                         subtitle = stringResource(if (customOpenAIHeaders.isNotEmpty()) Res.string.configured else Res.string.not_set),
                         onClick = {
@@ -2293,6 +2365,7 @@ fun SettingScreen(
                     )
                 }
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.use_ai_translation),
                     subtitle = stringResource(Res.string.use_ai_translation_description),
                     switch = (useAITranslation to { viewModel.setAITranslation(it) }),
@@ -2303,6 +2376,7 @@ fun SettingScreen(
         item(key = "spotify") {
             SettingGroup(title = stringResource(Res.string.spotify)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Logout,
                     // The title follows the state: a row that still reads "Log in" while logged in
                     // gives no clue that tapping it signs you out.
                     title =
@@ -2328,12 +2402,14 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Lyrics,
                     title = stringResource(Res.string.enable_spotify_lyrics),
                     subtitle = stringResource(Res.string.spotify_lyrícs_info),
                     switch = (spotifyLyrics to { viewModel.setSpotifyLyrics(it) }),
                     isEnable = spotifyLoggedIn,
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Movie,
                     title = stringResource(Res.string.enable_canvas),
                     subtitle = stringResource(Res.string.canvas_info),
                     switch = (spotifyCanvas to { viewModel.setSpotifyCanvas(it) }),
@@ -2343,6 +2419,7 @@ fun SettingScreen(
                 // rows above need a Spotify session and this one needs no account at all, so
                 // gating it on spotifyLoggedIn would lock it away from the users it works for.
                 SettingItem(
+                    icon = MaKaDiMiIcons.Movie,
                     title = stringResource(Res.string.enable_animated_artwork),
                     subtitle = stringResource(Res.string.animated_artwork_info),
                     switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
@@ -2352,6 +2429,7 @@ fun SettingScreen(
         item(key = "discord") {
             SettingGroup(title = stringResource(Res.string.discord_integration)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Logout,
                     title =
                         if (discordLoggedIn) {
                             stringResource(Res.string.log_out_from_discord)
@@ -2375,6 +2453,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.PeopleAlt,
                     title = stringResource(Res.string.enable_rich_presence),
                     subtitle = stringResource(Res.string.rich_presence_info),
                     switch = (richPresenceEnabled to { viewModel.setDiscordRichPresenceEnabled(it) }),
@@ -2388,6 +2467,7 @@ fun SettingScreen(
             item(key = "lastfm") {
                 SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
                     SettingItem(
+                        icon = MaKaDiMiIcons.Logout,
                         title =
                             if (lastfmLoggedIn) {
                                 stringResource(Res.string.log_out_from_lastfm)
@@ -2411,6 +2491,7 @@ fun SettingScreen(
                         },
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Insights,
                         title = stringResource(Res.string.enable_scrobbling),
                         subtitle = stringResource(Res.string.scrobbling_info),
                         switch = (lastfmScrobbleEnabled to { viewModel.setLastfmScrobbleEnabled(it) }),
@@ -2444,6 +2525,7 @@ fun SettingScreen(
                 },
             ) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Tune,
                     title = stringResource(Res.string.enable_sponsor_block),
                     subtitle = stringResource(Res.string.skip_sponsor_part_of_video),
                     switch = (enableSponsorBlock to { viewModel.setSponsorBlockEnabled(it) }),
@@ -2451,6 +2533,7 @@ fun SettingScreen(
                 val listName =
                     SponsorBlockType.toList().map { it.displayString() }
                 SettingItem(
+                    icon = MaKaDiMiIcons.LibraryMusic,
                     title = stringResource(Res.string.categories_sponsor_block),
                     subtitle = stringResource(Res.string.what_segments_will_be_skipped),
                     onClick = {
@@ -2498,6 +2581,7 @@ fun SettingScreen(
             item(key = "storage") {
                 SettingGroup(title = stringResource(Res.string.storage)) {
                     SettingItem(
+                        icon = MaKaDiMiIcons.LibraryMusic,
                         title = stringResource(Res.string.player_cache),
                         subtitle = "${playerCache.bytesToMB()} MB",
                         onClick = {
@@ -2515,6 +2599,7 @@ fun SettingScreen(
                         },
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Download,
                         title = stringResource(Res.string.downloaded_cache),
                         subtitle = "${downloadedCache.bytesToMB()} MB",
                         onClick = {
@@ -2532,6 +2617,7 @@ fun SettingScreen(
                         },
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.LibraryMusic,
                         title = stringResource(Res.string.thumbnail_cache),
                         subtitle = "${thumbnailCache.bytesToMB()} MB",
                         onClick = {
@@ -2549,6 +2635,7 @@ fun SettingScreen(
                         },
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.Movie,
                         title = stringResource(Res.string.spotify_canvas_cache),
                         subtitle = "${canvasCache.bytesToMB()} MB",
                         onClick = {
@@ -2566,6 +2653,7 @@ fun SettingScreen(
                         },
                     )
                     SettingItem(
+                        icon = MaKaDiMiIcons.LibraryMusic,
                         title = stringResource(Res.string.limit_player_cache),
                         subtitle = LIMIT_CACHE_SIZE.getItemFromData(limitPlayerCache).toString(),
                         onClick = {
@@ -2825,6 +2913,7 @@ fun SettingScreen(
                 },
             ) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Download,
                     title = stringResource(Res.string.backup_downloaded),
                     subtitle = stringResource(Res.string.backup_downloaded_description),
                     switch = (backupDownloaded to { viewModel.setBackupDownloaded(it) }),
@@ -2832,6 +2921,7 @@ fun SettingScreen(
                 // Auto Backup (Android only)
                 if (getPlatform() == Platform.Android) {
                     SettingItem(
+                        icon = MaKaDiMiIcons.Sync,
                         title = stringResource(Res.string.auto_backup),
                         subtitle = stringResource(Res.string.auto_backup_description),
                         switch = (autoBackupEnabled to { viewModel.setAutoBackupEnabled(it) }),
@@ -2839,6 +2929,7 @@ fun SettingScreen(
                     AnimatedVisibility(visible = autoBackupEnabled) {
                         Column {
                             SettingItem(
+                                icon = MaKaDiMiIcons.AccessAlarm,
                                 title = stringResource(Res.string.backup_frequency),
                                 subtitle =
                                     when (autoBackupFrequency) {
@@ -2895,6 +2986,7 @@ fun SettingScreen(
                                 },
                             )
                             SettingItem(
+                                icon = MaKaDiMiIcons.Sync,
                                 title = stringResource(Res.string.keep_backups),
                                 subtitle = stringResource(Res.string.keep_backups_format, "$autoBackupMaxFiles"),
                                 onClick = {
@@ -2922,6 +3014,7 @@ fun SettingScreen(
                                 },
                             )
                             SettingItem(
+                                icon = MaKaDiMiIcons.History,
                                 title = stringResource(Res.string.last_backup),
                                 subtitle =
                                     if (autoBackupLastTime == 0L) {
@@ -2937,6 +3030,7 @@ fun SettingScreen(
                     }
                 }
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sync,
                     title = stringResource(Res.string.backup),
                     subtitle = stringResource(Res.string.save_all_your_playlist_data),
                     onClick = {
@@ -2946,6 +3040,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sync,
                     title = stringResource(Res.string.restore_your_data),
                     subtitle = stringResource(Res.string.restore_your_saved_data),
                     onClick = {
@@ -2955,6 +3050,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Sync,
                     title = stringResource(Res.string.import_data),
                     subtitle = stringResource(Res.string.import_playlists_from_other_apps),
                     onClick = {
@@ -2968,6 +3064,7 @@ fun SettingScreen(
         item(key = "about_us") {
             SettingGroup(title = stringResource(Res.string.about_us)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Update,
                     title = stringResource(Res.string.version),
                     subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
                     onClick = {
@@ -2975,11 +3072,13 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Update,
                     title = stringResource(Res.string.auto_check_for_update),
                     subtitle = stringResource(Res.string.auto_check_for_update_description),
                     switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Update,
                     title = stringResource(Res.string.update_channel),
                     subtitle =
                         "MaKaDiMi GitHub Release",
@@ -3006,6 +3105,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Update,
                     title = stringResource(Res.string.check_for_update),
                     subtitle = checkForUpdateSubtitle,
                     onClick = {
@@ -3013,6 +3113,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.PeopleAlt,
                     title = stringResource(Res.string.author),
                     subtitle = BrandLinks.GITHUB_USER,
                     onClick = {
@@ -3020,6 +3121,7 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
+                    icon = MaKaDiMiIcons.Info,
                     title = stringResource(Res.string.third_party_libraries),
                     subtitle = stringResource(Res.string.description_and_licenses),
                     onClick = {
@@ -3031,6 +3133,7 @@ fun SettingScreen(
         item(key = "developer_option") {
             SettingGroup(title = stringResource(Res.string.developer_option)) {
                 SettingItem(
+                    icon = MaKaDiMiIcons.Info,
                     title = stringResource(Res.string.app_log),
                     subtitle = stringResource(Res.string.app_log_description),
                     onClick = {

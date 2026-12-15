@@ -102,6 +102,7 @@ import com.kaspercito.makadimi.ui.theme.typo
 import com.kaspercito.makadimi.viewModel.ListenTogetherViewModel
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import makadimi.composeapp.generated.resources.*
 import org.koin.compose.viewmodel.koinViewModel
 import makadimi.composeapp.generated.resources.Res
 import makadimi.composeapp.generated.resources.sidebar_spot
@@ -205,8 +206,9 @@ fun ListenTogetherScreen(
 
         val copyCode: () -> Unit = { state.roomCode?.let { clipboard.setText(AnnotatedString(it)) } }
         val shareTitle = stringResource(Res.string.listen_together)
+        val invite = stringResource(Res.string.studio_invite)
         val shareCode: () -> Unit = {
-            state.roomCode?.let { shareUrl(title = shareTitle, url = SHARE_PREFIX + it) }
+            state.roomCode?.let { shareUrl(title = shareTitle, url = invite + " " + it) }
         }
         val openSettings: () -> Unit = { navController.navigate(ListenTogetherSettingsDestination) }
 
@@ -408,6 +410,7 @@ private fun ColumnScope.WorkArea(
             DividerLabel(stringResource(Res.string.lt_or_join_with_code))
 
             CodeInput(codeInput, viewModel::onRoomCodeChange)
+            RoomScanner(viewModel::onRoomCodeChange)
 
             SecondaryButton(
                 text = stringResource(Res.string.lt_join_room),
@@ -455,8 +458,6 @@ private fun CreditFooter() {
     }
 }
 
-/** Prefix for the share button; the code alone means nothing to the recipient. */
-private const val SHARE_PREFIX = "Join my MaKaDiMi room with code "
 
 // ───────────────────────────────── structure ─────────────────────────────────
 
@@ -637,15 +638,20 @@ private fun RoomCodePoster(
             Text(
                 text =
                     if (state.isHost) {
-                        "You are the host · ${state.members.size} listening"
+                        stringResource(Res.string.studio_hosting) + " · " + state.members.size
                     } else {
-                        "${state.members.firstOrNull { it.isHost }?.username.orEmpty()} is controlling playback"
+                        stringResource(Res.string.studio_control) + " · " + state.members.firstOrNull { it.isHost }?.username.orEmpty()
                     },
                 style = typo().bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (state.isHost) {
+            var display by remember(state.roomCode) { mutableStateOf(false) }
+            androidx.compose.material3.OutlinedButton(onClick = { display = !display }) {
+                Text(stringResource(if (display) Res.string.studio_hide_qr else Res.string.studio_qr))
+            }
+            if (display) state.roomCode?.let { RoomMatrix(it) }
             var copied by remember { mutableStateOf(false) }
             LaunchedEffect(copied) {
                 if (copied) {

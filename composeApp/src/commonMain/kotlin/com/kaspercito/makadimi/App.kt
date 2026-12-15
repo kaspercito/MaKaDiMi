@@ -499,6 +499,7 @@ fun App(
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val desktopSidebarCanExpand = windowSize.isWidthAtLeastBreakpoint(840)
     val musicSettings = koinInject<DataStoreManager>()
+    val seasonMode by remember(musicSettings) { musicSettings.getString("studio_season") }.collectAsStateWithLifecycle(null)
     val profile by remember(musicSettings) { musicSettings.musicOption(MusicOption.PROFILE) }.collectAsStateWithLifecycle("1")
     val oled by remember(musicSettings) { musicSettings.musicOption(MusicOption.OLED) }.collectAsStateWithLifecycle("0")
     val reducedEffects = profile == "0" || backgroundStyle == DataStoreManager.BACKGROUND_STYLE_BLACK
@@ -508,11 +509,13 @@ fun App(
     AppTheme(
         themeMode = themeMode,
         themeColorSource = themeColorSource,
+        seasonMode = seasonMode ?: "auto",
         customThemeColor = parseThemeColorHex(customThemeColorHex),
         liquidGlassEnabled = useLiquidGlass,
         reducedEffects = reducedEffects,
         oled = oled == "1",
     ) {
+        com.kaspercito.makadimi.ui.component.SegmentObserver(viewModel)
         if (openDj && isOfficialBuild) com.kaspercito.makadimi.ui.component.DjSheet(onDismiss = { openDj = false })
         if (!isOfficialBuild) {
             UnofficialBuildScreen()

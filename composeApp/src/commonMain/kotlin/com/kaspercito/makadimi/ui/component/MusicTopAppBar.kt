@@ -15,7 +15,8 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun Modifier.musicHeaderDivider(): Modifier {
-    val stroke = MaterialTheme.colorScheme.outline.copy(alpha = 0.48f)
+    val stroke = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+    val accent = MaterialTheme.colorScheme.primary
     return drawWithContent {
         drawContent()
         val inset = 14.dp.toPx()
@@ -23,6 +24,10 @@ internal fun Modifier.musicHeaderDivider(): Modifier {
         if (size.width > inset * 2f) {
             val y = size.height - thickness / 2f
             drawLine(stroke, Offset(inset, y), Offset(size.width - inset, y), thickness)
+            val start = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - inset else inset
+            val end = if (start == inset) start + 32.dp.toPx() else start - 32.dp.toPx()
+            drawLine(accent, Offset(start, y - thickness), Offset(end, y - thickness), thickness * 2f,
+                androidx.compose.ui.graphics.StrokeCap.Round)
         }
     }
 }
@@ -44,7 +49,11 @@ internal fun MusicTopAppBar(
     ),
 ) {
     TopAppBar(
-        title = title,
+        title = {
+            androidx.compose.material3.ProvideTextStyle(
+                MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            ) { title() }
+        },
         modifier = modifier.musicHeaderDivider(),
         navigationIcon = navigationIcon,
         actions = actions,

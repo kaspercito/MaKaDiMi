@@ -225,3 +225,4 @@
 -keep class org.makadimi.listentogether.** { *; }
 
 -keep class com.kaspercito.media3.audio.PulseEq { *; }
+-keep class com.kaspercito.makadimi.ui.screen.home.PulseTempo { *; }

@@ -71,3 +71,43 @@ mod tests {
         assert_eq!(out,[255,127,0,128]);
     }
 }
+
+// Positive energy changes at 100 Hz. Reject silence and weak periodicity.
+fn tempo(pcm: &[u8]) -> i32 {
+    if pcm.len() != 256000 { return 0; }
+    let mut onset = [0.0_f64; 800];
+    let mut previous = 0.0;
+    for (i, frame) in pcm.chunks_exact(320).enumerate() {
+        let level = (frame.chunks_exact(2).map(|b| {
+            let x = i16::from_le_bytes([b[0], b[1]]) as f64;
+            x*x
+        }).sum::<f64>() / 160.0).sqrt();
+        onset[i] = (level - previous).max(0.0);
+        previous = level;
+    }
+    let energy = onset.iter().map(|x| x*x).sum::<f64>();
+    if energy < 10000.0 { return 0; }
+    let mut best = 0.32;
+    let mut beat = 0;
+    for lag in 33..=100 {
+        let score = onset[lag..].iter().zip(onset.iter()).map(|(a,b)| a*b).sum::<f64>() / energy;
+        if score > best { best = score; beat = lag; }
+    }
+    if beat == 0 { 0 } else { (6000.0 / beat as f64).round() as i32 }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kaspercito_makadimi_ui_screen_home_PulseTempo_measure(
+    env: JNIEnv, _: JObject, samples: jni::objects::JByteArray,
+) -> i32 {
+    if env.get_array_length(&samples).ok() != Some(256000) { return 0; }
+    env.convert_byte_array(&samples).map(|data| tempo(&data)).unwrap_or(0)
+}
+
+#[test]
+fn silence_and_clicks() {
+    let mut pcm = vec![0u8;256000];
+    assert_eq!(tempo(&pcm),0);
+    for i in (0..pcm.len()).step_by(16000) { pcm[i+1] = 64; }
+    assert_eq!(tempo(&pcm),120);
+}

@@ -10,6 +10,7 @@ internal fun pulseMix(
     recent: Set<String>,
     limit: Int = 40,
     random: Random = Random.Default,
+    weights: Map<String, Int> = emptyMap(),
 ): List<SongEntity> {
     fun artist(song: SongEntity) = song.artistName?.firstOrNull()?.trim()?.lowercase()
         ?.takeIf { it.isNotEmpty() } ?: song.videoId
@@ -20,7 +21,7 @@ internal fun pulseMix(
             else Triple(artist(song), song.title.trim().lowercase(), song.durationSeconds)
         }
     val pool = unique.map { song ->
-        val score = random.nextInt(32) + (if (song.liked) 12 else 0) +
+        val score = (weights[song.videoId] ?: 0) + random.nextInt(32) + (if (song.liked) 12 else 0) +
             (if (song.totalPlayTime == 0L) 8 else song.totalPlayTime.coerceIn(0L, 10L).toInt()) -
             (if (song.videoId in recent) 60 else 0)
         song to score

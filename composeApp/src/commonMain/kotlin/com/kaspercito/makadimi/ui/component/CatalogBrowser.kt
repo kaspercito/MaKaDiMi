@@ -40,6 +40,7 @@ import com.kaspercito.makadimi.extension.lengthLabel
 import com.kaspercito.makadimi.ui.theme.LocalIsDarkTheme
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.catch
 import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -152,6 +153,17 @@ internal fun CatalogButton(
         debounced = query
     }
     val filter = CatalogFilter(debounced, scope, order)
+    val writer = rememberCoroutineScope()
+    val viewKey = "studio_views_v1"
+    val encoded by remember(store) { store.getString(viewKey) }.collectAsStateWithLifecycle(null)
+    val views = remember(encoded) {
+        encoded.orEmpty().lines().mapNotNull { line ->
+            val p = line.split('|', limit = 3)
+            if (p.size != 3) null else runCatching {
+                CatalogFilter(p[2], CatalogScope.valueOf(p[0]), CatalogOrder.valueOf(p[1]))
+            }.getOrNull()
+        }.take(8)
+    }
     val result = remember(filter, limit, retry) {
         repository.observeCatalog(filter, limit + 1).catch {
             failed = true
@@ -174,12 +186,7 @@ internal fun CatalogButton(
                 )
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CatalogScope.entries.forEach { option ->
-                        val label = when (option) {
-                            CatalogScope.All -> Res.string.catalog_all
-                            CatalogScope.Favorites -> Res.string.catalog_favorites
-                            CatalogScope.Downloads -> Res.string.catalog_downloads
-                            CatalogScope.Unplayed -> Res.string.catalog_unplayed
-                        }
+                        val label = option.labelResource()
                         FilterChip(scope == option, {
                             scope = option
                             limit = PageSize
@@ -189,17 +196,39 @@ internal fun CatalogButton(
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CatalogOrder.entries.forEach { option ->
-                        val label = when (option) {
-                            CatalogOrder.Recent -> Res.string.catalog_recent
-                            CatalogOrder.TitleAscending -> Res.string.catalog_az
-                            CatalogOrder.TitleDescending -> Res.string.catalog_za
-                            CatalogOrder.ListeningTime -> Res.string.catalog_listening
-                        }
+                        val label = option.labelResource()
                         FilterChip(order == option, {
                             order = option
                             limit = PageSize
                             failed = false
                         }, { Text(stringResource(label)) })
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val selected = filter in views
+                    TextButton(enabled = query == debounced && (selected || views.size < 8), onClick = {
+                        val updated = if (selected) views - filter else listOf(filter) + views
+                        writer.launch {
+                            try {
+                                store.putString(viewKey, updated.joinToString("\n") {
+                                    it.scope.name + "|" + it.order.name + "|" + it.text.replace('\n', ' ').replace('\r', ' ')
+                                })
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (_: Exception) { failed = true }
+                        }
+                    }) { Text(stringResource(if (selected) Res.string.studio_remove_view else Res.string.studio_save_view)) }
+                    views.forEach { view ->
+                        FilterChip(selected = view == filter, onClick = {
+                            query = view.text
+                            scope = view.scope
+                            order = view.order
+                            limit = PageSize
+                            failed = false
+                        }, label = {
+                            Text(listOf(view.text, stringResource(view.scope.labelResource()), stringResource(view.order.labelResource()))
+                                .filter { it.isNotBlank() }.joinToString(" · "),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 210.dp))
+                        })
                     }
                 }
                 val rows = songs
@@ -259,4 +288,27 @@ internal fun CatalogButton(
         SongRatingEditor(song, ratings[song.videoId]) { ratingSong = null }
     }
 
+}
+
+private fun CatalogScope.labelResource() = when (this) {
+    CatalogScope.All -> Res.string.catalog_all
+    CatalogScope.Favorites -> Res.string.catalog_favorites
+    CatalogScope.Downloads -> Res.string.catalog_downloads
+    CatalogScope.Unplayed -> Res.string.catalog_unplayed
+    CatalogScope.OfflineNew -> Res.string.studio_fresh
+    CatalogScope.OfflineLikes -> Res.string.studio_download_likes
+    CatalogScope.Clean -> Res.string.studio_clean
+    CatalogScope.ShortTracks -> Res.string.studio_short_music
+    CatalogScope.LongTracks -> Res.string.studio_long_music
+}
+
+private fun CatalogOrder.labelResource() = when (this) {
+    CatalogOrder.Recent -> Res.string.catalog_recent
+    CatalogOrder.TitleAscending -> Res.string.catalog_az
+    CatalogOrder.TitleDescending -> Res.string.catalog_za
+    CatalogOrder.ListeningTime -> Res.string.studio_most
+    CatalogOrder.Oldest -> Res.string.studio_old
+    CatalogOrder.DurationAsc -> Res.string.studio_asc
+    CatalogOrder.DurationDesc -> Res.string.studio_desc
+    CatalogOrder.LeastPlayed -> Res.string.studio_least
 }

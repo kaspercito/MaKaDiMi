@@ -79,6 +79,8 @@ kotlin {
             implementation(koinBom)
             implementation(libs.commons.io)
         }
+        getByName("androidMain").kotlin.srcDir("src/sharedJvm/kotlin")
+        getByName("jvmMain").kotlin.srcDir("src/sharedJvm/kotlin")
         androidMain.dependencies {
             api(project.dependencies.platform(libs.koin.bom))
             api(libs.koin.android)

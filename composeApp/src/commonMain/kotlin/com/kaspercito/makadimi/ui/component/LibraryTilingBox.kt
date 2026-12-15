@@ -96,31 +96,45 @@ fun LibraryTilingBox(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CollectionCard(
-                title = Res.string.followed,
-                preview = overview?.followed,
-                countText = overview?.followed?.count?.let { pluralStringResource(Res.plurals.library_artist_count, it, it) },
-                round = true,
-                container = container,
-                modifier = Modifier.weight(1f),
-            ) { open(LibraryDynamicPlaylistType.Followed) }
-            CollectionCard(
-                title = Res.string.most_played,
-                preview = overview?.mostPlayed,
-                countText = overview?.mostPlayed?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
-                round = false,
-                container = container,
-                modifier = Modifier.weight(1f),
-            ) { open(LibraryDynamicPlaylistType.MostPlayed) }
-            CollectionCard(
-                title = Res.string.downloaded,
-                preview = overview?.downloaded,
-                countText = overview?.downloaded?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
-                round = false,
-                container = container,
-                modifier = Modifier.weight(1f),
-            ) { open(LibraryDynamicPlaylistType.Downloaded) }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val narrow = maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale < 440.dp
+            @Composable
+            fun Collections(tile: Modifier, compact: Boolean) {
+                CollectionCard(
+                    title = Res.string.followed,
+                    preview = overview?.followed,
+                    countText = overview?.followed?.count?.let { pluralStringResource(Res.plurals.library_artist_count, it, it) },
+                    round = true,
+                    container = container,
+                    modifier = tile,
+                    compact = compact,
+                ) { open(LibraryDynamicPlaylistType.Followed) }
+                CollectionCard(
+                    title = Res.string.most_played,
+                    preview = overview?.mostPlayed,
+                    countText = overview?.mostPlayed?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
+                    round = false,
+                    container = container,
+                    modifier = tile,
+                    compact = compact,
+                ) { open(LibraryDynamicPlaylistType.MostPlayed) }
+                CollectionCard(
+                    title = Res.string.downloaded,
+                    preview = overview?.downloaded,
+                    countText = overview?.downloaded?.count?.let { pluralStringResource(Res.plurals.liked_songs_count, it, it) },
+                    round = false,
+                    container = container,
+                    modifier = tile,
+                    compact = compact,
+                ) { open(LibraryDynamicPlaylistType.Downloaded) }
+            }
+            if (narrow) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Collections(Modifier.fillMaxWidth(), true) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Collections(Modifier.weight(1f), false)
+                }
+            }
         }
     }
 }
@@ -186,16 +200,33 @@ private fun CollectionCard(
     round: Boolean,
     container: Color,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (compact) {
+        Card(onClick = onClick, modifier = modifier, shape = CardShape,
+            colors = CardDefaults.cardColors(containerColor = container),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 74.dp).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                SleeveFan(thumbnails = preview?.thumbnails, slots = 2, sleeve = 40.dp, spread = 18.dp, tilt = 7f,
+                    round = round, ring = container, modifier = Modifier.size(64.dp, 46.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    if (countText != null) Text(countText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        return
+    }
     Card(
         onClick = onClick,
-        modifier = modifier.height(118.dp),
+        modifier = modifier.height(132.dp),
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = container),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
     ) {
-        Box(Modifier.fillMaxWidth().height(118.dp)) {
+        Box(Modifier.fillMaxWidth().height(132.dp)) {
             SleeveFan(
                 thumbnails = preview?.thumbnails,
                 slots = 2,

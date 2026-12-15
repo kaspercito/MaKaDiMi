@@ -5,57 +5,51 @@ function Invoke-ReleaseGit {
     & git --no-pager @args
     if ($LASTEXITCODE -ne 0) { throw "Git fallo en $($args[0])" }
 }
-$base = '3c015c1c51c247599dd259bd559781c3bb2eb06a'
-$tag = 'v2.0.0'
+$base = '60d3770624558d578fb5954d0ce73ebc5eab9b02'
+$tag = 'v2.2.0'
 $files = @'
-.github/workflows/build-apk.yml
-.github/workflows/build-windows.yml
-composeApp/build.gradle.kts
 gradle/libs.versions.toml
-conveyor.conf
-androidApp/proguard-rules.pro
-androidApp/src/main/res/drawable/ic_launcher_background.xml
-androidApp/src/main/res/drawable-v24/ic_launcher_foreground.xml
-androidApp/src/main/res/drawable/monochrome.xml
-androidApp/src/main/res/drawable/ic_doom_launcher_foreground.xml
-androidApp/src/main/res/drawable/ic_doom_launcher.xml
-androidApp/src/main/res/mipmap-anydpi-v26/ic_doom_launcher.xml
-asset/makadimi-rpc-2.0.0.png
-asset/makadimi-doom-rpc-2.0.0.png
-asset/makadimi_logo.png
-composeApp/icon/circle_app_icon.png
-composeApp/icon/makadimi_windows.ico
-composeApp/src/commonMain/composeResources/drawable/app_icon.png
-composeApp/src/commonMain/composeResources/drawable/circle_app_icon.png
-composeApp/src/commonMain/composeResources/drawable/makadimi_desktop_icon.png
-composeApp/src/commonMain/composeResources/drawable/monochrome.xml
-composeApp/src/commonMain/composeResources/drawable/makadimi_mark.xml
+.github/workflows/build-apk.yml
 composeApp/src/commonMain/composeResources/values/strings.xml
 composeApp/src/commonMain/composeResources/values-es/strings.xml
 composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/App.kt
-composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/AppBottomNavigationBar.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/SettingItem.kt
 composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/DjLauncher.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/SegmentLoop.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/ListeningRoom.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/QuickPlaybackSheet.kt
 composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/PulseMix.kt
-composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/theme/Theme.kt
-composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/theme/ReferencePalette.kt
-composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/theme/MenuSnow.kt
-composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/HomeOverview.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/MiniPlayer.kt
 composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/SettingScreen.kt
-composeApp/src/androidMain/kotlin/com/kaspercito/makadimi/ui/component/LiquidGlassAppBottomNavigationBar.android.kt
-composeApp/src/androidMain/kotlin/com/kaspercito/makadimi/ui/theme/SnowPower.android.kt
-composeApp/src/jvmMain/kotlin/com/kaspercito/makadimi/ui/theme/SnowPower.jvm.kt
-core/media/media3/src/main/java/com/kaspercito/media3/audio/PulseEq.kt
-core/media/media3/src/main/java/com/kaspercito/media3/audio/EqualizerAudioProcessor.kt
-core/media/media3/src/main/java/com/kaspercito/media3/exoplayer/CrossfadeExoPlayerAdapter.kt
-core/media/media3/src/main/res/drawable/ic_notification_playback.xml
-core/service/kizzy/src/commonMain/kotlin/com/my/kizzy/DiscordRPC.kt
-composeApp/src/commonTest/kotlin/com/kaspercito/makadimi/ui/component/PulseMixTest.kt
-composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/theme/Color.kt
-composeApp/src/jvmMain/kotlin/com/kaspercito/makadimi/WindowsTitleBar.kt
-native/pulse/.gitignore
-native/pulse/Cargo.toml
-native/pulse/PulseEq.java
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/MusicControls.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/HomeScreen.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/ListenTogetherScreen.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/RoomMatrix.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/ListeningDNA.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/ListeningStudio.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/theme/Theme.kt
+composeApp/src/androidMain/kotlin/com/kaspercito/makadimi/ui/screen/home/RoomMatrix.android.kt
+composeApp/src/jvmMain/kotlin/com/kaspercito/makadimi/ui/screen/home/RoomMatrix.jvm.kt
+composeApp/src/commonTest/kotlin/com/kaspercito/makadimi/ui/screen/home/ListeningDNATest.kt
+core/data/src/commonMain/kotlin/com/kaspercito/data/db/datasource/CatalogQuery.kt
+core/domain/src/commonMain/kotlin/com/kaspercito/domain/utils/CatalogFilter.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/CatalogBrowser.kt
+androidApp/src/main/AndroidManifest.xml
+androidApp/proguard-rules.pro
+composeApp/build.gradle.kts
 native/pulse/src/lib.rs
+native/pulse/PulseTempo.java
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/ConnectPanel.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/screen/home/RecognitionPanel.kt
+composeApp/src/sharedJvm/kotlin/com/kaspercito/makadimi/ui/screen/home/AudioMatch.kt
+composeApp/src/sharedJvm/kotlin/com/kaspercito/makadimi/ui/screen/home/ConnectPeer.kt
+composeApp/src/androidMain/kotlin/com/kaspercito/makadimi/ui/screen/home/Microphone.android.kt
+composeApp/src/jvmMain/kotlin/com/kaspercito/makadimi/ui/screen/home/Microphone.jvm.kt
+composeApp/src/jvmTest/kotlin/com/kaspercito/makadimi/ui/screen/home/ConnectPeerTest.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/MusicTopAppBar.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/DesktopSidebar.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/theme/Futuristic.kt
+composeApp/src/commonMain/kotlin/com/kaspercito/makadimi/ui/component/LibraryTilingBox.kt
 scripts/publish-pulse.ps1
 '@ -split '\r?\n'
 if ($Publish) {
@@ -75,7 +69,7 @@ try {
     Invoke-ReleaseGit diff --cached --stat $base
     if ($Publish) {
         $tree = Invoke-ReleaseGit write-tree
-        $sha = Invoke-ReleaseGit commit-tree $tree -p $base -m 'MaKaDiMi 2.0.0 - Pulse, mezcla local, DSP Rust y nueva identidad'
+        $sha = Invoke-ReleaseGit commit-tree $tree -p $base -m 'MaKaDiMi 2.2.0 - MaKa Connect, reconocimiento, ADN musical y sala de escucha'
         Invoke-ReleaseGit push --atomic origin "${sha}:refs/heads/main" "${sha}:refs/tags/$tag"
         Write-Host "Publicado $sha. https://github.com/kaspercito/MaKaDiMi/actions"
     }

@@ -35,7 +35,8 @@ jobs:
           rustup target add aarch64-linux-android
           cargo test --release
           cargo build --release --locked
-          javac -d target PulseEq.java
+          javac -d target PulseEq.java PulseTempo.java
+          java -Djava.library.path=target/release -cp target com.kaspercito.makadimi.ui.screen.home.PulseTempo
           java -Djava.library.path=target/release -cp target com.kaspercito.media3.audio.PulseEq
 
       - name: Empaquetar motor PCM para Android arm64
@@ -73,7 +74,7 @@ jobs:
       - name: Compilar APK release
         run: |
           chmod +x gradlew
-          ./gradlew :composeApp:jvmTest --tests 'com.kaspercito.makadimi.ui.component.PulseMixTest' --no-daemon --stacktrace
+          ./gradlew :composeApp:jvmTest --tests 'com.kaspercito.makadimi.ui.component.PulseMixTest' --tests 'com.kaspercito.makadimi.ui.screen.home.ListeningDNATest' --tests 'com.kaspercito.makadimi.ui.screen.home.ConnectPeerTest' --no-daemon --stacktrace
           ./gradlew :media3:testDebugUnitTest :androidApp:assembleRelease :androidApp:bundleRelease --no-daemon --stacktrace
 
       - name: Verificar paquete y versión

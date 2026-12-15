@@ -382,6 +382,8 @@ fun DjSheet(
     val active = aiDj == DataStoreManager.TRUE
     var message by remember { mutableStateOf<String?>(null) }
     var starting by remember { mutableStateOf(false) }
+    var request by remember { mutableStateOf("") }
+    var style by remember { mutableIntStateOf(0) }
     val needKeyText = stringResource(Res.string.dj_need_key)
     val noSongsText = stringResource(Res.string.dj_no_songs)
     val emptyMix = stringResource(Res.string.pulse_empty)
@@ -422,6 +424,18 @@ fun DjSheet(
                     )
                 }
             }
+            androidx.compose.material3.OutlinedTextField(
+                value = request, onValueChange = { request = it.take(180) },
+                label = { Text(stringResource(Res.string.studio_request)) },
+                placeholder = { Text(stringResource(Res.string.studio_example)) },
+                supportingText = { Text(stringResource(Res.string.studio_request_note)) },
+                modifier = Modifier.fillMaxWidth(), maxLines = 3,
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Res.string.studio_relaxed, Res.string.studio_host, Res.string.studio_short).forEachIndexed { i, text ->
+                    androidx.compose.material3.FilterChip(style == i, { style = i }, { Text(stringResource(text)) })
+                }
+            }
             message?.let {
                 Text(it, color = cs.error, textAlign = TextAlign.Center)
             }
@@ -459,7 +473,15 @@ fun DjSheet(
                             val scenario = listOf("", "instrumental focus, minimal vocals", "energetic gaming", "gentle sleep, low tempo",
                                 "road trip", "intense workout", "surprise me with adjacent genres and unfamiliar artists")
                                 .getOrNull(mood.toIntOrNull() ?: 0).orEmpty()
-                            val direction = if (scenario.isBlank()) "" else "\nSession priority: " + scenario
+                            val direction = buildString {
+                                if (scenario.isNotBlank()) append("\nSession priority: ").append(scenario)
+                                if (request.isNotBlank()) append("\nMusical request: ").append(request.trim())
+                            }
+                            val personality = listOf(
+                                "Warm, conversational, like a friend. No promotional phrases.",
+                                "Energetic radio host. Connect the artists without inventing trivia.",
+                                "One short sentence about the next song, no introduction."
+                            )[style]
                             val recentlyPlayed = songRepository.getRecentSong(100, 0)
                             val recentIds = recentlyPlayed.take(12).map { it.videoId }.toSet()
                             val candidates = (played.take(12) + liked).distinctBy { it.videoId }
@@ -471,7 +493,11 @@ fun DjSheet(
                             }
                             message = null
                             // Tus gustos: el DJ los usa para que sus comentarios suenen a ti.
-                            DjSession.tasteProfile = buildTasteProfile(liked, played) + direction
+                            val observed = events.count { it.videoId == seed.videoId && it.listenedSecond >= 30 }
+                            DjSession.tasteProfile = buildTasteProfile(liked, played) + direction +
+                                "\nPresenter style: " + personality + if (observed > 0)
+                                    "\nIn the recent sample: " + seed.displayName() + " played at least 30 seconds " + observed + " times."
+                                else "\nDo not invent listening counts."
                             DjSession.suggestionTaste = buildSuggestionTaste(liked, played) + direction
                             // Tus canciones (favoritas y más escuchadas) ancladas a la cola.
                             val own = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
