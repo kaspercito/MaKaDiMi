@@ -1,5 +1,14 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.kaspercito.makadimi.ui.screen.library
 
+import com.kaspercito.makadimi.ui.component.MusicPill
+import com.kaspercito.makadimi.ui.icon.Download
+import com.kaspercito.makadimi.ui.icon.History
+import makadimi.composeapp.generated.resources.refine_done
+import makadimi.composeapp.generated.resources.refine_edit
+import makadimi.composeapp.generated.resources.catalog_downloads
+import makadimi.composeapp.generated.resources.refine_latest
 import com.kaspercito.makadimi.ui.theme.LeafShape
 import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
 import androidx.compose.animation.AnimatedVisibility
@@ -69,7 +78,6 @@ import makadimi.composeapp.generated.resources.save
 import makadimi.composeapp.generated.resources.playlist_move_to_folder
 import makadimi.composeapp.generated.resources.playlist_folder_name
 import makadimi.composeapp.generated.resources.playlist_folder_hint
-import androidx.compose.material3.FilterChip
 import androidx.compose.ui.platform.LocalFocusManager
 import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -1288,35 +1296,13 @@ fun LocalPlaylistScreen(
                                 }
                                 Column {
                                     Row(horizontalArrangement = Arrangement.SpaceBetween) {
-                                        // Match the Apple Music action buttons: flat white@12% pill, white content.
-                                        Row(
-                                            modifier =
-                                                Modifier
-                                                    .clip(CircleShape)
-                                                    .background(Color.White.copy(alpha = 0.12f))
-                                                    .clickable {
-                                                        sortBottomSheetShow = true
-                                                    }.padding(vertical = 8.dp, horizontal = 14.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Icon(
-                                                imageVector = MaKaDiMiIcons.Sort,
-                                                contentDescription = "Sort playlist",
-                                                tint = Color.White,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                            Spacer(modifier = Modifier.size(6.dp))
-                                            Text(
-                                                text =
-                                                    stringResource(Res.string.sort_by) + ": " +
-                                                        stringResource(
-                                                            uiState.filterState.displayNameRes(),
-                                                        ),
-                                                style = typo().bodySmall,
-                                                color = Color.White,
-                                            )
-                                        }
-                                        Spacer(Modifier.weight(1f))
+                                        MusicPill(
+                                            stringResource(uiState.filterState.displayNameRes()),
+                                            uiState.filterState != FilterState.CustomOrder,
+                                            { sortBottomSheetShow = true }, Modifier.weight(1f, fill = false),
+                                            icon = MaKaDiMiIcons.Sort, menu = true,
+                                        )
+                                        Spacer(Modifier.weight(.05f))
                                         AnimatedVisibility(
                                             visible =
                                                 uiState.filterState == FilterState.CustomOrder,
@@ -1331,9 +1317,9 @@ fun LocalPlaylistScreen(
                                                 Text(
                                                     text =
                                                         if (changingOrder) {
-                                                            "Done"
+                                                            stringResource(Res.string.refine_done)
                                                         } else {
-                                                            "Change order"
+                                                            stringResource(Res.string.refine_edit)
                                                         },
                                                     style = typo().bodySmall,
                                                     color = Color.White,
@@ -1691,20 +1677,14 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                     }
                 }
             }
-            Row(
+            androidx.compose.foundation.layout.FlowRow(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(
-                    selected = searchDownloadedOnly,
-                    onClick = { viewModel.setSearchDownloadedOnly(!searchDownloadedOnly) },
-                    label = { Text(stringResource(Res.string.downloaded)) },
-                )
-                FilterChip(
-                    selected = searchNewestFirst,
-                    onClick = { viewModel.setSearchNewestFirst(!searchNewestFirst) },
-                    label = { Text(stringResource(Res.string.newer_first)) },
-                )
+                MusicPill(stringResource(Res.string.catalog_downloads), searchDownloadedOnly,
+                    { viewModel.setSearchDownloadedOnly(!searchDownloadedOnly) }, icon = MaKaDiMiIcons.Download)
+                MusicPill(stringResource(Res.string.refine_latest), searchNewestFirst,
+                    { viewModel.setSearchNewestFirst(!searchNewestFirst) }, icon = MaKaDiMiIcons.History)
             }
             LazyColumn(modifier = Modifier.weight(1f)) {
                 val queryLength = searchQuery.trim().length

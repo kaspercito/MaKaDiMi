@@ -24,8 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 import makadimi.composeapp.generated.resources.Res
 import makadimi.composeapp.generated.resources.create
 import makadimi.composeapp.generated.resources.search_playlists
-import makadimi.composeapp.generated.resources.sort_az
+import makadimi.composeapp.generated.resources.catalog_az
 import kotlin.math.roundToInt
 
 /** Large covers in narrow layouts, with extra columns added as width becomes available. */
@@ -198,18 +196,8 @@ internal inline fun <reified T> GridLibraryPlaylist(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                OutlinedTextField(
-                                    value = query,
-                                    onValueChange = { query = it },
-                                    singleLine = true,
-                                    placeholder = { Text(stringResource(Res.string.search_playlists)) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                FilterChip(
-                                    selected = sortAz,
-                                    onClick = { sortAz = !sortAz },
-                                    label = { Text(stringResource(Res.string.sort_az)) },
-                                )
+                                MusicSearch(query, stringResource(Res.string.search_playlists), Modifier.weight(1f)) { query = it }
+                                MusicPill(stringResource(Res.string.catalog_az), sortAz, { sortAz = !sortAz })
                             }
                         }
                     }

@@ -177,6 +177,7 @@ import com.kaspercito.makadimi.ui.icon.Speed
 import com.kaspercito.makadimi.ui.icon.Sync
 import com.kaspercito.makadimi.ui.icon.SyncDisabled
 import com.kaspercito.makadimi.ui.icon.Tune
+import com.kaspercito.makadimi.ui.icon.Sort
 import com.kaspercito.makadimi.ui.icon.Update
 import com.kaspercito.makadimi.ui.navigation.destination.list.AlbumDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.ArtistDestination
@@ -3257,41 +3258,34 @@ fun SortPlaylistBottomSheet(
                 ) {}
                 Text(
                     stringResource(Res.string.sort_by),
-                    style = typo().labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier
-                            .padding(start = 16.dp, top = 16.dp, bottom = 24.dp)
-                            .align(Alignment.Start),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(20.dp).align(Alignment.Start),
                 )
                 LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    items(filterOptions, key = { it.hashCode() }) { filterOption ->
-                        val isSelected = filterOption == selectedState
-                        Row(
-                            Modifier
-                                .padding(vertical = 4.dp)
-                                .clickable {
-                                    onSortChanged(filterOption)
-                                    onDismiss()
-                                }.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
+                    items(filterOptions, key = { it.hashCode() }) { option ->
+                        val active = option == selectedState
+                        val colors = MaterialTheme.colorScheme
+                        androidx.compose.material3.Surface(
+                            selected = active,
+                            onClick = { onSortChanged(option); onDismiss() },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (active) colors.primary.copy(alpha = .14f) else colors.surfaceContainerHigh,
+                            contentColor = if (active) colors.primary else colors.onSurface,
                         ) {
-                            Text(
-                                text = stringResource(filterOption.displayNameRes()),
-                                style = typo().labelMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isSelected) seed else rememberSurfaceDarkColors().content,
-                            )
-                            Spacer(modifier = Modifier.weight(1f))
-                            if (isSelected) {
-                                Image(
-                                    imageVector = MaKaDiMiIcons.Done,
-                                    contentDescription = "Selected",
-                                    colorFilter = ColorFilter.tint(seed),
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.size(32.dp))
+                            Row(Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(when (option) {
+                                    FilterState.NewerFirst -> MaKaDiMiIcons.KeyboardDoubleArrowDown
+                                    FilterState.OlderFirst -> MaKaDiMiIcons.KeyboardDoubleArrowUp
+                                    FilterState.Title -> MaKaDiMiIcons.Sort
+                                    else -> MaKaDiMiIcons.Tune
+                                }, null, Modifier.size(20.dp))
+                                Text(stringResource(option.displayNameRes()), Modifier.weight(1f).padding(horizontal = 12.dp),
+                                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                if (active) Icon(MaKaDiMiIcons.CheckCircle, null)
                             }
                         }
                     }

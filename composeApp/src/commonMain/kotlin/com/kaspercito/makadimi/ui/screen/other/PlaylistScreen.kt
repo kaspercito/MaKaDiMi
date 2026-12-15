@@ -1,5 +1,12 @@
 package com.kaspercito.makadimi.ui.screen.other
 
+import com.kaspercito.makadimi.ui.component.MusicMenu
+import com.kaspercito.makadimi.ui.icon.Tune
+import makadimi.composeapp.generated.resources.refine_field
+import makadimi.composeapp.generated.resources.refine_any
+import makadimi.composeapp.generated.resources.title
+import makadimi.composeapp.generated.resources.refine_artist
+import makadimi.composeapp.generated.resources.album
 import com.kaspercito.makadimi.ui.theme.LeafShape
 import com.kaspercito.makadimi.ui.theme.LeafShapeSmall
 import androidx.compose.animation.AnimatedVisibility
@@ -211,6 +218,7 @@ fun PlaylistScreen(
     var showSelectionSheet by rememberSaveable { mutableStateOf(false) }
     var showSelectionAddToPlaylist by rememberSaveable { mutableStateOf(false) }
 
+    var field by rememberSaveable { mutableStateOf(0) }
     val filteredTrack by remember {
         derivedStateOf {
             if (query.isEmpty() || !showSearchBar) {
@@ -218,9 +226,9 @@ fun PlaylistScreen(
             } else {
                 val term = query.trim()
                 tracks.filter {
-                    it.title.contains(term, ignoreCase = true) ||
-                        it.artists?.any { artist -> artist.name.contains(term, ignoreCase = true) } == true ||
-                        it.album?.name?.contains(term, ignoreCase = true) == true
+                    ((field == 0 || field == 1) && it.title.contains(term, ignoreCase = true)) ||
+                        ((field == 0 || field == 2) && it.artists?.any { artist -> artist.name.contains(term, ignoreCase = true) } == true) ||
+                        ((field == 0 || field == 3) && it.album?.name?.contains(term, ignoreCase = true) == true)
                 }
             }
         }
@@ -1053,6 +1061,16 @@ fun PlaylistScreen(
                                     with(density) { searchBarHeightPx.toDp() },
                                 ),
                             )
+                        }
+                    }
+                    if (showSearchBar) item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            MusicMenu(stringResource(Res.string.refine_field),
+                                listOf(Res.string.refine_any, Res.string.title, Res.string.refine_artist, Res.string.album)
+                                    .map { stringResource(it) },
+                                field, { field = it }, icon = MaKaDiMiIcons.Tune)
+                            if (searching) Text("  " + filteredTrack.size + " / " + tracks.size)
                         }
                     }
                     items(count = filteredTrack.size, key = { index ->

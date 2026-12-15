@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.kaspercito.makadimi.ui.screen.home
 
+import com.kaspercito.makadimi.ui.component.MusicPill
+import com.kaspercito.makadimi.ui.icon.*
+import makadimi.composeapp.generated.resources.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,13 +25,11 @@ import com.kaspercito.domain.repository.AnalyticsRepository
 import com.kaspercito.domain.repository.SongRepository
 import com.kaspercito.domain.utils.toTrack
 import com.kaspercito.makadimi.expect.shareUrl
-import com.kaspercito.makadimi.ui.icon.*
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.flow
 import com.kaspercito.domain.extension.now
 import kotlinx.datetime.*
-import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -57,7 +60,7 @@ internal fun StudioEntry() {
     if (open) ListeningStudio({ open = false }, start)
 }
 
-private fun duration(seconds: Long) = if (seconds < 60) "$seconds s" else "${seconds / 3600} h ${seconds / 60 % 60} min"
+private fun duration(seconds: Long) = if (seconds < 60) "$seconds s" else if (seconds < 3600) "${seconds / 60} min" else "${seconds / 3600} h ${seconds / 60 % 60} min"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,10 +87,15 @@ private fun ListeningStudio(
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(studioScroll).navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val tabs = listOf(title, "MaKa Connect", stringResource(Res.string.identify_song))
-            Text(tabs[tab], style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val sections = listOf(title, "MaKa Connect", stringResource(Res.string.identify_song))
+                Text(sections[tab], Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                IconButton(close) { Icon(MaKaDiMiIcons.Close, stringResource(Res.string.catalog_close)) }
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tabs.forEachIndexed { i, label -> FilterChip(tab == i, { tab = i }, { Text(label) }) }
+                listOf(Res.string.dna_profile, Res.string.dna_connect, Res.string.dna_recognize).forEachIndexed { i, label ->
+                    MusicPill(stringResource(label), tab == i, { tab = i })
+                }
             }
             if (tab == 1) {
                 ConnectPanel(player, settings)
@@ -97,9 +105,10 @@ private fun ListeningStudio(
                 RecognitionPanel()
                 return@Column
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(Res.string.dna_history), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(7, 30, 90).forEach { n ->
-                    FilterChip(span == n, { span = n }, { Text("$n " + stringResource(Res.string.studio_days)) })
+                    MusicPill("$n " + stringResource(Res.string.studio_days), span == n, { span = n })
                 }
             }
             key(span) {
@@ -118,7 +127,7 @@ private fun ListeningStudio(
                     snapshot == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     !snapshot.tracking -> Text(stringResource(Res.string.studio_private))
                     snapshot.seconds == 0L -> Text(stringResource(Res.string.studio_empty))
-                    else -> Report(snapshot, title)
+                    else -> Report(snapshot, title, player)
                 }
             }
             HorizontalDivider()
@@ -128,8 +137,7 @@ private fun ListeningStudio(
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(Res.string.studio_hour, Res.string.studio_new, Res.string.studio_return, Res.string.studio_favs)
                     .forEachIndexed { index, name ->
-                        FilterChip(selected = index == mode, onClick = { mode = index; warning = null },
-                            label = { Text(stringResource(name)) }, enabled = !busy)
+                        MusicPill(stringResource(name), index == mode, { mode = index; warning = null }, enabled = !busy)
                     }
             }
             Text(stringResource(Res.string.studio_mix_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
@@ -157,56 +165,117 @@ private fun ListeningStudio(
 }
 
 @Composable
-private fun Report(report: ListeningDNA, title: String) {
+private fun Report(report: ListeningDNA, title: String, player: SharedViewModel) {
     val cs = MaterialTheme.colorScheme
-    val days = stringResource(Res.string.studio_days)
-    val summary = "${report.unique} " + stringResource(Res.string.studio_tracks) + "  ·  ${report.days} $days"
+    val type = MaterialTheme.typography
+    val span = report.rhythm.size
+    val today = now().date
+    fun date(index: Int) = today.minus(span - 1 - index, DateTimeUnit.DAY).toString().substring(5).split("-").reversed().joinToString("/")
+    val period = date(0) + " – " + date(span - 1)
+    val peak = report.rhythm.maxOrNull() ?: return
+    val best = report.rhythm.indexOf(peak)
     val time = duration(report.seconds)
-    Surface(shape = RoundedCornerShape(24.dp), color = cs.surfaceContainerHigh) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(time, style = MaterialTheme.typography.displaySmall, color = cs.primary, fontWeight = FontWeight.Black)
-            Text(summary)
-            Canvas(Modifier.fillMaxWidth().height(74.dp).padding(vertical = 8.dp)) {
-                val step = size.width / report.rhythm.size
-                val peak = report.rhythm.maxOrNull()?.coerceAtLeast(1L) ?: 1L
-                report.rhythm.forEachIndexed { i, seconds ->
-                    val x = (i + .5f) * step
-                    val y = size.height * (1f - seconds.toFloat() / peak)
-                    drawLine(if (seconds == peak) cs.primary else cs.secondary.copy(alpha = if (seconds == 0L) .2f else .75f),
-                        Offset(x, size.height), Offset(x, y), minOf(10.dp.toPx(), step * .56f), StrokeCap.Round)
+    val summary = stringResource(Res.string.dna_summary, report.days, span, report.unique)
+    val lead = report.ranking.firstOrNull()
+    val shape = RoundedCornerShape(24.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(
+        listOf(cs.surfaceContainerHigh, cs.surfaceContainer))).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.dna_total), style = type.labelLarge, color = cs.onSurfaceVariant)
+                Text(time, style = type.headlineLarge, color = cs.primary, fontWeight = FontWeight.Black)
+            }
+            if (lead != null && !lead.first.thumbnails.isNullOrBlank()) {
+                AsyncImage(lead.first.thumbnails, lead.first.title, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+            }
+        }
+        Text(summary, style = type.bodyMedium)
+        Text(stringResource(Res.string.dna_average, duration(report.seconds / report.days.coerceAtLeast(1))),
+            style = type.bodySmall, color = cs.onSurfaceVariant)
+        if (report.previous > 0) {
+            Text(stringResource(Res.string.dna_before, span, duration(report.previous)),
+                style = type.bodySmall, color = cs.onSurfaceVariant)
+        }
+        HorizontalDivider(color = cs.outline.copy(alpha = .2f))
+        Text(stringResource(Res.string.dna_daily), style = type.titleSmall)
+        Canvas(Modifier.fillMaxWidth().height(70.dp).padding(vertical = 6.dp)) {
+            val step = size.width / span
+            val stroke = minOf(12.dp.toPx(), step * .60f)
+            report.rhythm.forEachIndexed { i, seconds ->
+                val x = (i + .5f) * step
+                val y = size.height * (1f - seconds.toFloat() / peak.coerceAtLeast(1L))
+                drawLine(cs.onSurface.copy(alpha = .07f), Offset(x, size.height), Offset(x, 0f), stroke, StrokeCap.Round)
+                if (seconds > 0) drawLine(if (seconds == peak) cs.primary else cs.secondary.copy(alpha = .8f),
+                    Offset(x, size.height), Offset(x, y), stroke, StrokeCap.Round)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf(0, span / 2, span - 1).forEach {
+                Text(date(it), style = type.labelSmall, color = cs.onSurfaceVariant)
+            }
+        }
+        Text(stringResource(Res.string.dna_best, date(best), duration(peak)), color = cs.primary, style = type.bodyMedium)
+        report.hour?.let {
+            val hour = it.toString().padStart(2, '0')
+            Text(stringResource(Res.string.dna_hour, hour), style = type.bodySmall)
+        }
+        report.completion?.let {
+            Text(stringResource(Res.string.dna_finish, it.toString() + "%", "85%"), style = type.bodySmall, color = cs.onSurfaceVariant)
+        }
+    }
+    if (report.ranking.isNotEmpty()) {
+        var artists by remember { mutableStateOf(false) }
+        Text(stringResource(Res.string.dna_top), style = type.titleLarge, fontWeight = FontWeight.Bold)
+        if (report.artists.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MusicPill(stringResource(Res.string.dna_tracks), !artists, { artists = false })
+            MusicPill(stringResource(Res.string.dna_artists), artists, { artists = true })
+        }
+        Text(stringResource(if (artists) Res.string.dna_artist_note else Res.string.dna_track_note),
+            style = type.bodySmall, color = cs.onSurfaceVariant)
+        if (artists) report.artists.forEachIndexed { i, (name, count) ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("#" + (i + 1) + "  ", color = cs.primary)
+                    Text(name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    Text(count.toString(), color = cs.secondary)
+                }
+                LinearProgressIndicator(progress = { count.toFloat() / report.artists.first().second },
+                    modifier = Modifier.fillMaxWidth(), color = cs.secondary, trackColor = cs.surfaceContainerHigh)
+            }
+        } else report.ranking.forEachIndexed { i, (song, count) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("#" + (i + 1), color = cs.primary, style = type.labelLarge)
+                AsyncImage(song.thumbnails, null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh))
+                Column(Modifier.weight(1f)) {
+                    Text(song.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+                    Text(song.artistName.orEmpty().joinToString(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = cs.onSurfaceVariant, style = type.bodySmall)
+                }
+                Text(count.toString(), color = cs.secondary)
+                IconButton({ player.addListToQueue(arrayListOf(song.toTrack())) }) {
+                    Icon(MaKaDiMiIcons.PlaylistAdd, stringResource(Res.string.add_to_queue) + " · " + song.title)
                 }
             }
-            Text(stringResource(Res.string.studio_prev) + " · " + duration(report.previous))
-            report.hour?.let { Text(stringResource(Res.string.studio_peak) + " · " + it.toString().padStart(2, '0') + ":00") }
-            report.completion?.let { Text(stringResource(Res.string.studio_completion) + " · $it%") }
         }
     }
-    Text(stringResource(Res.string.studio_rank), style = MaterialTheme.typography.titleLarge)
-    report.ranking.forEachIndexed { index, (song, count) ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("0${index+1}", color = cs.primary)
-            AsyncImage(model = song.thumbnails, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh))
-            Column(Modifier.weight(1f)) {
-                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
-                Text(song.artistName.orEmpty().joinToString(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            Text("×$count", color = cs.secondary)
-        }
+    var expanded by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerHigh)
+        .clickable { expanded = !expanded }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(MaKaDiMiIcons.Star, null, tint = cs.primary)
+        Text(stringResource(Res.string.studio_badges), Modifier.weight(1f).padding(horizontal = 12.dp), style = type.titleMedium)
+        Icon(if (expanded) MaKaDiMiIcons.KeyboardDoubleArrowUp else MaKaDiMiIcons.KeyboardArrowDown, null)
     }
-    if (report.artists.isNotEmpty()) {
-        Text(stringResource(Res.string.studio_artists), style = MaterialTheme.typography.titleMedium)
-        Text(report.artists.joinToString("   ·   ") { "${it.first} ×${it.second}" }, color = cs.onSurfaceVariant)
-    }
-    Text(stringResource(Res.string.studio_badges), style = MaterialTheme.typography.titleMedium)
-    listOf(
+    if (expanded) listOf(
         Triple(Res.string.studio_streak, report.streak, 7),
         Triple(Res.string.studio_night, (report.night / 3600).toInt(), 5),
         Triple(Res.string.studio_explore, report.unique, 100),
     ).forEach { (name, value, target) ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(if (value >= target) MaKaDiMiIcons.Star else MaKaDiMiIcons.AutoGraph, null,
+            Icon(if (value >= target) MaKaDiMiIcons.CheckCircle else MaKaDiMiIcons.AutoGraph, null,
                 tint = if (value >= target) cs.primary else cs.onSurfaceVariant)
             Text(stringResource(name), Modifier.weight(1f))
             Text("$value / $target")
@@ -214,8 +283,8 @@ private fun Report(report: ListeningDNA, title: String) {
     }
     OutlinedButton(onClick = {
         val top = report.ranking.mapIndexed { i, pair -> "${i+1}. ${pair.first.title} ×${pair.second}" }.joinToString("\n")
-        shareUrl(title, "MaKaDiMi · $title · ${report.rhythm.size} $days\n$time · $summary\n$top")
-    }) { Text(stringResource(Res.string.wrapped_share)) }
+        shareUrl(title, "MaKaDiMi · $title · $period\n$time · $summary\n$top")
+    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.wrapped_share)) }
 }
 
 @Composable
@@ -265,7 +334,7 @@ private fun TimeCapsule(settings: DataStoreManager, player: SharedViewModel) {
             Text(caption, style = MaterialTheme.typography.titleMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(7, 30, 365).forEach { n ->
-                    FilterChip(days == n, { days = n }, { Text(n.toString() + " " + stringResource(Res.string.studio_days)) })
+                    MusicPill("$n " + stringResource(Res.string.studio_days), days == n, { days = n })
                 }
             }
             OutlinedTextField(note, { note = it.take(300) }, modifier = Modifier.fillMaxWidth(),

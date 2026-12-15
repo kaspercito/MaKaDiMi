@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.kaspercito.makadimi.ui.component
 
 import androidx.compose.foundation.clickable
@@ -32,6 +34,7 @@ import com.kaspercito.domain.mediaservice.handler.PlaylistType
 import com.kaspercito.domain.mediaservice.handler.QueueData
 import com.kaspercito.domain.repository.SongRepository
 import com.kaspercito.domain.utils.*
+import com.kaspercito.makadimi.ui.icon.Tune
 import com.kaspercito.makadimi.ui.icon.LibraryMusic
 import com.kaspercito.makadimi.ui.icon.GraphicEq
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
@@ -177,32 +180,24 @@ internal fun CatalogButton(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it.take(160); limit = PageSize; failed = false },
-                    label = { Text(stringResource(Res.string.catalog_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CatalogScope.entries.forEach { option ->
-                        val label = option.labelResource()
-                        FilterChip(scope == option, {
-                            scope = option
-                            limit = PageSize
-                            failed = false
-                        }, { Text(stringResource(label)) })
-                    }
+                MusicSearch(query, stringResource(Res.string.catalog_hint), Modifier.fillMaxWidth()) {
+                    query = it.take(160)
+                    limit = PageSize
+                    failed = false
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CatalogOrder.entries.forEach { option ->
-                        val label = option.labelResource()
-                        FilterChip(order == option, {
-                            order = option
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MusicMenu(stringResource(Res.string.refine_filter), CatalogScope.entries.map { stringResource(it.labelResource()) },
+                        scope.ordinal, {
+                            scope = CatalogScope.entries[it]
                             limit = PageSize
                             failed = false
-                        }, { Text(stringResource(label)) })
-                    }
+                        }, icon = MaKaDiMiIcons.Tune, compact = true)
+                    MusicMenu(stringResource(Res.string.refine_order), CatalogOrder.entries.map { stringResource(it.labelResource()) },
+                        order.ordinal, {
+                            order = CatalogOrder.entries[it]
+                            limit = PageSize
+                            failed = false
+                        }, compact = true)
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val selected = filter in views
@@ -218,7 +213,7 @@ internal fun CatalogButton(
                         }
                     }) { Text(stringResource(if (selected) Res.string.studio_remove_view else Res.string.studio_save_view)) }
                     views.forEach { view ->
-                        FilterChip(selected = view == filter, onClick = {
+                        FilterChip(shape = androidx.compose.foundation.shape.CircleShape, selected = view == filter, onClick = {
                             query = view.text
                             scope = view.scope
                             order = view.order

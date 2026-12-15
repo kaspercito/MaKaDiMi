@@ -1,5 +1,8 @@
 package com.kaspercito.makadimi.ui.screen.home
 
+import com.kaspercito.makadimi.ui.component.MusicPill
+import com.kaspercito.makadimi.ui.icon.Download
+import makadimi.composeapp.generated.resources.catalog_downloads
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -109,15 +111,10 @@ fun RecentlySongsScreen(
             }
 
             item {
-                FilterChip(
-                    selected = downloadedOnly,
-                    onClick = {
-                        selectionState.exit()
-                        viewModel.setDownloadedOnly(!downloadedOnly)
-                    },
-                    label = { Text(stringResource(Res.string.downloaded)) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                MusicPill(stringResource(Res.string.catalog_downloads), downloadedOnly, {
+                    selectionState.exit()
+                    viewModel.setDownloadedOnly(!downloadedOnly)
+                }, Modifier.padding(horizontal = 16.dp), icon = MaKaDiMiIcons.Download)
             }
 
             items(

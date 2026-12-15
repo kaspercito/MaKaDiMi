@@ -1,5 +1,7 @@
 package com.kaspercito.makadimi.ui.screen.library
 
+import com.kaspercito.makadimi.ui.component.MusicMenu
+import com.kaspercito.makadimi.ui.icon.LibraryMusic
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandHorizontally
@@ -408,24 +410,11 @@ fun LibraryScreen(
                             }) { Text(stringResource(Res.string.playlist_offline_favorites)) }
                         }
                         if (folders.isNotEmpty()) {
-                            var open by remember { mutableStateOf(false) }
-                            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                                androidx.compose.material3.FilledTonalButton(onClick = { open = true }) {
-                                    Text(activeFolder ?: stringResource(Res.string.playlist_all_folders))
-                                }
-                                androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                                    androidx.compose.material3.DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.playlist_all_folders)) },
-                                        onClick = { selectedFolder = null; open = false },
-                                    )
-                                    folders.forEach { folder ->
-                                        androidx.compose.material3.DropdownMenuItem(
-                                            text = { Text(folder) },
-                                            onClick = { selectedFolder = folder; open = false },
-                                        )
-                                    }
-                                }
-                            }
+                            val all = stringResource(Res.string.playlist_all_folders)
+                            MusicMenu(all, listOf(all) + folders,
+                                activeFolder?.let { folders.indexOf(it) + 1 } ?: 0,
+                                { selectedFolder = folders.getOrNull(it - 1) },
+                                Modifier.padding(horizontal = 16.dp), icon = MaKaDiMiIcons.LibraryMusic)
                         }
                     },
                     onScrolling = onScrolling,

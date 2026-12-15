@@ -1,5 +1,20 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.kaspercito.makadimi.ui.screen.library
 
+import com.kaspercito.makadimi.ui.component.MusicPill
+import com.kaspercito.makadimi.ui.component.MusicMenu
+import com.kaspercito.makadimi.ui.icon.History
+import com.kaspercito.makadimi.ui.icon.FavoriteBorder
+import makadimi.composeapp.generated.resources.catalog_clear
+import makadimi.composeapp.generated.resources.refine_order
+import makadimi.composeapp.generated.resources.refine_default
+import makadimi.composeapp.generated.resources.catalog_listening
+import makadimi.composeapp.generated.resources.catalog_az
+import makadimi.composeapp.generated.resources.catalog_za
+import makadimi.composeapp.generated.resources.older_first
+import makadimi.composeapp.generated.resources.refine_week
+import makadimi.composeapp.generated.resources.catalog_favorites
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import com.kaspercito.makadimi.ui.component.MusicTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -211,6 +225,8 @@ fun LibraryDynamicPlaylistScreen(
             1 -> matches.sortedByDescending { it.downloadedAt }
             2 -> matches.sortedByDescending { it.totalPlayTime }
             3 -> matches.sortedBy { it.title.lowercase() }
+            4 -> matches.sortedByDescending { it.title.lowercase() }
+            5 -> matches.sortedBy { it.downloadedAt }
             else -> matches
         }
     }
@@ -230,33 +246,28 @@ fun LibraryDynamicPlaylistScreen(
         val type = LibraryDynamicPlaylistType.toType(type)
         if (type == LibraryDynamicPlaylistType.Downloaded) {
             item {
-                Text(
-                    text = stringResource(Res.string.download_visible_count, visibleDownloads.size),
-                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = recentDownloadsOnly,
-                        onClick = { recentDownloadsOnly = !recentDownloadsOnly },
-                        label = { Text(stringResource(Res.string.collection_recent_downloads)) },
-                    )
-                    FilterChip(
-                        selected = favoriteDownloadsOnly,
-                        onClick = { favoriteDownloadsOnly = !favoriteDownloadsOnly },
-                        label = { Text(stringResource(Res.string.favorite)) },
-                    )
-                    listOf(Res.string.newer_first, Res.string.most_played, Res.string.title).forEachIndexed { index, label ->
-                        val order = index + 1
-                        FilterChip(
-                            selected = downloadOrder == order,
-                            onClick = { downloadOrder = if (downloadOrder == order) 0 else order },
-                            label = { Text(stringResource(label)) },
-                        )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.download_visible_count, visibleDownloads.size),
+                            modifier = Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (recentDownloadsOnly || favoriteDownloadsOnly || downloadOrder != 0) {
+                            androidx.compose.material3.TextButton(onClick = {
+                                recentDownloadsOnly = false
+                                favoriteDownloadsOnly = false
+                                downloadOrder = 0
+                            }) { Text(stringResource(Res.string.catalog_clear)) }
+                        }
+                    }
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MusicMenu(stringResource(Res.string.refine_order),
+                            listOf(Res.string.refine_default, Res.string.newer_first, Res.string.catalog_listening,
+                                Res.string.catalog_az, Res.string.catalog_za, Res.string.older_first).map { stringResource(it) },
+                            downloadOrder, { downloadOrder = it }, compact = true)
+                        MusicPill(stringResource(Res.string.refine_week), recentDownloadsOnly,
+                            { recentDownloadsOnly = !recentDownloadsOnly }, icon = MaKaDiMiIcons.History)
+                        MusicPill(stringResource(Res.string.catalog_favorites), favoriteDownloadsOnly,
+                            { favoriteDownloadsOnly = !favoriteDownloadsOnly }, icon = MaKaDiMiIcons.FavoriteBorder)
                     }
                 }
             }
