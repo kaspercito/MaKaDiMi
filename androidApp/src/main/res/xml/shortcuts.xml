@@ -30,4 +30,10 @@
             android:targetPackage="com.makadimi.app"
             android:action="com.kaspercito.makadimi.action.LIBRARY" />
     </shortcut>
+    <shortcut android:shortcutId="daily" android:enabled="true"
+        android:icon="@drawable/monochrome" android:shortcutShortLabel="@string/shortcut_daily">
+        <intent android:targetClass="com.kaspercito.makadimi.MainActivity"
+            android:targetPackage="com.makadimi.app" android:action="android.intent.action.VIEW"
+            android:data="makadimi://daily" />
+    </shortcut>
 </shortcuts>

@@ -1,6 +1,35 @@
 use jni::{objects::{JByteBuffer, JDoubleArray, JObject}, sys::jboolean, JNIEnv};
 
+// Process both sides of a frame together. Keep the JNI state layout so Kotlin
+// can take over between blocks without losing the two delays per band.
+#[inline(always)]
+fn stage(x: f64, k: &[f64], s: &mut [f64]) -> f64 {
+    let y = k[0]*x + k[1]*s[0] + k[2]*s[1] - k[3]*s[2] - k[4]*s[3];
+    s[1] = s[0];
+    s[0] = x;
+    s[3] = s[2];
+    s[2] = y;
+    y
+}
+
 fn filter(input: &[u8], output: &mut [u8], gain: f64, coeff: &[f64; 50], state: &mut [f64]) {
+    if state.len() != 80 {
+        return filter_interleaved(input, output, gain, coeff, state);
+    }
+    let (left, right) = state.split_at_mut(40);
+    for (src, dst) in input.chunks_exact(4).zip(output.chunks_exact_mut(4)) {
+        let mut l = i16::from_le_bytes([src[0], src[1]]) as f64 * gain;
+        let mut r = i16::from_le_bytes([src[2], src[3]]) as f64 * gain;
+        for ((k, ls), rs) in coeff.chunks_exact(5).zip(left.chunks_exact_mut(4)).zip(right.chunks_exact_mut(4)) {
+            l = stage(l, k, ls);
+            r = stage(r, k, rs);
+        }
+        dst[..2].copy_from_slice(&(l as i16).to_le_bytes());
+        dst[2..].copy_from_slice(&(r as i16).to_le_bytes());
+    }
+}
+
+fn filter_interleaved(input: &[u8], output: &mut [u8], gain: f64, coeff: &[f64; 50], state: &mut [f64]) {
     let channels = state.len() / 40;
     for (i, (src, dst)) in input.chunks_exact(2).zip(output.chunks_exact_mut(2)).enumerate() {
         let ch = i % channels;
@@ -50,6 +79,24 @@ pub extern "system" fn Java_com_kaspercito_media3_audio_PulseEq_render(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn stereo_matches_interleaved_across_curve_changes() {
+        let mut reference = [0.; 80];
+        let mut actual = reference;
+        for n in [4usize, 1024, 4100] {
+            let input: Vec<u8> = (0..n).map(|i| (i * 53 + 17) as u8).collect();
+            let mut expected = vec![0; n];
+            let mut out = vec![0; n];
+            let mut curve = [0.; 50];
+            for k in curve.chunks_exact_mut(5) {
+                k.copy_from_slice(&[0.94, n as f64 / 100000., -0.01, -0.08, 0.02]);
+            }
+            filter_interleaved(&input, &mut expected, 0.82, &curve, &mut reference);
+            filter(&input, &mut out, 0.82, &curve, &mut actual);
+            assert_eq!(expected, out);
+            assert_eq!(reference, actual);
+        }
+    }
     #[test]
     fn stereo_history_survives_blocks_without_bleed() {
         let mut k = [0.;50];

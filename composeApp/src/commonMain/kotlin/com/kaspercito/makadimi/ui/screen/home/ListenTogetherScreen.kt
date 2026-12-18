@@ -411,6 +411,14 @@ private fun ColumnScope.WorkArea(
 
             CodeInput(codeInput, viewModel::onRoomCodeChange)
             RoomScanner(viewModel::onRoomCodeChange)
+            val clipboard = LocalClipboardManager.current
+            var invalid by remember { mutableStateOf(false) }
+            androidx.compose.material3.TextButton({
+                val pasted = clipboard.getText()?.text?.trim().orEmpty().substringAfterLast(' ')
+                invalid = !pasted.matches(Regex("[A-Za-z0-9]{8}"))
+                if (!invalid) viewModel.onRoomCodeChange(pasted)
+            }) { Text(stringResource(Res.string.social_paste)) }
+            if (invalid) Text(stringResource(Res.string.social_invalid), color = MaterialTheme.colorScheme.error)
 
             SecondaryButton(
                 text = stringResource(Res.string.lt_join_room),
@@ -893,9 +901,9 @@ private fun Members(
                             text =
                                 when {
                                     member.userId == selfId -> stringResource(Res.string.lt_you)
-                                    member.isBuffering -> "loading…"
-                                    member.isConnected -> "in sync"
-                                    else -> "disconnected"
+                                    member.isBuffering -> stringResource(Res.string.social_buffer)
+                                    member.isConnected -> stringResource(Res.string.social_sync)
+                                    else -> stringResource(Res.string.social_lost)
                                 },
                             style = typo().bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -999,7 +999,8 @@ internal class DataStoreManagerImpl(
 
     override val themeColorSource =
         settingsDataStore.data.map { preferences ->
-            preferences[THEME_COLOR_SOURCE] ?: DataStoreManager.THEME_COLOR_DEFAULT
+            preferences[THEME_COLOR_SOURCE]?.takeUnless { it == DataStoreManager.THEME_COLOR_DOOMSDAY }
+                ?: DataStoreManager.THEME_COLOR_DEFAULT
         }
 
     override suspend fun setThemeColorSource(source: String) {

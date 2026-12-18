@@ -20,6 +20,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
 import makadimi.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,6 +33,116 @@ internal data class RemoteSong(val id: String, val title: String, val artist: St
         listOf(Thumbnail(360, "https://i.ytimg.com/vi/$id/hqdefault.jpg", 480)),
         title, id, null, null, null, null)
 }
+internal data class SharedTaste(
+    val shared: List<RemoteSong>,
+    val discoveries: List<RemoteSong>,
+    val artists: List<String>,
+    val blend: List<RemoteSong>,
+) {
+    val percent: Int get() = if (blend.isEmpty()) 0 else (shared.size * 100 + blend.size / 2) / blend.size
+}
+
+internal fun sharedTaste(mine: List<RemoteSong>, theirs: List<RemoteSong>): SharedTaste {
+    val a = mine.distinctBy { it.id }
+    val b = theirs.distinctBy { it.id }
+    val mineIds = a.map { it.id }.toSet()
+    val theirIds = b.map { it.id }.toSet()
+    // A credit is a whole string. Splitting commas would break some artist names.
+    val credits = b.map { it.artist.trim().lowercase() }.toSet()
+    val artists = a.map { it.artist.trim() }.filter { it.isNotBlank() && it.lowercase() in credits }
+        .distinctBy { it.lowercase() }
+    val blend = (0 until maxOf(a.size, b.size)).flatMap { i ->
+        listOfNotNull(a.getOrNull(i), b.getOrNull(i))
+    }.distinctBy { it.id }
+    return SharedTaste(a.filter { it.id in theirIds }, b.filterNot { it.id in mineIds }, artists, blend)
+}
+
+private const val BLEND_KEY = "match_saved_v1"
+
+@Composable
+private fun LocalBlend(player: SharedViewModel, proposed: List<RemoteSong>? = null) {
+    val store = koinInject<DataStoreManager>()
+    val scope = rememberCoroutineScope()
+    val raw by remember(store) { store.getString(BLEND_KEY) }.collectAsState(null)
+    val saved = remember(raw) {
+        runCatching { Json.decodeFromString<List<RemoteSong>>(raw.orEmpty()) }
+            .getOrDefault(emptyList()).filter { it.valid() }.distinctBy { it.id }.take(32)
+    }
+    var failed by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf(false) }
+    fun update(list: List<RemoteSong>) {
+        scope.launch {
+            try {
+                store.putString(BLEND_KEY, if (list.isEmpty()) "" else Json.encodeToString(list))
+                failed = false
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { failed = true }
+        }
+    }
+    if (proposed != null) {
+        OutlinedButton({
+            if (saved.isEmpty()) update(proposed) else pending = true
+        }, enabled = proposed != saved) {
+            Text(stringResource(if (proposed == saved) Res.string.blend_saved else Res.string.blend_save))
+        }
+    } else if (saved.isNotEmpty()) {
+        Text(stringResource(Res.string.blend_saved) + " · " + saved.size, style = MaterialTheme.typography.titleMedium)
+        Text(saved.take(3).joinToString(" · ") { it.title }, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            FilledTonalButton({ player.addListToQueue(ArrayList(saved.map { it.track() })) }) {
+                Text(stringResource(Res.string.add_to_queue))
+            }
+            TextButton({ pending = true }) { Text(stringResource(Res.string.studio_clear)) }
+        }
+    }
+    if (failed) Text(stringResource(Res.string.studio_write_error), color = MaterialTheme.colorScheme.error)
+    if (pending) AlertDialog(
+        onDismissRequest = { pending = false },
+        title = { Text(stringResource(if (proposed == null) Res.string.blend_delete else Res.string.blend_replace)) },
+        confirmButton = { TextButton({ update(proposed.orEmpty()); pending = false }) { Text(stringResource(Res.string.blend_confirm)) } },
+        dismissButton = { TextButton({ pending = false }) { Text(stringResource(Res.string.catalog_close)) } },
+    )
+}
+
+@Composable
+private fun TasteCard(mine: List<RemoteSong>, theirs: List<RemoteSong>, player: SharedViewModel) {
+    val report = remember(mine, theirs) { sharedTaste(mine, theirs) }
+    val colors = MaterialTheme.colorScheme
+    var explore by remember(report) { mutableStateOf(report.shared.isEmpty()) }
+    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), color = colors.surfaceContainerHigh) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("MaKa Match", style = MaterialTheme.typography.titleLarge)
+            Text(report.percent.toString() + "%", style = MaterialTheme.typography.displaySmall, color = colors.primary)
+            LinearProgressIndicator(progress = { report.percent / 100f }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(Res.string.match_ratio, report.shared.size, report.blend.size),
+                style = MaterialTheme.typography.bodyMedium)
+            if (report.artists.isNotEmpty()) Text(stringResource(Res.string.match_artists) + " · " +
+                report.artists.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.kaspercito.makadimi.ui.component.MusicPill(stringResource(Res.string.match_same), !explore, { explore = false })
+                com.kaspercito.makadimi.ui.component.MusicPill(stringResource(Res.string.match_new), explore, { explore = true })
+            }
+            val items = if (explore) report.discoveries else report.shared
+            if (items.isEmpty()) Text(stringResource(if (explore) Res.string.match_none_new else Res.string.match_none_same))
+            items.forEach { song ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(song.artist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+                    }
+                    IconButton({ player.addListToQueue(arrayListOf(song.track())) }) {
+                        Icon(MaKaDiMiIcons.PlaylistAdd, stringResource(Res.string.add_to_queue) + " · " + song.title)
+                    }
+                }
+            }
+            LocalBlend(player, report.blend)
+            Button({ player.addListToQueue(ArrayList(report.blend.map { it.track() })) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.peer_blend) + " · " + report.blend.size, color = colors.onPrimary)
+            }
+        }
+    }
+}
+
 @Serializable
 internal data class RemoteFrame(val kind: String, val text: String = "", val number: Int = 0,
     val songs: List<RemoteSong> = emptyList())
@@ -52,6 +165,7 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
         if (failure) Text(stringResource(Res.string.peer_error), color = MaterialTheme.colorScheme.error)
         if (com.kaspercito.makadimi.getPlatform() == com.kaspercito.makadimi.Platform.Desktop) Button({ invite = null; running = true }) { Text(stringResource(Res.string.peer_host)) }
         PeerScanner { invite = it; running = true }
+        LocalBlend(player)
         return
     }
     DisposableEffect(owner) {
@@ -102,7 +216,7 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
     fun post(s: String) {
         if (s.isNotBlank() && pipe.trySend(RemoteFrame("chat", s.take(180))).isSuccess) {
             chat = (chat + "$me · $s").takeLast(12)
-            message = ""
+            if (s == message) message = ""
         }
     }
     LaunchedEffect(Unit) {
@@ -191,14 +305,7 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
     if (theirPicks.isNotEmpty()) {
         Text(stringResource(Res.string.peer_inbox) + " · " + theirPicks.size)
         if (myPicks.isNotEmpty()) {
-            val common = myPicks.map { it.id }.intersect(theirPicks.map { it.id }.toSet())
-            Text(stringResource(Res.string.peer_match) + " · " + common.size + " / " + minOf(myPicks.size, theirPicks.size))
-            OutlinedButton({
-                val blend = (0 until maxOf(myPicks.size, theirPicks.size)).flatMap { i ->
-                    listOfNotNull(myPicks.getOrNull(i), theirPicks.getOrNull(i))
-                }.distinctBy { it.id }
-                player.addListToQueue(ArrayList(blend.map { it.track() }))
-            }) { Text(stringResource(Res.string.peer_blend)) }
+            TasteCard(myPicks, theirPicks, player)
         }
     }
     val current = own

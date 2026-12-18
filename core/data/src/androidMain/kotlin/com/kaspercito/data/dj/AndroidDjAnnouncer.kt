@@ -10,6 +10,9 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import com.kaspercito.domain.data.player.GenericMediaItem
 import com.kaspercito.domain.dj.DjSession
+import com.kaspercito.domain.dj.DjVoice
+import com.kaspercito.domain.dj.freshComment
+import com.kaspercito.domain.dj.localComment
 import com.kaspercito.domain.manager.DataStoreManager
 import com.kaspercito.domain.mediaservice.player.MediaPlayerInterface
 import com.kaspercito.logger.Logger
@@ -88,6 +91,8 @@ internal class AndroidDjAnnouncer(
 
     @Volatile
     private var prepared: Prepared? = null
+    private var commentJob: Job? = null
+    private var previousTrack: String? = null
     private var prepareJob: Job? = null
     private var speakJob: Job? = null
     private var sinceLastComment = 0
@@ -141,6 +146,8 @@ internal class AndroidDjAnnouncer(
 
     /** Corta la voz actual y descarta lo preparado (DJ apagado). */
     private fun shutUp() {
+        commentJob?.cancel()
+        previousTrack = null
         prepareJob?.cancel()
         prepared = null
         sinceLastComment = 0
@@ -151,13 +158,17 @@ internal class AndroidDjAnnouncer(
     private fun remember(line: String) {
         synchronized(recentLines) {
             recentLines.addLast(line)
-            while (recentLines.size > 4) recentLines.removeFirst()
+            while (recentLines.size > 12) recentLines.removeFirst()
         }
     }
 
     private fun recentSnapshot(): List<String> = synchronized(recentLines) { recentLines.toList() }
 
     private suspend fun onTrackStarted(item: GenericMediaItem) {
+        commentJob?.cancel()
+        speakJob?.cancel()
+        val prior = previousTrack
+        previousTrack = describe(item)
         val ready = prepared
         prepared = null
         prepareJob?.cancel()
@@ -171,26 +182,17 @@ internal class AndroidDjAnnouncer(
         if (ready != null && ready.forMediaId == item.mediaId) {
             sinceLastComment = 0
             introPending = false
-            speak(ready.text, ready.clip)
+            speak(item.mediaId, ready.text, ready.clip)
         } else if (introPending) {
             // Primera canción con el DJ encendido: saluda y la presenta (no hay comentario preparado).
             introPending = false
             sinceLastComment = 0
-            scope.launch(Dispatchers.IO) { introFor(item) }
+            announce(item, null, true)
         } else {
             sinceLastComment++
             if (sinceLastComment >= everyTracks) {
                 sinceLastComment = 0
-                val spanish = dataStoreManager.language.first().startsWith("es")
-                val title = item.metadata.title.orEmpty()
-                val artist = item.metadata.artist.orEmpty()
-                val line = when {
-                    title.isBlank() -> if (spanish) "Seguimos con música para ti." else "Here’s the next track for you."
-                    artist.isBlank() -> if (spanish) "Ahora suena $title." else "Up next, $title."
-                    spanish -> "Ahora te dejo con $artist, con una que vale la pena volver a escuchar: $title."
-                    else -> "Let’s keep it going with $artist. Here’s $title."
-                }
-                speak(line)
+                announce(item, prior, false)
             }
         }
         val justPlayed = describe(item)
@@ -221,49 +223,39 @@ internal class AndroidDjAnnouncer(
             Logger.w(TAG, "No hay siguiente canción en la cola; este turno el DJ no comenta")
             return
         }
-        val nextDescription = describe(next) ?: return
-        val languageCode = runCatching { dataStoreManager.language.first().take(2) }.getOrDefault("es").ifBlank { "es" }
-        val languageName = Locale.forLanguageTag(languageCode).getDisplayLanguage(Locale.ENGLISH)
-
-        val line =
-            aiClient.djLine(previous, nextDescription, languageName, taste = DjSession.tasteProfile, avoid = recentSnapshot()).getOrElse {
-                Logger.w(TAG, "La IA no pudo escribir el comentario: ${it.message}")
-                return
-            }
-        val spoken = sanitize(line)
-        if (spoken.isEmpty()) return
-        remember(spoken)
-        // La voz neuronal se genera ya, durante la canción anterior, para que no haya espera al hablar.
-        prepared = Prepared(next.mediaId, spoken, synthesizeWithNotice(spoken))
+        val spoken = commentary(next, previous, false)
+        val clip = synthesizeWithNotice(spoken)
+        if (kotlinx.coroutines.currentCoroutineContext()[Job]?.isActive == true) {
+            prepared = Prepared(next.mediaId, spoken, clip)
+        }
     }
 
-    private suspend fun introFor(item: GenericMediaItem) {
-        val languageCode = runCatching { dataStoreManager.language.first().take(2) }.getOrDefault("es").ifBlank { "es" }
+    private suspend fun commentary(item: GenericMediaItem, previous: String?, intro: Boolean): String {
+        val language = dataStoreManager.language.first().take(2).lowercase().ifBlank { "es" }
+        val recent = recentSnapshot()
         val description = describe(item)
-        if (description == null) {
-            // La canción aún no trae título: se saluda igual en vez de quedarse mudo.
-            Logger.w(TAG, "Intro sin título de canción; se usa el saludo local")
-            speak(fallbackIntro(item, languageCode))
-            return
-        }
-        showToast("DJ MaKa: preparando el saludo…")
-        val languageName = Locale.forLanguageTag(languageCode).getDisplayLanguage(Locale.ENGLISH)
-        val line =
-            aiClient.djLine(null, description, languageName, localTime = localTimeLabel(), taste = DjSession.tasteProfile, avoid = recentSnapshot()).getOrElse {
-                Logger.w(TAG, "La IA no pudo escribir la intro: ${it.message}")
-                // Antes se quedaba mudo sin decir nada. Ahora se avisa del motivo y se saluda igual.
-                showToast("DJ: la IA falló (${it.message?.take(90) ?: "sin detalle"}). Revisa tu API key y modelo en Ajustes.")
-                speak(fallbackIntro(item, languageCode))
-                return
+        val generated = if (description == null || (!intro && previous == null)) null else {
+            withTimeoutOrNull(if (intro) 6000L else 12000L) {
+                aiClient.djLine(previous, description, Locale.forLanguageTag(language).getDisplayLanguage(Locale.ENGLISH),
+                    localTime = localTimeLabel(), taste = DjSession.tasteProfile, avoid = recent.takeLast(5)).getOrNull()
             }
-        val spoken = sanitize(line, max = 420)
-        if (spoken.isNotEmpty()) {
-            remember(spoken)
-            speak(spoken)
+        }
+        val line = generated?.let { sanitize(it, 420) }
+        if (line != null && freshComment(line, recent)) return line
+        return sanitize(localComment(item.metadata.title.orEmpty(), item.metadata.artist.orEmpty(), intro, language == "es", recent))
+    }
+
+    private fun announce(item: GenericMediaItem, previous: String?, intro: Boolean) {
+        commentJob = scope.launch(Dispatchers.IO) {
+            val line = commentary(item, previous, intro)
+            if (nowPlaying.value?.mediaId == item.mediaId && dataStoreManager.aiDj.first() == DataStoreManager.TRUE) {
+                speak(item.mediaId, line)
+            }
         }
     }
 
     private fun speak(
+        mediaId: String,
         text: String,
         clip: SpeechClip? = null,
     ) {
@@ -273,13 +265,12 @@ internal class AndroidDjAnnouncer(
                 // Voz neuronal: se genera mientras la canción carga y ANTES de bajar la música, para no
                 // dejarla atenuada mientras se espera al audio.
                 val voiceClip = clip ?: synthesizeWithNotice(text)
-                // La intro puede estar lista antes de que la canción arranque del todo: se espera un poco.
-                // La canción llega por streaming y puede tardar en sonar: se espera hasta 20 s y, si aun así
-                // no ha arrancado, se habla igualmente en vez de quedarse mudo.
+                if (voiceClip == null && dataStoreManager.getString(DjVoice.SYSTEM).first() != "1") return@launch
                 withTimeoutOrNull(PLAYBACK_WAIT_MS) {
                     while (!isPlaying()) delay(150)
                 }
-                if (isSleepTimerActive()) return@launch
+                if (!isPlaying() || nowPlaying.value?.mediaId != mediaId || isSleepTimerActive()) return@launch
+                remember(text)
                 if (dataStoreManager.aiDj.first() != DataStoreManager.TRUE) return@launch
                 var ducked = false
                 try {
@@ -366,19 +357,14 @@ internal class AndroidDjAnnouncer(
             }
     }
 
-    /** Genera la voz neuronal; si falla, avisa una vez por sesión y el DJ sigue con la voz del teléfono. */
+    /** Genera la voz neuronal; si falla, respeta la preferencia de respaldo. */
     private suspend fun synthesizeWithNotice(text: String): SpeechClip? {
         val languageCode = runCatching { dataStoreManager.language.first().take(2) }.getOrDefault("es").ifBlank { "es" }
         val clip = neuralVoice.synthesize(text, languageCode)
         val problem = neuralVoice.lastError
         if (clip == null && !voiceProblemShown) {
-            if (neuralVoice.dailyQuotaExhausted) {
-                voiceProblemShown = true
-                showToast("DJ: se acabó la cuota diaria de la voz natural (Gemini). Sigo con la voz del teléfono; se renueva en la madrugada.")
-            } else if (problem != null) {
-                voiceProblemShown = true
-                showToast("DJ: la voz natural falló ($problem). Uso la voz del teléfono.")
-            }
+            voiceProblemShown = true
+            showToast(if (problem == null) "DJ: sin voz neuronal configurada." else "DJ: voz neuronal no disponible.")
         }
         return clip
     }
@@ -513,25 +499,6 @@ internal class AndroidDjAnnouncer(
         player.sleepFadeFactor = 1f
     }
 
-    /** Saludo local (sin IA) para cuando la IA no responde: así el DJ nunca arranca en silencio. */
-    private fun fallbackIntro(
-        item: GenericMediaItem,
-        languageCode: String,
-    ): String {
-        val title = item.metadata.title?.takeIf { it.isNotBlank() }
-        val artist = item.metadata.artist?.takeIf { it.isNotBlank() }
-        val song = listOfNotNull(title, artist).joinToString(", de ").ifBlank { null }
-        return if (languageCode == "es") {
-            "Hola, soy DJ MaKa y arrancamos la sesión" + (song?.let { " con $it" } ?: "") + ". Sube ese volumen."
-        } else {
-            "Hey, it's DJ MaKa and we're kicking off the session" + (song?.let { " with $it" } ?: "") + ". Turn it up."
-        }
-    }
-
-    /**
-     * Los avisos del DJ ("preparando el saludo", errores de voz o de la IA...) ya no se muestran en pantalla:
-     * solo se escriben en el log. El DJ sigue funcionando igual y cae a la voz del teléfono si algo falla.
-     */
     @Suppress("RedundantSuspendModifier")
     private suspend fun showToast(message: String) {
         Logger.i(TAG, message)

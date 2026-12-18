@@ -83,6 +83,12 @@ internal suspend fun personalMix(mode: Int, repo: SongRepository, history: Analy
             list.none { it.durationSecond > 0 && it.listenedSecond >= it.durationSecond * .85 }
     }.keys
     val songs = repo.getDownloadedSongs().first().orEmpty().filter { it.videoId !in blocked }
+    if (mode == 4) {
+        // Stable order with unchanged downloads and exclusions. Rotate the seed at local midnight.
+        val candidates = songs.sortedBy { it.videoId }
+        return pulseMix(candidates, blocked, emptySet(), limit = 12,
+            random = kotlin.random.Random(now().date.toString().hashCode()))
+    }
     val selected = when (mode) {
         1 -> songs.filter { it.totalPlayTime == 0L && it.videoId !in plays }
         2 -> songs.filter { it.totalPlayTime > 0 && it.videoId !in recent }

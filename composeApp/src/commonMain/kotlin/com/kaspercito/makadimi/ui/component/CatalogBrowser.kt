@@ -292,6 +292,10 @@ private fun CatalogScope.labelResource() = when (this) {
     CatalogScope.Unplayed -> Res.string.catalog_unplayed
     CatalogScope.OfflineNew -> Res.string.studio_fresh
     CatalogScope.OfflineLikes -> Res.string.studio_download_likes
+    CatalogScope.OfflineReturn -> Res.string.shelf_revisit
+    CatalogScope.OfflineTwins -> Res.string.shelf_dupes
+    CatalogScope.OfflineMissingArt -> Res.string.shelf_covers
+    CatalogScope.OfflineShort -> Res.string.shelf_short
     CatalogScope.Clean -> Res.string.studio_clean
     CatalogScope.ShortTracks -> Res.string.studio_short_music
     CatalogScope.LongTracks -> Res.string.studio_long_music

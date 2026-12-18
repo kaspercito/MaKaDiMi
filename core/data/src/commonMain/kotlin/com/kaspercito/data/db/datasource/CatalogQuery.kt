@@ -16,6 +16,10 @@ internal fun catalogQuery(filter: CatalogFilter, limit: Int): RoomRawQuery {
             CatalogScope.Unplayed -> add("totalPlayTime = 0")
             CatalogScope.OfflineNew -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND totalPlayTime = 0")
             CatalogScope.OfflineLikes -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND liked = 1")
+            CatalogScope.OfflineReturn -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND totalPlayTime > 0 AND videoId NOT IN (SELECT videoId FROM playback_event WHERE listenedSecond > 0 GROUP BY videoId ORDER BY MAX(timestamp) DESC, videoId LIMIT 40)")
+            CatalogScope.OfflineTwins -> add("downloadState = ${DownloadState.STATE_DOWNLOADED}")
+            CatalogScope.OfflineMissingArt -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND TRIM(COALESCE(thumbnails,'')) = ''")
+            CatalogScope.OfflineShort -> add("downloadState = ${DownloadState.STATE_DOWNLOADED} AND durationSeconds BETWEEN 1 AND 179")
             CatalogScope.Clean -> add("isExplicit = 0")
             CatalogScope.ShortTracks -> add("durationSeconds BETWEEN 1 AND 179")
             CatalogScope.LongTracks -> add("durationSeconds >= 360")
@@ -35,7 +39,15 @@ internal fun catalogQuery(filter: CatalogFilter, limit: Int): RoomRawQuery {
         CatalogOrder.DurationDesc -> "durationSeconds DESC"
         CatalogOrder.LeastPlayed -> "totalPlayTime ASC, inLibrary DESC"
     }
-    return RoomRawQuery("SELECT * FROM song $where ORDER BY $order, videoId ASC LIMIT ?") { statement ->
+    val join = if (filter.scope == CatalogScope.OfflineTwins) """
+        INNER JOIN (
+            SELECT LOWER(TRIM(title)) AS dupTitle, LOWER(TRIM(artistName)) AS dupArtist, durationSeconds AS dupLength
+            FROM song WHERE downloadState = ${DownloadState.STATE_DOWNLOADED} AND durationSeconds > 0
+            AND TRIM(title) <> '' AND TRIM(artistName) NOT IN ('','[]')
+            GROUP BY LOWER(TRIM(title)), LOWER(TRIM(artistName)), durationSeconds HAVING COUNT(*) > 1
+        ) AS twins ON LOWER(TRIM(title)) = dupTitle AND LOWER(TRIM(artistName)) = dupArtist AND durationSeconds = dupLength
+    """ else ""
+    return RoomRawQuery("SELECT song.* FROM song $join $where ORDER BY $order, videoId ASC LIMIT ?") { statement ->
         var index = 1
         tokens.forEach {
             val pattern = "%" + it.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"

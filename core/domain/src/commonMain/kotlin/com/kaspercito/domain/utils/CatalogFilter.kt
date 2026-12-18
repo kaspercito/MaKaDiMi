@@ -3,7 +3,7 @@ package com.kaspercito.domain.utils
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class CatalogScope { All, Favorites, Downloads, Unplayed, OfflineNew, OfflineLikes, Clean, ShortTracks, LongTracks }
+enum class CatalogScope { All, Favorites, Downloads, Unplayed, OfflineNew, OfflineLikes, Clean, ShortTracks, LongTracks, OfflineReturn, OfflineTwins, OfflineMissingArt, OfflineShort }
 
 @Serializable
 enum class CatalogOrder { Recent, TitleAscending, TitleDescending, ListeningTime, Oldest, DurationAsc, DurationDesc, LeastPlayed }

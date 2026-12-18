@@ -433,7 +433,10 @@ internal class MediaServiceHandlerImpl(
                 dataStoreManager.equalizerEnabled,
                 dataStoreManager.equalizerBands,
                 dataStoreManager.equalizerPreamp,
-            ) { type, enabled, bands, preamp -> Triple(enabled == TRUE && type != DataStoreManager.EQUALIZER_TYPE_SYSTEM, bands, preamp) }
+                com.kaspercito.domain.data.player.outputCurve(player.audioOutputs, dataStoreManager),
+            ) { type, enabled, bands, preamp, route ->
+                Triple(enabled == TRUE && type != DataStoreManager.EQUALIZER_TYPE_SYSTEM, route?.bands?.joinToString(",") ?: bands, route?.preamp ?: preamp)
+            }
                 .distinctUntilChanged()
                 .collect { (enabled, bands, preamp) ->
                     // Switched off sends a flat curve rather than skipping the call: the filter
@@ -650,7 +653,11 @@ internal class MediaServiceHandlerImpl(
                                 rpcSenderJob =
                                     coroutineScope.launch(Dispatchers.IO) {
                                         var lastHandledSeq = 0L
-                                        rpcSnapshotFlow.filterNotNull().collectLatest { snap ->
+                                        rpcSnapshotFlow.filterNotNull().combine(
+                                            dataStoreManager.getString(com.kaspercito.domain.extension.SEASON_KEY)
+                                                .map { it == com.kaspercito.domain.extension.Season.Doom.id }
+                                                .distinctUntilChanged(),
+                                        ) { snapshot, doom -> snapshot to doom }.collectLatest { (snap, doom) ->
                                             if (snap.seq < lastHandledSeq) return@collectLatest
                                             lastHandledSeq = snap.seq
                                             // Drop it if playback stopped meanwhile — e.g. a seek's
@@ -666,7 +673,7 @@ internal class MediaServiceHandlerImpl(
                                                 val rpc = discordRPC ?: return@collectLatest
                                                 val elapsedMs = (System.currentTimeMillis() - snap.createdAtMs).coerceAtLeast(0L)
                                                 val progressMs = snap.progressMs + (elapsedMs * snap.speed).toLong()
-                                                val result = rpc.updateSong(progressMs, snap.durationMs, snap.speed, snap.song)
+                                                val result = rpc.updateSong(progressMs, snap.durationMs, snap.speed, snap.song, doom)
                                                 if (result.isSuccess) return@collectLatest
                                                 val error = result.exceptionOrNull()
                                                 if (error is CancellationException) throw error

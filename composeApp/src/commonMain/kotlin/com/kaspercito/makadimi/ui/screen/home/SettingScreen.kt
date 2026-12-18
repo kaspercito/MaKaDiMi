@@ -269,7 +269,6 @@ import makadimi.composeapp.generated.resources.blog_notification_description
 import makadimi.composeapp.generated.resources.blog_notification_title
 import makadimi.composeapp.generated.resources.buy_me_a_coffee
 import makadimi.composeapp.generated.resources.cancel
-import makadimi.composeapp.generated.resources.theme_color_doomsday
 import makadimi.composeapp.generated.resources.animated_artwork_info
 import makadimi.composeapp.generated.resources.canvas_info
 import makadimi.composeapp.generated.resources.categories_sponsor_block
@@ -854,7 +853,7 @@ fun SettingScreen(
                 }
                 SettingGroup(title = stringResource(Res.string.user_interface)) {
                     StudioControls()
-                    if (com.kaspercito.makadimi.ui.theme.LocalChristmas.current) {
+                    if (com.kaspercito.makadimi.ui.theme.LocalSeason.current != com.kaspercito.domain.extension.Season.Off) {
                         com.kaspercito.makadimi.ui.theme.SnowControls()
                     }
                     val themeModeLabels =
@@ -1042,7 +1041,6 @@ fun SettingScreen(
                     val colorSourceLabels =
                         buildList {
                             add(DataStoreManager.THEME_COLOR_DEFAULT to stringResource(Res.string.theme_color_default))
-                            add(DataStoreManager.THEME_COLOR_DOOMSDAY to stringResource(Res.string.theme_color_doomsday))
                             if (isWallpaperDynamicColorSupported()) {
                                 add(DataStoreManager.THEME_COLOR_WALLPAPER to stringResource(Res.string.theme_color_wallpaper))
                             }
@@ -1709,7 +1707,11 @@ fun SettingScreen(
                         // and the stored bands survive the switch, so turning it back on returns to
                         // the shape the user built rather than to flat.
                         AnimatedVisibility(visible = equalizerEnabled) {
-                            EqualizerSection()
+                            val curveBands by viewModel.equalizerBands.collectAsStateWithLifecycle()
+                            val curvePreamp by viewModel.equalizerPreamp.collectAsStateWithLifecycle()
+                            Column {
+                                OutputSettings(curveBands, curvePreamp) { EqualizerSection() }
+                            }
                         }
                     }
                 }

@@ -49,6 +49,9 @@ import com.kaspercito.makadimi.utils.VersionManager
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import com.kaspercito.makadimi.viewModel.deviceCountryNative
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.inject
 import org.makadimi.crashlytics.pushPlayerError
@@ -58,9 +61,7 @@ import java.util.concurrent.TimeUnit
 
 @Suppress("DEPRECATION")
 class MainActivity : AppCompatActivity() {
-    override fun onResume() {
-        super.onResume()
-        val doom = com.kaspercito.domain.extension.isDoomSeason()
+    private fun syncLauncher(doom: Boolean) {
         val selected = if (doom) "DoomLauncher" else "StandardLauncher"
         val previous = if (doom) "StandardLauncher" else "DoomLauncher"
         val enabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
@@ -160,6 +161,12 @@ class MainActivity : AppCompatActivity() {
     @ExperimentalFoundationApi
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            dataStoreManager.getString(com.kaspercito.domain.extension.SEASON_KEY)
+                .map { it == com.kaspercito.domain.extension.Season.Doom.id }
+                .distinctUntilChanged()
+                .collect { syncLauncher(it) }
+        }
         VersionManager.initialize()
         // Antes de arrancar el servicio, la comprobación de versión o la portada: así ya está decidido el
         // modo offline y el idioma/región del teléfono (sin esperar a un segundo arranque).

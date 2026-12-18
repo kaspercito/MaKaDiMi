@@ -3,4 +3,6 @@
     <string name="shortcut_home">Inicio</string>
     <string name="shortcut_search">Buscar</string>
     <string name="shortcut_library">Biblioteca</string>
+    <string name="shortcut_daily">Mix del día</string>
+    <string name="shortcut_together">Escuchar juntos</string>
 </resources>

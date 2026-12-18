@@ -1,6 +1,9 @@
 package com.kaspercito.makadimi.ui.component
 
 import com.kaspercito.domain.data.entities.SongEntity
+import com.kaspercito.domain.data.entities.analytics.PlaybackEventEntity
+import com.kaspercito.domain.data.player.OutputCurve
+import com.kaspercito.makadimi.ui.screen.home.spaceOrder
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,6 +15,43 @@ class PulseMixTest {
         duration = "3:00", durationSeconds = 180, isAvailable = true, isExplicit = false,
         likeStatus = "", videoType = "", category = null, resultType = null,
     )
+
+    @Test
+    fun profilesRecoverInvalidValues() {
+        assertEquals("sq", spaceOrder("s?sqq", 1))
+        assertEquals("spqd", spaceOrder("", -1))
+        assertEquals("ps", spaceOrder(null, 400))
+    }
+
+    @Test
+    fun curveRejectsCorruptDeviceSettings() {
+        val curve = OutputCurve(List(10) { it.toFloat() }, -3f)
+        assertEquals(curve, OutputCurve.parse(curve.encode()))
+        assertEquals(null, OutputCurve.parse("1,2"))
+        assertEquals(null, OutputCurve.parse(curve.copy(preamp = Float.NaN).encode()))
+        assertEquals(null, OutputCurve.parse(curve.copy(bands = List(10) { 13f }).encode()))
+    }
+
+    @Test
+    fun discoveryPrefersUnheardSongsWhileFamiliarModeRewardsCompletion() {
+        val songs = listOf(song(1), song(2))
+        val events = listOf(PlaybackEventEntity(videoId = "1", durationSecond = 180, listenedSecond = 175))
+        val familiar = djWeights(songs, events, emptyMap(), 23, 0)
+        val explore = djWeights(songs, events, emptyMap(), 23, 2)
+        assertTrue(familiar.getValue("1") > familiar.getValue("2"))
+        assertTrue(explore.getValue("1") < explore.getValue("2"))
+    }
+
+    @Test
+    fun dailyPicksAreStableAndBounded() {
+        val library = List(250) { song(it) }
+        fun pick(seed: Int) = pulseMix(library, setOf("1", "2"), emptySet(), limit = 12, random = Random(seed))
+        val mix = pick(1217)
+        assertEquals(12, mix.size)
+        assertEquals(mix, pick(1217))
+        assertTrue(mix != pick(1218))
+        assertTrue(mix.none { it.videoId in setOf("1", "2") })
+    }
 
     @Test
     fun rotatesArtistsAndSkipsBlockedSongs() {

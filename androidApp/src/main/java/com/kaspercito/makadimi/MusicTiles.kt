@@ -29,6 +29,8 @@ abstract class MusicTile(private val route: String) : TileService() {
 }
 
 class DjTile : MusicTile("dj")
+class DailyMixTile : MusicTile("daily")
+class TogetherTile : MusicTile("together")
 class FavoritesTile : MusicTile("library?type=favorite")
 class OfflineTile : TileService(), KoinComponent {
     private val settings by inject<DataStoreManager>()

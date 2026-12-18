@@ -15,6 +15,7 @@ class DiscordRPC(
         durationMillis: Long,
         playbackSpeed: Float = 1.0f,
         song: SongEntity,
+        doom: Boolean = false,
     ) = runCatching {
         val currentTime = Clock.System.now().toEpochMilliseconds()
 
@@ -29,7 +30,7 @@ class DiscordRPC(
         val songUrl = "https://music.youtube.com/watch?v=${song.videoId}"
         val artists = song.artistName?.filter { it.isNotBlank() }?.joinToString(", ")
         val cover = song.thumbnails?.takeIf { it.isNotBlank() }?.let { RpcImage.ExternalImage(it) }
-        val brand = RpcImage.ExternalImage(if (com.kaspercito.domain.extension.isDoomSeason()) DOOM_ICON else APP_ICON)
+        val brand = RpcImage.ExternalImage(if (doom) DOOM_ICON else APP_ICON)
 
         val delivered = setActivity(
             name = APP_NAME,

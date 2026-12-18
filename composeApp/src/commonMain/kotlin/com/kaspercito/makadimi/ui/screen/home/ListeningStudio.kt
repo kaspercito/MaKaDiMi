@@ -64,7 +64,7 @@ private fun duration(seconds: Long) = if (seconds < 60) "$seconds s" else if (se
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ListeningStudio(
+internal fun ListeningStudio(
     close: () -> Unit,
     start: Int,
     repo: SongRepository = koinInject(),
@@ -78,7 +78,7 @@ private fun ListeningStudio(
     val studioScroll = rememberScrollState()
     LaunchedEffect(tab) { studioScroll.scrollTo(0) }
     var span by remember { mutableIntStateOf(7) }
-    var mode by remember { mutableIntStateOf(0) }
+    var mode by remember { mutableIntStateOf(4) }
     var busy by remember { mutableStateOf(false) }
     var warning by remember { mutableStateOf<String?>(null) }
     val error = stringResource(Res.string.pulse_error)
@@ -88,13 +88,14 @@ private fun ListeningStudio(
         Column(Modifier.fillMaxWidth().verticalScroll(studioScroll).navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val sections = listOf(title, "MaKa Connect", stringResource(Res.string.identify_song))
+                val sections = listOf(title, "MaKa Connect", stringResource(Res.string.identify_song), stringResource(Res.string.pulse_mix))
                 Text(sections[tab], Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 IconButton(close) { Icon(MaKaDiMiIcons.Close, stringResource(Res.string.catalog_close)) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(Res.string.dna_profile, Res.string.dna_connect, Res.string.dna_recognize).forEachIndexed { i, label ->
-                    MusicPill(stringResource(label), tab == i, { tab = i })
+                listOf(0 to Res.string.dna_profile, 3 to Res.string.daily_tab, 1 to Res.string.dna_connect,
+                    2 to Res.string.dna_recognize).forEach { (i, label) ->
+                    MusicPill(stringResource(label), tab == i, { tab = i }, enabled = !busy)
                 }
             }
             if (tab == 1) {
@@ -105,61 +106,110 @@ private fun ListeningStudio(
                 RecognitionPanel()
                 return@Column
             }
-            Text(stringResource(Res.string.dna_history), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(7, 30, 90).forEach { n ->
-                    MusicPill("$n " + stringResource(Res.string.studio_days), span == n, { span = n })
-                }
-            }
-            key(span) {
-                var data by remember { mutableStateOf<ListeningDNA?>(null) }
-                var failure by remember { mutableStateOf(false) }
-                var attempt by remember { mutableIntStateOf(0) }
-                LaunchedEffect(attempt) {
-                    failure = false
-                    try {
-                        data = withContext(Dispatchers.Default) { readDNA(span, repo, history, settings) }
-                    } catch (e: CancellationException) { throw e } catch (_: Exception) { failure = true }
-                }
-                val snapshot = data
-                when {
-                    failure -> TextButton({ attempt++ }) { Text(error + " · " + stringResource(Res.string.retry)) }
-                    snapshot == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                    !snapshot.tracking -> Text(stringResource(Res.string.studio_private))
-                    snapshot.seconds == 0L -> Text(stringResource(Res.string.studio_empty))
-                    else -> Report(snapshot, title, player)
-                }
-            }
-            HorizontalDivider()
-            TimeCapsule(settings, player)
-            HorizontalDivider()
-            Text(stringResource(Res.string.pulse_mix), style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(Res.string.studio_hour, Res.string.studio_new, Res.string.studio_return, Res.string.studio_favs)
-                    .forEachIndexed { index, name ->
-                        MusicPill(stringResource(name), index == mode, { mode = index; warning = null }, enabled = !busy)
+            if (tab == 0) {
+                Text(stringResource(Res.string.dna_history), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(7, 30, 90).forEach { n ->
+                        MusicPill("$n " + stringResource(Res.string.studio_days), span == n, { span = n })
                     }
-            }
-            Text(stringResource(Res.string.studio_mix_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            warning?.let { Text(it, color = cs.error) }
-            Button(
-                onClick = {
-                    busy = true
-                    scope.launch {
+                }
+                key(span, com.kaspercito.makadimi.ui.theme.LocalSeasonDate.current) {
+                    var data by remember { mutableStateOf<ListeningDNA?>(null) }
+                    var failure by remember { mutableStateOf(false) }
+                    var attempt by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(attempt) {
+                        failure = false
                         try {
-                            val tracks = withContext(Dispatchers.Default) { personalMix(mode, repo, history, settings).map { it.toTrack() } }
-                            if (tracks.isEmpty()) { warning = empty; return@launch }
-                            settings.setAiDj(false)
-                            player.startDjSession(tracks.first(), emptyList(), flow { for (track in tracks.drop(1)) emit(track) })
-                            close()
-                        } catch (e: CancellationException) { throw e } catch (_: Exception) { warning = error }
-                        finally { busy = false }
+                            data = withContext(Dispatchers.Default) { readDNA(span, repo, history, settings) }
+                        } catch (e: CancellationException) { throw e } catch (_: Exception) { failure = true }
                     }
-                }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) {
-                if (busy) CircularProgressIndicator(Modifier.size(22.dp))
-                else Text(stringResource(Res.string.pulse_play), color = cs.onPrimary)
+                    val snapshot = data
+                    when {
+                        failure -> TextButton({ attempt++ }) { Text(error + " · " + stringResource(Res.string.retry)) }
+                        snapshot == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        !snapshot.tracking -> Text(stringResource(Res.string.studio_private))
+                        snapshot.seconds == 0L -> Text(stringResource(Res.string.studio_empty))
+                        else -> Report(snapshot, title, player)
+                    }
+                }
+                HorizontalDivider()
+                TimeCapsule(settings, player)
+                return@Column
             }
+            val labels = listOf(Res.string.studio_hour, Res.string.studio_new, Res.string.studio_return,
+                Res.string.studio_favs, Res.string.daily_pick)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(4, 0, 1, 2, 3).forEach { index ->
+                    MusicPill(stringResource(labels[index]), index == mode, { mode = index }, enabled = !busy)
+                }
+            }
+            if (mode == 4) Text(stringResource(Res.string.daily_note), style = MaterialTheme.typography.bodyMedium)
+            var refresh by remember { mutableIntStateOf(0) }
+            val day = com.kaspercito.makadimi.ui.theme.LocalSeasonDate.current
+            key(mode, refresh, day) {
+                var preview by remember { mutableStateOf<List<com.kaspercito.domain.data.entities.SongEntity>?>(null) }
+                var failure by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    warning = null
+                    try {
+                        preview = withContext(Dispatchers.Default) { personalMix(mode, repo, history, settings) }
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { failure = true }
+                }
+                val songs = preview
+                when {
+                    failure || songs?.isEmpty() == true -> {
+                        Text(if (failure) error else empty)
+                        TextButton({ refresh++ }) { Text(stringResource(Res.string.retry)) }
+                    }
+                    songs == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else -> {
+                        var showAll by remember { mutableStateOf(false) }
+                        val seconds = songs.sumOf { it.durationSeconds.toLong().coerceAtLeast(0L) }
+                        val length = if (songs.all { it.durationSeconds > 0 }) " · " + duration(seconds) else ""
+                        Text(stringResource(Res.string.daily_size, songs.size) + length,
+                            style = MaterialTheme.typography.titleMedium, color = cs.primary)
+                        Text(stringResource(Res.string.studio_mix_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        warning?.let { Text(it, color = cs.error) }
+                        Button(
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    try {
+                                        val tracks = songs.map { it.toTrack() }
+                                        settings.setAiDj(false)
+                                        player.startDjSession(tracks.first(), emptyList(), flow { for (track in tracks.drop(1)) emit(track) })
+                                        close()
+                                    } catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { warning = error }
+                                    finally { busy = false }
+                                }
+                            }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        ) {
+                            if (busy) CircularProgressIndicator(Modifier.size(22.dp))
+                            else Text(stringResource(Res.string.pulse_play), color = cs.onPrimary)
+                        }
+                        songs.take(if (showAll) songs.size else 4).forEach { song ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AsyncImage(song.thumbnails, null, contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh))
+                                Column(Modifier.weight(1f)) {
+                                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+                                    Text(song.artistName.orEmpty().joinToString(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                                }
+                                IconButton({ player.addListToQueue(arrayListOf(song.toTrack())) }, enabled = !busy) {
+                                    Icon(MaKaDiMiIcons.PlaylistAdd, stringResource(Res.string.add_to_queue) + " · " + song.title)
+                                }
+                            }
+                        }
+                        if (!showAll && songs.size > 4) TextButton({ showAll = true }) {
+                            Text(stringResource(Res.string.catalog_more))
+                        }
+                    }
+                }
+            }
+
         }
     }
 }

@@ -125,12 +125,16 @@ class AiClient {
                     if (!previous.isNullOrBlank()) {
                         append("Acaba de sonar: ").append(previous).append('\n')
                     } else {
-                        // Sin canción anterior = arranque de la sesión: intro de DJ, un poco más larga.
-                        append("INTRO DE LA SESIÓN (máximo 55 palabras): saluda según la hora local")
-                        if (!localTime.isNullOrBlank()) append(" (").append(localTime).append(')')
-                        append(", preséntate como DJ MaKa, di que hoy pones música pensada para el oyente y ")
-                        append("presenta la primera canción con entusiasmo.\n")
+                        append("Abre la sesión como una conversación que empieza con esta canción. ")
+                        if (!localTime.isNullOrBlank()) append("Hora local: ").append(localTime).append(". ")
+                        append("No repitas la misma presentación de marca.\n")
                     }
+                    append("Enfoque: ").append(listOf(
+                        "Un guiño al título, sin citar la letra.",
+                        "Da paso al artista con una frase breve y una pausa.",
+                        "Relaciona los títulos si encajan. Si no, presenta solo el próximo.",
+                        "Explica la elección con una pista real de los gustos, si la tienes.",
+                    ).random()).append('\n')
                     append("Va a sonar ahora: ").append(next).append('\n')
                     append("Habla como una locutora cercana. Usa un detalle concreto de los títulos, artistas o gustos de arriba si encaja. Evita muletillas como ‘sube el volumen’, ‘joya’ o ‘seguimos con’. No inventes género, año ni una relación. Devuelve solo lo que dirás al aire.")
                 }

@@ -45,7 +45,7 @@ internal class DeepgramVoice(
             if (!configured || text.isBlank()) return@withContext null
             val model =
                 when (languageCode) {
-                    "es" -> ES_MODEL
+                    "es" -> com.kaspercito.domain.dj.DjVoice.selected(dataStoreManager.getString(com.kaspercito.domain.dj.DjVoice.KEY).first()).model
                     "en" -> EN_MODEL
                     else -> return@withContext null
                 }
@@ -107,7 +107,6 @@ internal class DeepgramVoice(
 
     private companion object {
         /** Voz mexicana cálida y expresiva para las intervenciones del DJ. */
-        const val ES_MODEL = "aura-2-olivia-es"
         const val EN_MODEL = "aura-2-thalia-en"
         const val SAMPLE_RATE = 24_000
         const val MAX_CHARS = 1_900

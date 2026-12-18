@@ -3,6 +3,10 @@ import com.kaspercito.domain.manager.MusicOption
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import com.kaspercito.domain.dj.DjVoice
+import com.kaspercito.makadimi.Platform
+import com.kaspercito.makadimi.getPlatform
+import kotlinx.coroutines.flow.map
 import makadimi.composeapp.generated.resources.*
 
 import androidx.compose.animation.core.LinearEasing
@@ -385,11 +389,27 @@ fun DjSheet(
     var message by remember { mutableStateOf<String?>(null) }
     var starting by remember { mutableStateOf(false) }
     var request by remember { mutableStateOf("") }
-    var style by remember { mutableIntStateOf(0) }
+    val styleRaw by remember(dataStoreManager) { dataStoreManager.getString("dj_style_v2") }.collectAsState(null)
+    val discoveryRaw by remember(dataStoreManager) { dataStoreManager.getString("dj_discovery_v2") }.collectAsState(null)
+    val style = styleRaw?.toIntOrNull()?.coerceIn(0, 2) ?: 0
+    val discovery = discoveryRaw?.toIntOrNull()?.coerceIn(0, 2) ?: 1
     val needKeyText = stringResource(Res.string.dj_need_key)
     val noSongsText = stringResource(Res.string.dj_no_songs)
     val emptyMix = stringResource(Res.string.pulse_empty)
     val mixError = stringResource(Res.string.pulse_error)
+    val saveError = stringResource(Res.string.studio_write_error)
+    fun saveOption(key: String, index: String) {
+        scope.launch {
+            try {
+                dataStoreManager.putString(key, index.toString())
+                if (message == saveError) message = null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                message = saveError
+            }
+        }
+    }
     val cs = MaterialTheme.colorScheme
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, shape = LeafShapeLarge) {
@@ -433,11 +453,38 @@ fun DjSheet(
                 supportingText = { Text(stringResource(Res.string.studio_request_note)) },
                 modifier = Modifier.fillMaxWidth(), maxLines = 3,
             )
+            if (getPlatform() == Platform.Android) {
+                val choice by remember(dataStoreManager) { dataStoreManager.getString(DjVoice.KEY) }.collectAsState(null)
+                val backup by remember(dataStoreManager) { dataStoreManager.getString(DjVoice.SYSTEM) }.collectAsState(null)
+                val configured by remember(dataStoreManager) {
+                    dataStoreManager.djVoiceDeepgramKey.map { it.isNotBlank() }
+                }.collectAsState(false)
+                Text(stringResource(if (configured) Res.string.dj_spanish_voice else Res.string.dj_connect_voice))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DjVoice.entries.forEach { voice ->
+                        MusicPill(voice.label, DjVoice.selected(choice) == voice, {
+                            saveOption(DjVoice.KEY, voice.name)
+                        }, enabled = !starting)
+                    }
+                }
+                androidx.compose.material3.FilterChip(backup == "1", {
+                    saveOption(DjVoice.SYSTEM, if (backup == "1") "0" else "1")
+                }, { Text(stringResource(if (backup == "1") Res.string.dj_allow_system else Res.string.dj_neural_only)) })
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(Res.string.studio_relaxed, Res.string.studio_host, Res.string.studio_short).forEachIndexed { i, text ->
-                    androidx.compose.material3.FilterChip(style == i, { style = i }, { Text(stringResource(text)) })
+                    androidx.compose.material3.FilterChip(style == i, { saveOption("dj_style_v2", i.toString()) }, { Text(stringResource(text)) })
                 }
             }
+            Text(stringResource(Res.string.discover_level), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Res.string.discover_known, Res.string.flow_balanced, Res.string.discover_explore).forEachIndexed { i, label ->
+                    MusicPill(stringResource(label), i == discovery, {
+                        saveOption("dj_discovery_v2", i.toString())
+                    }, enabled = !starting)
+                }
+            }
+            Text(stringResource(Res.string.discover_info), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             message?.let {
                 Text(it, color = cs.error, textAlign = TextAlign.Center)
             }
@@ -468,7 +515,7 @@ fun DjSheet(
                                 .map { it.videoId }.toSet()
                             val skipped = events.filter { it.durationSecond >= 60 && it.listenedSecond in 1L..12L }
                                 .groupingBy { it.videoId }.eachCount().filterValues { it >= 2 }.keys - completed
-                            val liked = songRepository.getLikedSongs().first().filterNot { it.videoId in rejected }
+                            val liked = songRepository.getLikedSongs().first().filterNot { it.videoId in rejected || it.videoId in skipped }
                                 .sortedByDescending { it.videoId in completed }
                             val played = songRepository.getMostPlayedSongs().first().filterNot { it.videoId in rejected || it.videoId in skipped }
                                 .sortedByDescending { it.videoId in completed }
@@ -476,6 +523,11 @@ fun DjSheet(
                                 "road trip", "intense workout", "surprise me with adjacent genres and unfamiliar artists")
                                 .getOrNull(mood.toIntOrNull() ?: 0).orEmpty()
                             val direction = buildString {
+                                append(when (discovery) {
+                                    0 -> "Favor familiar artists and their deeper cuts."
+                                    2 -> "Prioritize new artists with related sounds and avoid obvious hits."
+                                    else -> "Balance familiar artists with adjacent discoveries."
+                                })
                                 if (scenario.isNotBlank()) append("\nSession priority: ").append(scenario)
                                 if (request.isNotBlank()) append("\nMusical request: ").append(request.trim())
                             }
@@ -484,11 +536,17 @@ fun DjSheet(
                                 "Energetic radio host. Connect the artists without inventing trivia.",
                                 "One short sentence about the next song, no introduction."
                             )[style]
-                            val recentlyPlayed = songRepository.getRecentSong(100, 0)
-                            val recentIds = recentlyPlayed.take(12).map { it.videoId }.toSet()
-                            val candidates = (played.take(12) + liked).distinctBy { it.videoId }
-                            val fresh = candidates.filterNot { it.videoId in recentIds || it.videoId in skipped }
-                            val seed = fresh.filter { it.videoId in completed }.ifEmpty { fresh }.ifEmpty { candidates }.randomOrNull()
+                            val recentTracks = events.filter { it.listenedSecond > 0 }.map { it.videoId }.distinct()
+                            val recentIds = recentTracks.take(if (discovery == 2) 36 else 12).toSet()
+                            val ratings = dataStoreManager.songRatings.first()
+                            val (weights, seed) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                val candidates = (played.take(12) + liked).distinctBy { it.videoId }
+                                val fresh = candidates.filterNot { it.videoId in recentIds }
+                                val scores = djWeights(liked + played, events, ratings, com.kaspercito.domain.extension.now().hour, discovery)
+                                scores to fresh.ifEmpty { candidates }.maxByOrNull {
+                                    (scores[it.videoId] ?: 0) + kotlin.random.Random.nextInt(24)
+                                }
+                            }
                             if (seed == null) {
                                 message = noSongsText
                                 return@launch
@@ -503,14 +561,14 @@ fun DjSheet(
                             DjSession.suggestionTaste = buildSuggestionTaste(liked, played) + direction
                             // Tus canciones (favoritas y más escuchadas) ancladas a la cola.
                             val own = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                                pulseMix(liked + played, rejected + skipped + seed.videoId, recentIds, limit = 100)
+                                pulseMix(liked + played, rejected + skipped + seed.videoId, recentIds, limit = 100, weights = weights)
                             }
                             val suggestions =
                                 djQueueBuilder.suggestions(
                                     taste = buildSuggestionTaste(liked, played) + direction,
                                     seed = seed.displayName(),
                                     avoidTitles = own.shuffled().take(40).map { it.displayName() },
-                                    avoidIds = (own + recentlyPlayed).map { it.videoId }.toSet() + rejected + skipped,
+                                    avoidIds = own.map { it.videoId }.toSet() + recentTracks.take(100) + rejected + skipped + seed.videoId,
                                 )
                             // Si ya estaba encendido, se apaga un instante para que vuelva a "encenderse" y saludar.
                             if (active) {
@@ -549,8 +607,13 @@ fun DjSheet(
                         try {
                             val tracks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                                 val blocked = dataStoreManager.musicOption(MusicOption.DISLIKED).first().lines().toSet()
-                                val recent = songRepository.getRecentSong(12, 0).map { it.videoId }.toSet()
-                                pulseMix(songRepository.getDownloadedSongs().first().orEmpty(), blocked, recent)
+                                val downloads = songRepository.getDownloadedSongs().first().orEmpty()
+                                val historyRows = if (dataStoreManager.localTrackingEnabled.first() == DataStoreManager.TRUE)
+                                    history.getPlaybackEventsByOffset(0, 200).first() else emptyList()
+                                val recent = historyRows.filter { it.listenedSecond > 0 }.map { it.videoId }.distinct().take(12).toSet()
+                                val weights = djWeights(downloads, historyRows, dataStoreManager.songRatings.first(),
+                                    com.kaspercito.domain.extension.now().hour, discovery)
+                                pulseMix(downloads, blocked, recent, weights = weights)
                                     .map { it.toTrack() }
                             }
                             if (tracks.isEmpty()) {

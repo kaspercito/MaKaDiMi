@@ -122,6 +122,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import makadimi.composeapp.generated.resources.Res
+import makadimi.composeapp.generated.resources.shelf_title
 import makadimi.composeapp.generated.resources.chart
 import makadimi.composeapp.generated.resources.create
 import makadimi.composeapp.generated.resources.downloaded_playlists
@@ -646,6 +647,8 @@ fun LibraryScreen(
                 contentColor = MaterialTheme.colorScheme.onBackground,
             )
         }
+        var smartOpen by remember { mutableStateOf(false) }
+        if (smartOpen) com.kaspercito.makadimi.ui.screen.home.SmartShelf { smartOpen = false }
         val sections = LibraryChipType.entries.filter { type ->
             when (type) {
                 LibraryChipType.YOUTUBE_MIX_FOR_YOU -> false
@@ -662,6 +665,11 @@ fun LibraryScreen(
                 androidx.compose.material3.Icon(MaKaDiMiIcons.KeyboardArrowDown, contentDescription = null)
             }
             androidx.compose.material3.DropdownMenu(expanded = sectionsOpen, onDismissRequest = { sectionsOpen = false }) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.shelf_title)) },
+                    leadingIcon = { androidx.compose.material3.Icon(MaKaDiMiIcons.Tune, null) },
+                    onClick = { sectionsOpen = false; smartOpen = true },
+                )
                 sections.forEach { type ->
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(sectionLabel(type)) },

@@ -82,11 +82,13 @@ private const val TILE_DECODE_PX = 256
 private val ARTIST_TILE_SIZE = 52.dp
 
 private data class SongTile(
+    val videoId: String,
     val artwork: Bitmap?,
     val title: String,
 )
 
 private data class ArtistTile(
+    val channelId: String,
     val artwork: Bitmap?,
     val name: String,
 )
@@ -148,7 +150,7 @@ class ListeningInsightsWidget :
                                 .firstOrNull().orEmpty().associateBy { it.videoId }
                         }
                         topSongs = ranked.mapNotNull { byId[it.videoId] }.take(INSIGHTS_TILE_COUNT).map {
-                            SongTile(context.loadBitmap(it.thumbnails, it.videoId + "INSIGHT", TILE_DECODE_PX), it.title)
+                            SongTile(it.videoId, context.loadBitmap(it.thumbnails, it.videoId + "INSIGHT", TILE_DECODE_PX), it.title)
                         }
                     }
                     if (showArtists) {
@@ -157,7 +159,7 @@ class ListeningInsightsWidget :
                             .mapNotNull { artistRepository.getArtistById(it.channelId).firstOrNull() }
                             .take(INSIGHTS_TILE_COUNT)
                             .map {
-                                ArtistTile(context.loadBitmap(it.thumbnails, it.channelId + "INSIGHT", TILE_DECODE_PX), it.name)
+                                ArtistTile(it.channelId, context.loadBitmap(it.thumbnails, it.channelId + "INSIGHT", TILE_DECODE_PX), it.name)
                             }
                     }
                 }
@@ -223,7 +225,9 @@ class ListeningInsightsWidget :
                         Row(modifier = GlanceModifier.fillMaxWidth()) {
                             topSongs.forEachIndexed { index, tile ->
                                 if (index > 0) Spacer(GlanceModifier.defaultWeight())
-                                Box(contentAlignment = Alignment.BottomStart) {
+                                Box(modifier = GlanceModifier.clickable(actionStartActivity(
+                                    context.openAppIntent("makadimi://watch?v=" + android.net.Uri.encode(tile.videoId)))),
+                                    contentAlignment = Alignment.BottomStart) {
                                     Cover(tile.artwork, tile.title, songSide, 8.dp)
                                     Text(
                                         text = "${index + 1}",
@@ -250,7 +254,9 @@ class ListeningInsightsWidget :
                         Row(modifier = GlanceModifier.fillMaxWidth()) {
                             topArtists.forEachIndexed { index, tile ->
                                 if (index > 0) Spacer(GlanceModifier.defaultWeight())
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(modifier = GlanceModifier.clickable(actionStartActivity(
+                                    context.openAppIntent("makadimi://channel/" + android.net.Uri.encode(tile.channelId)))),
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
                                     // Half the side rounds the square into a circle. Glance only
                                     // applies cornerRadius from API 31; below that it stays square,
                                     // which is the same trade-off the other widgets already make.

@@ -278,6 +278,6 @@ internal class GeminiVoice(
         const val VOICE_NAME = "Sulafat"
 
         /** Indicación de estilo; el texto del DJ va detrás, tal cual. */
-        const val STYLE_PROMPT = "Habla como quien comparte una canción con un amigo: voz cálida, pausas breves y ritmo conversacional. Lee este texto: "
+        const val STYLE_PROMPT = "Interpreta el texto en su idioma. En español usa un acento latinoamericano natural. Hablas a una sola persona al oído, con sonrisa ligera, complicidad y ritmo de radio íntima. Varía la intención, respira en las comas y deja caer el final sin tono de anuncio. Pronuncia los nombres en su idioma. Di únicamente este texto: "
     }
 }

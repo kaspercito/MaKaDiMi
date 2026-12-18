@@ -439,7 +439,10 @@ class JvmMediaPlayerHandlerImpl(
                 dataStoreManager.equalizerEnabled,
                 dataStoreManager.equalizerBands,
                 dataStoreManager.equalizerPreamp,
-            ) { enabled, bands, preamp -> Triple(enabled == TRUE, bands, preamp) }
+                com.kaspercito.domain.data.player.outputCurve(player.audioOutputs, dataStoreManager),
+            ) { enabled, bands, preamp, route ->
+                Triple(enabled == TRUE, route?.bands?.joinToString(",") ?: bands, route?.preamp ?: preamp)
+            }
                 .distinctUntilChanged()
                 .collect { (enabled, bands, preamp) ->
                     // Switched off sends a flat curve rather than skipping the call: the filter

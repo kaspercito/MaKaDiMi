@@ -101,7 +101,8 @@ import com.kaspercito.makadimi.ui.navigation.destination.player.FullscreenDestin
 import com.kaspercito.makadimi.ui.navigation.destination.search.SearchDestination
 import com.kaspercito.makadimi.extension.rememberIsInPipMode
 import com.kaspercito.makadimi.ui.theme.MenuSnow
-import com.kaspercito.makadimi.ui.theme.LocalChristmas
+import com.kaspercito.makadimi.ui.theme.LocalSeason
+import com.kaspercito.domain.extension.Season
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -244,6 +245,7 @@ fun App(
         }
     }
     var openDj by remember { mutableStateOf(false) }
+    var openDaily by remember { mutableStateOf(false) }
     LaunchedEffect(intent) {
         val intent = intent ?: return@LaunchedEffect
         val data = intent.data
@@ -295,6 +297,10 @@ fun App(
                 when (appPath) {
                     "player" -> openPlayback = true
                     "dj" -> openDj = true
+                    "daily" -> openDaily = true
+                    "together" -> navController.navigate(com.kaspercito.makadimi.ui.navigation.destination.home.ListenTogetherDestination) {
+                        launchSingleTop = true
+                    }
                     "watch" -> {
                         data.getQueryParameter("v")?.let { videoId ->
                             viewModel.loadSharedMediaItem(videoId)
@@ -499,10 +505,14 @@ fun App(
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val desktopSidebarCanExpand = windowSize.isWidthAtLeastBreakpoint(840)
     val musicSettings = koinInject<DataStoreManager>()
-    val seasonMode by remember(musicSettings) { musicSettings.getString("studio_season") }.collectAsStateWithLifecycle(null)
+    val seasonMode by remember(musicSettings) { musicSettings.getString(com.kaspercito.domain.extension.SEASON_KEY) }.collectAsStateWithLifecycle(null)
+    val decorations by remember(musicSettings) {
+        musicSettings.getString(com.kaspercito.makadimi.ui.theme.SNOW)
+    }.collectAsStateWithLifecycle("off")
     val profile by remember(musicSettings) { musicSettings.musicOption(MusicOption.PROFILE) }.collectAsStateWithLifecycle("1")
     val oled by remember(musicSettings) { musicSettings.musicOption(MusicOption.OLED) }.collectAsStateWithLifecycle("0")
-    val reducedEffects = profile == "0" || backgroundStyle == DataStoreManager.BACKGROUND_STYLE_BLACK
+    val reducedEffects = profile == "0" || backgroundStyle == DataStoreManager.BACKGROUND_STYLE_BLACK ||
+        com.kaspercito.makadimi.ui.theme.batterySaverActive()
     val useLiquidGlass = !isDesktopShell && !reducedEffects && liquidGlassSetting == TRUE
     val isTabletLandscape = isTablet && currentOrientation() == Orientation.LANDSCAPE
 
@@ -510,12 +520,14 @@ fun App(
         themeMode = themeMode,
         themeColorSource = themeColorSource,
         seasonMode = seasonMode ?: "auto",
+        decorations = decorations ?: "deep",
         customThemeColor = parseThemeColorHex(customThemeColorHex),
         liquidGlassEnabled = useLiquidGlass,
         reducedEffects = reducedEffects,
         oled = oled == "1",
     ) {
         com.kaspercito.makadimi.ui.component.SegmentObserver(viewModel)
+        if (openDaily && isOfficialBuild) com.kaspercito.makadimi.ui.screen.home.ListeningStudio({ openDaily = false }, 3)
         if (openDj && isOfficialBuild) com.kaspercito.makadimi.ui.component.DjSheet(onDismiss = { openDj = false })
         if (!isOfficialBuild) {
             UnofficialBuildScreen()
@@ -533,7 +545,8 @@ fun App(
             screen.hasRoute(HomeDestination::class) || screen.hasRoute(LibraryDestination::class) ||
                 screen.hasRoute(SearchDestination::class) || screen.hasRoute(MixForYouDestination::class) ||
                 screen.hasRoute(LibraryDynamicPlaylistDestination::class) || screen.hasRoute(ArtistDestination::class) ||
-                screen.hasRoute(AlbumDestination::class) || screen.hasRoute(PlaylistDestination::class)
+                screen.hasRoute(AlbumDestination::class) || screen.hasRoute(PlaylistDestination::class) ||
+                screen.hasRoute(com.kaspercito.makadimi.ui.navigation.destination.list.LocalPlaylistDestination::class)
         } == true
         Scaffold(
             // Watches for userStarted without consuming anything. Dialogs and sheets are windows or
@@ -693,8 +706,8 @@ fun App(
                                             isScrolledToTop = it
                                         },
                                     )
-                                    if (LocalChristmas.current && menu && !inPip && !isShowNowPlaylistScreen &&
-                                        !isInFullscreen && !appDialogOpen && !openDj && isNavBarVisible
+                                    if (LocalSeason.current != Season.Off && menu && !inPip && !isShowNowPlaylistScreen &&
+                                        !isInFullscreen && !appDialogOpen && !openDaily && !openDj && isNavBarVisible
                                     ) {
                                         MenuSnow(
                                             Modifier.fillMaxSize()

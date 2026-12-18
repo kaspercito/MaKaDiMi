@@ -5,6 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.graphicsLayer
 import com.kaspercito.makadimi.ui.theme.rememberSeasonalEntrance
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
+import com.kaspercito.makadimi.ui.theme.LocalSeasonDate
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawWithCache
 import com.kaspercito.makadimi.ui.screen.home.wrapped.WrappedSeasonCard
 import com.kaspercito.makadimi.ui.theme.LocalDoomsday
 import com.kaspercito.makadimi.ui.theme.LocalChristmas
@@ -186,8 +190,25 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
             }
             actions()
         }
-        if (festive) {
-            HolidayLights(colors.primary, colors.secondary, colors.tertiary)
+        if (festive && com.kaspercito.makadimi.ui.theme.LocalDecorations.current != "off") {
+            val day = LocalSeasonDate.current
+            val openMix = remember { mutableStateOf(false) }
+            val badge = when {
+                day.month != kotlinx.datetime.Month.DECEMBER -> stringResource(Res.string.daily_pick)
+                day.day < 24 -> stringResource(Res.string.season_count, 25 - day.day)
+                day.day == 24 -> stringResource(Res.string.season_eve)
+                day.day == 25 -> stringResource(Res.string.season_merry)
+                else -> stringResource(Res.string.daily_pick)
+            }
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.daily_pick)) { openMix.value = true }
+                .background(Color(0xFF101831)), contentAlignment = Alignment.CenterStart) {
+                HolidayLights(colors.primary)
+                Text(badge + "  ›", color = Color.White, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp).clip(CircleShape)
+                        .background(Color(0xEC111E35)).padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+            if (openMix.value) ListeningStudio({ openMix.value = false }, 3)
         } else if (doomsday) {
             Canvas(Modifier.fillMaxWidth().height(10.dp)) {
                 val step = 12.dp.toPx()
@@ -205,27 +226,67 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
 }
 
 @Composable
-private fun HolidayLights(mint: Color, ice: Color, gold: Color) {
-    val bulbs = remember(mint, ice, gold) { listOf(gold, ice, mint, Color(0xFFFF9186)) }
-    Canvas(Modifier.fillMaxWidth().height(16.dp)) {
-        val groups = (size.width / 130.dp.toPx()).toInt().coerceIn(2, 8)
-        val width = size.width / groups
-        val cord = Path().apply {
-            moveTo(0f, 0f)
-            repeat(groups) { n ->
-                quadraticTo((n + .5f) * width, size.height, (n + 1) * width, 0f)
+private fun HolidayLights(mint: Color) {
+    val snow = Color(0xFFDFF4FF)
+    val amber = Color(0xFFFFD381)
+    val bulbs = remember { listOf(amber, Color(0xFF8EE4FF), Color(0xFF83FFCA), Color(0xFFFF9186)) }
+    Spacer(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).drawWithCache {
+        val w = size.width
+        val h = size.height
+        val sky = Brush.linearGradient(listOf(Color(0xFF101831), Color(0xFF183B59), Color(0xFF172442)))
+        val glow = Brush.radialGradient(listOf(mint.copy(alpha = .38f), Color.Transparent),
+            center = Offset(w*.62f, h*1.3f), radius = h*2.1f)
+        val ridge = Path().apply {
+            moveTo(0f, h*.88f)
+            quadraticTo(w*.22f, h*.42f, w*.48f, h*.93f)
+            quadraticTo(w*.77f, h*.55f, w, h*.82f)
+            lineTo(w,h)
+            lineTo(0f,h)
+            close()
+        }
+        val forest = Path().apply {
+            val count = (w / 12.dp.toPx()).toInt().coerceIn(10, 90)
+            repeat(count) { i ->
+                val x = i * w / count
+                val height = h * (.22f + ((i * 17) % 11) * .038f)
+                repeat(3) { branch ->
+                    val half = height * (.18f + .055f * branch)
+                    val top = h - height + branch * height * .22f
+                    moveTo(x, top)
+                    lineTo(x - half, top + height * .54f)
+                    lineTo(x + half, top + height * .54f)
+                    close()
+                }
             }
         }
-        drawPath(cord, ice.copy(alpha = .38f), style = Stroke(1.dp.toPx()))
-        repeat(groups * 5) { index ->
-            val fraction = (index % 5 + .5f) / 5f
-            val center = Offset((index + .5f) * width / 5f, 2f * fraction * (1f - fraction) * size.height + 2.dp.toPx())
-            val tint = bulbs[index % bulbs.size]
-            drawCircle(tint.copy(alpha = .12f), 5.dp.toPx(), center)
-            drawCircle(tint, 2.4.dp.toPx(), center)
-            drawCircle(Color.White.copy(alpha = .85f), .85.dp.toPx(), center - Offset(.6.dp.toPx(), .7.dp.toPx()))
+        val groups = (w / 115.dp.toPx()).toInt().coerceIn(2, 9)
+        val width = w / groups
+        val cord = Path().apply {
+            moveTo(0f, 0f)
+            repeat(groups) { n -> quadraticTo((n + .5f) * width, h*.58f, (n + 1) * width, 0f) }
         }
-    }
+        val wire = Stroke(1.dp.toPx())
+        val moon = Offset(w*.79f, h*.54f)
+        val stars = List(40) { i -> Offset(w*((i*37)%101)/101f, h*((i*23)%47)/65f) }
+        onDrawBehind {
+            drawRect(sky)
+            drawRect(glow)
+            stars.forEach { drawCircle(snow.copy(alpha = .7f), .65.dp.toPx(), it) }
+            drawCircle(amber.copy(alpha = .12f), h*.27f, moon)
+            drawCircle(amber, h*.16f, moon)
+            drawPath(ridge, snow.copy(alpha = .65f))
+            drawPath(forest, Color(0xFF08192B))
+            drawPath(cord, snow.copy(alpha = .50f), style = wire)
+            repeat(groups * 5) { index ->
+                val f = (index % 5 + .5f) / 5f
+                val center = Offset((index + .5f) * width / 5f, 1.16f * f * (1f-f) * h + 1.dp.toPx())
+                val tint = bulbs[index % bulbs.size]
+                drawCircle(tint.copy(alpha = .17f), 5.dp.toPx(), center)
+                drawCircle(tint, 2.2.dp.toPx(), center)
+                drawCircle(Color.White, .8.dp.toPx(), center - Offset(.5.dp.toPx(), .5.dp.toPx()))
+            }
+        }
+    })
 }
 
 @Composable

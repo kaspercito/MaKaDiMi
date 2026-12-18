@@ -349,6 +349,16 @@
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
+        <service android:name=".DailyMixTile" android:label="@string/shortcut_daily"
+            android:icon="@drawable/monochrome" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".TogetherTile" android:label="@string/shortcut_together"
+            android:icon="@drawable/monochrome" android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
         <service android:name=".FavoritesTile" android:label="@string/tile_favorites"
             android:icon="@drawable/monochrome" android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">

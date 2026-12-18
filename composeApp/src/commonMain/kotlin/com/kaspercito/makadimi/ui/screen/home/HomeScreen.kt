@@ -697,7 +697,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                     if (homeData.isEmpty()) {
                         LazyColumn(state = scrollState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             item(key = "home_header") { homeHeader() }
-                            item { HomeDashboard(navController, openPlayer) }
+                            item { SpaceDashboard(navController, openPlayer) }
                             item { HomeLibraryShelf(navController) }
                             item {
                                 OfflineErrorState(
@@ -721,7 +721,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                     ) {
                         item(key = "home_header") { homeHeader() }
                         item(key = "home_dashboard") {
-                            HomeDashboard(navController, openPlayer)
+                            SpaceDashboard(navController, openPlayer)
                         }
                         item(key = "home_library_shelf") { HomeLibraryShelf(navController) }
                         itemsIndexed(homeData, key = { _, item ->
@@ -926,35 +926,6 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HomeDashboard(navController: NavController, openPlayer: () -> Unit) {
-    val settings = org.koin.compose.koinInject<com.kaspercito.domain.manager.DataStoreManager>()
-    val hideStudio by androidx.compose.runtime.remember(settings) { settings.getString("studio_hide") }.collectAsStateWithLifecycle(null)
-    val hideDj by androidx.compose.runtime.remember(settings) { settings.getString("studio_hide_dj") }.collectAsStateWithLifecycle(null)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (hideStudio != "1") StudioEntry()
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 760.dp) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
-                    if (hideDj != "1") com.kaspercito.makadimi.ui.component.DjHeroCard()
-                }
-                Box(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    HomeQuickAccess(navController)
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                com.kaspercito.makadimi.ui.component.HomeListeningCard(openPlayer)
-                Box(Modifier.padding(horizontal = 14.dp)) { HomeQuickAccess(navController) }
-                if (hideDj != "1") com.kaspercito.makadimi.ui.component.DjHeroCard()
-            }
-        }
-    }
     }
 }
 

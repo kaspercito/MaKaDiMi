@@ -10,7 +10,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.kaspercito.domain.extension.now
 import kotlinx.coroutines.delay
-import kotlinx.datetime.Month
+import com.kaspercito.domain.extension.Season
+import com.kaspercito.domain.extension.seasonFor
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
@@ -188,34 +189,34 @@ fun AppTheme(
     reducedEffects: Boolean = false,
     oled: Boolean = false,
     seasonMode: String = "auto",
+    decorations: String = "deep",
     content:
         @Composable()
         () -> Unit,
 ) {
     val isDark = isDarkTheme(themeMode)
-    val date = androidx.compose.runtime.produceState(now().date) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
+    val date = androidx.compose.runtime.produceState(now().date, lifecycle, seasonMode) {
+        value = now().date
+        if (lifecycle != Lifecycle.State.RESUMED) return@produceState
         while (true) {
-            delay(30_000)
-            value = now().date
+            val local = now()
+            value = local.date
+            val remaining = 86400 - local.hour * 3600 - local.minute * 60 - local.second
+            delay(remaining.coerceIn(1, 3600) * 1000L)
         }
     }.value
-    val event = if (seasonMode != "auto") seasonMode else when {
-        date.month == Month.DECEMBER -> "winter"
-        date.month == Month.JANUARY && date.day <= 5 -> "newyear"
-        date.month == Month.OCTOBER && date.day >= 24 -> "halloween"
-        date.month == Month.FEBRUARY && date.day in 10..15 -> "valentine"
-        else -> "off"
-    }
-    val christmas = event == "winter"
-    val isDoomsday = christmas && seasonMode == "auto" && date.day < 25 &&
-        themeColorSource == DataStoreManager.THEME_COLOR_DOOMSDAY
+    val selected = seasonFor(seasonMode, date)
+    val event = selected.id
+    val christmas = selected == Season.Christmas
+    val isDoomsday = selected == Season.Doom
     val wallpaperScheme =
-        if (themeColorSource == DataStoreManager.THEME_COLOR_WALLPAPER) {
+        if (!isDoomsday && themeColorSource == DataStoreManager.THEME_COLOR_WALLPAPER) {
             platformDynamicColorScheme(isDark)
         } else {
             null
         }
-    val customSeed = customThemeColor.takeIf { themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM }
+    val customSeed = customThemeColor.takeIf { !isDoomsday && themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM }
     val baseScheme = wallpaperScheme ?: if (customSeed != null) {
         rememberDynamicColorScheme(seedColor = customSeed, isDark = isDark, style = PaletteStyle.Vibrant)
     } else {
@@ -227,7 +228,19 @@ fun AppTheme(
     }
     val seasonal = when {
         wallpaperScheme != null || customSeed != null -> baseScheme
-        christmas -> baseScheme.christmas(isDark, isDoomsday)
+        christmas -> baseScheme.christmas(isDark)
+        selected == Season.Spring -> baseScheme.copy(
+            primary = if (isDark) Color(0xFFBBED98) else Color(0xFF366324),
+            secondary = if (isDark) Color(0xFFFFCCAD) else Color(0xFF8F491F))
+        selected == Season.Ocean -> baseScheme.copy(
+            primary = if (isDark) Color(0xFF72EBEA) else Color(0xFF006863),
+            secondary = if (isDark) Color(0xFF93CAFF) else Color(0xFF165685))
+        selected == Season.Midnight -> baseScheme.copy(
+            primary = if (isDark) Color(0xFFC3ADFF) else Color(0xFF603599),
+            surfaceContainerHigh = if (isDark) Color(0xFF292342) else Color(0xFFF0EAFF))
+        selected == Season.Rain -> baseScheme.copy(
+            primary = if (isDark) Color(0xFF98D2FF) else Color(0xFF21567E),
+            secondary = if (isDark) Color(0xFFA7ECD3) else Color(0xFF195D50))
         event == "halloween" -> baseScheme.copy(
             primary = if (isDark) Color(0xFFFFBA74) else Color(0xFF883A00),
             secondary = if (isDark) Color(0xFFC8AFFF) else Color(0xFF62318A),
@@ -251,7 +264,7 @@ fun AppTheme(
                 rememberDynamicColorScheme(seedColor = customSeed, isDark = true, style = PaletteStyle.Vibrant)
             else -> MidnightDark
         }
-    val forcedDarkScheme = if (isDark || !christmas) baseForcedDarkScheme else baseForcedDarkScheme.christmas(true, isDoomsday)
+    val forcedDarkScheme = if (isDark || !christmas) baseForcedDarkScheme else baseForcedDarkScheme.christmas(true)
     SystemBarAppearanceEffect(isDark)
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
@@ -259,6 +272,9 @@ fun AppTheme(
             CompositionLocalProvider(
                 LocalDoomsday provides isDoomsday,
                 LocalChristmas provides christmas,
+                LocalSeason provides selected,
+                LocalSeasonDate provides date,
+                LocalDecorations provides decorations,
                 LocalRippleConfiguration provides SoftRippleConfiguration,
                 LocalContentColor provides colorScheme.onSurfaceVariant,
                 LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
@@ -357,6 +373,8 @@ fun isDarkTheme(themeMode: String): Boolean =
         else -> true
     }
 
+internal val LocalSeasonDate = staticCompositionLocalOf { now().date }
+internal val LocalSeason = staticCompositionLocalOf { Season.Off }
 internal val LocalChristmas = staticCompositionLocalOf { false }
 val LocalDoomsday = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -368,14 +386,13 @@ private val DoomsdayShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-private fun ColorScheme.christmas(dark: Boolean, doomsday: Boolean): ColorScheme {
-    val berry = if (dark) Color(0xFFBCA6FF) else Color(0xFF8D243C)
+private fun ColorScheme.christmas(dark: Boolean): ColorScheme {
     val gold = if (dark) Color(0xFFFFD48B) else Color(0xFF735000)
     val ink = if (dark) Color(0xFF081B23) else Color.White
     return copy(
-        primary = if (doomsday) primary else if (dark) Color(0xFF70EDDB) else Color(0xFF006855),
-        onPrimary = if (doomsday) onPrimary else ink,
-        secondary = if (doomsday) berry else if (dark) Color(0xFFB8D9FF) else Color(0xFF295684),
+        primary = if (dark) Color(0xFF70EDDB) else Color(0xFF006855),
+        onPrimary = ink,
+        secondary = if (dark) Color(0xFFB8D9FF) else Color(0xFF295684),
         onSecondary = ink,
         surfaceContainer = if (dark) Color(0xFF131C34) else Color(0xFFE8F4F3),
         surfaceContainerHigh = if (dark) Color(0xFF1E2847) else Color(0xFFDDEDEC),

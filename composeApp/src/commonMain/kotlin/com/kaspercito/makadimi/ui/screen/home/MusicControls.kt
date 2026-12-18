@@ -1,4 +1,8 @@
 package com.kaspercito.makadimi.ui.screen.home
+import com.kaspercito.domain.extension.Season
+import com.kaspercito.domain.extension.SEASON_KEY
+import com.kaspercito.makadimi.ui.theme.LocalSeason
+import com.kaspercito.makadimi.ui.component.MusicMenu
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
@@ -67,18 +71,36 @@ internal fun MusicControls(settings: DataStoreManager = koinInject()) {
 @Composable
 internal fun StudioControls(settings: DataStoreManager = koinInject()) {
     val scope = rememberCoroutineScope()
-    val mode by remember(settings) { settings.getString("studio_season") }.collectAsState(null)
+    SpaceSettings(settings)
+    val mode by remember(settings) { settings.getString(SEASON_KEY) }.collectAsState(null)
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(Res.string.studio_season), style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("auto" to Res.string.studio_auto, "off" to Res.string.studio_off,
-                "winter" to Res.string.studio_winter, "newyear" to Res.string.studio_newyear,
-                "halloween" to Res.string.studio_halloween, "valentine" to Res.string.studio_love
-            ).forEach { (value, label) ->
-                FilterChip((mode ?: "auto") == value, { scope.launch { settings.putString("studio_season", value) } },
-                    { Text(stringResource(label)) })
+        val options = listOf("auto" to Res.string.studio_auto) + Season.entries.map { season ->
+            season.id to when (season) {
+                Season.Off -> Res.string.studio_off
+                Season.Christmas -> Res.string.studio_winter
+                Season.NewYear -> Res.string.studio_newyear
+                Season.Halloween -> Res.string.studio_halloween
+                Season.Valentine -> Res.string.studio_love
+                Season.Spring -> Res.string.season_spring
+                Season.Ocean -> Res.string.season_ocean
+                Season.Midnight -> Res.string.season_midnight
+                Season.Rain -> Res.string.season_rain
+                Season.Doom -> Res.string.theme_color_doomsday
             }
         }
+        val labels = options.map { stringResource(it.second) }
+        val current = options.indexOfFirst { it.first == mode }.coerceAtLeast(0)
+        MusicMenu(stringResource(Res.string.studio_season), labels, current, { i ->
+            scope.launch { settings.putString(SEASON_KEY, options[i].first) }
+        }, icon = MaKaDiMiIcons.CalendarToday)
+        val active = LocalSeason.current
+        Text(stringResource(Res.string.season_active, labels[options.indexOfFirst { it.first == active.id }]),
+            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        if (current == 0) Text(stringResource(Res.string.season_calendar),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Text(stringResource(Res.string.season_manual), style = MaterialTheme.typography.bodySmall)
+
     }
     listOf("studio_hide" to Res.string.studio_show, "studio_hide_dj" to Res.string.studio_show_dj)
         .forEach { (key, label) ->

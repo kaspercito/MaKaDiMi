@@ -161,6 +161,7 @@ fun QuickPlaybackSheet(
                     )
                 }
             }
+            com.kaspercito.makadimi.ui.screen.home.PinCurrentSong()
             ListeningRoomButton()
             SegmentControls()
             if (videoTab) {
