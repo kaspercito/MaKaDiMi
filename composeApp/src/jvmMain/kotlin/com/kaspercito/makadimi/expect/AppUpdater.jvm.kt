@@ -1,10 +1,14 @@
 package com.kaspercito.makadimi.expect
 
-// En escritorio la actualización sigue abriendo la página de Releases.
+import com.kaspercito.domain.data.model.update.UpdateData
+
 actual fun canInstallUpdateInApp(): Boolean = false
+actual fun canDownloadUpdateAutomatically(): Boolean = false
+actual fun hasInstallPermission(): Boolean = false
 
 actual suspend fun downloadAndInstallUpdate(
-    url: String,
-    fileName: String,
+    release: UpdateData,
+    install: Boolean,
+    canOpen: () -> Boolean,
     onProgress: (Float) -> Unit,
 ): UpdateInstallResult = UpdateInstallResult.Failed

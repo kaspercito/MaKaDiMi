@@ -32,7 +32,7 @@ import javax.sound.sampled.LineEvent
 private const val TAG = "DjAnnouncer"
 
 /** Un comentario cada tantas canciones: pocas peticiones a la IA y la voz no cansa. */
-private const val TRACKS_PER_COMMENT = 3
+private const val DEFAULT_TRACKS_PER_COMMENT = 3
 
 /** Volumen de la música (0..1) mientras habla el locutor. */
 private const val DUCKED_LEVEL = 0.28f
@@ -67,6 +67,8 @@ internal class DjAnnouncer(
     private var prepared: Prepared? = null
     private var prepareJob: Job? = null
     private var speakJob: Job? = null
+    @Volatile
+    private var everyTracks = DEFAULT_TRACKS_PER_COMMENT
     private var sinceLastComment = 0
     private var lastDescription: String? = null
 
@@ -92,6 +94,9 @@ internal class DjAnnouncer(
                     introPending = on == DataStoreManager.TRUE
                     if (!introPending) shutUp()
                 }
+        }
+        scope.launch {
+            dataStoreManager.djEveryTracks.collect { everyTracks = it.coerceIn(1, 20) }
         }
         scope.launch {
             nowPlaying
@@ -131,7 +136,7 @@ internal class DjAnnouncer(
             return
         }
 
-        if (ready != null && ready.forMediaId == item.mediaId) {
+        if (ready != null && ready.forMediaId == item.mediaId && sinceLastComment + 1 >= everyTracks) {
             sinceLastComment = 0
             introPending = false
             speak(ready)
@@ -144,7 +149,7 @@ internal class DjAnnouncer(
         } else {
             ready?.wav?.delete()
             sinceLastComment++
-            if (sinceLastComment >= TRACKS_PER_COMMENT) {
+            if (sinceLastComment >= everyTracks) {
                 sinceLastComment = 0
                 prepareJob = scope.launch(Dispatchers.IO) { introFor(item, localOnly = true) }
             }
@@ -153,7 +158,7 @@ internal class DjAnnouncer(
         lastDescription = justPlayed
 
         // Si la SIGUIENTE canción es la que toca anunciar, se prepara ya, durante esta.
-        if (sinceLastComment >= TRACKS_PER_COMMENT - 1) {
+        if (sinceLastComment >= everyTracks - 1) {
             prepareJob = scope.launch(Dispatchers.IO) { prepareFor(previous = justPlayed) }
         }
     }

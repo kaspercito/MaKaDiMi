@@ -8,6 +8,8 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
+import com.kaspercito.domain.data.model.update.UpdateData
+import com.kaspercito.makadimi.expect.UpdateInstallResult
 import android.os.IBinder
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -105,6 +107,49 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    // Some devices reclaim the process while the user is on the external permission screen.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (viewModel.transfer.value.result != UpdateInstallResult.NeedsPermission) return
+        val release = viewModel.updateResponse.value ?: return
+        outState.putBundle("pendingApk", Bundle().apply {
+            putLong("savedAt", System.currentTimeMillis())
+            putString("tag", release.tagName)
+            putString("time", release.releaseTime)
+            putString("name", release.assetName)
+            putString("url", release.assetUrl)
+            putLong("size", release.assetSize ?: 0L)
+            putString("digest", release.assetDigest)
+        })
+    }
+
+    private fun restorePendingApk(state: Bundle) {
+        if (System.currentTimeMillis() - state.getLong("savedAt") !in 0L..900_000L) return
+        val name = state.getString("name") ?: return
+        if (name != java.io.File(name).name || !java.io.File(cacheDir, "updates/$name").isFile) return
+        viewModel.restoreInstallPermissionRequest(
+            UpdateData(
+                tagName = state.getString("tag") ?: return,
+                releaseTime = state.getString("time"),
+                body = "",
+                assetName = name,
+                assetUrl = state.getString("url") ?: return,
+                assetSize = state.getLong("size"),
+                assetDigest = state.getString("digest"),
+            ),
+        )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.updateActivityResumed(true)
+    }
+
+    override fun onPause() {
+        viewModel.updateActivityResumed(false)
+        super.onPause()
+    }
+
     override fun onStart() {
         super.onStart()
         startMusicService()
@@ -185,6 +230,7 @@ class MainActivity : AppCompatActivity() {
         // modo offline y el idioma/región del teléfono (sin esperar a un segundo arranque).
         OfflineMode.enabled = getString(OFFLINE_MODE) == DataStoreManager.TRUE
         applyLanguageAndRegion()
+        savedInstanceState?.getBundle("pendingApk")?.let(::restorePendingApk)
         viewModel.checkForUpdate(automatic = true)
         askIgnoreBatteryOptimizationsOnce()
         viewModel.activityRecreateDone()

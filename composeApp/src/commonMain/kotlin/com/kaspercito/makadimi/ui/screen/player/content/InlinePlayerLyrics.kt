@@ -69,6 +69,9 @@ internal fun InlinePlayerLyrics(state: NowPlayingContentState, onExpand: (() -> 
         )
     }
     if (!options) return
+    val exclusions by remember(settings) { settings.musicOption(MusicOption.DISLIKED) }.collectAsState("")
+    val blocked = remember(exclusions) { exclusions.lines().filter { it.isNotBlank() && it != "0" }.distinct() }
+    var confirmReset by remember(exclusions) { mutableStateOf(false) }
     val vm = koinInject<SharedViewModel>()
     val now by vm.nowPlayingState.collectAsState()
     val songId = now?.mediaItem?.mediaId
@@ -117,17 +120,29 @@ internal fun InlinePlayerLyrics(state: NowPlayingContentState, onExpand: (() -> 
                 TextButton(enabled = songId != null, onClick = {
                     scope.launch {
                         val id = songId ?: return@launch
-                        val ids = (listOf(id) + settings.musicOption(MusicOption.DISLIKED).first().lines()).distinct().take(500)
+                        val current = settings.musicOption(MusicOption.DISLIKED).first().lines()
+                            .filter { it.isNotBlank() && it != "0" }
+                        val remove = id in current
+                        val ids = if (remove) current.filterNot { it == id } else (listOf(id) + current).distinct().take(500)
                         settings.setMusicOption(MusicOption.DISLIKED, ids.joinToString("\n"))
                         DjSession.rejected = ids.toSet()
-                        if (vm.nowPlayingState.value?.mediaItem?.mediaId == id) vm.onUIEvent(UIEvent.Next)
+                        if (!remove && vm.nowPlayingState.value?.mediaItem?.mediaId == id) vm.onUIEvent(UIEvent.Next)
                         options = false
                     }
-                }) { Text(stringResource(Res.string.flow_reject)) }
-                TextButton(onClick = { scope.launch {
-                    settings.setMusicOption(MusicOption.DISLIKED, "")
-                    DjSession.rejected = emptySet()
-                } }) { Text(stringResource(Res.string.flow_reset)) }
+                }) { Text(stringResource(if (songId != null && songId in blocked) Res.string.dj_restore_song else Res.string.flow_reject)) }
+                if (blocked.isNotEmpty()) {
+                    TextButton(onClick = {
+                        if (!confirmReset) confirmReset = true
+                        else scope.launch {
+                            settings.setMusicOption(MusicOption.DISLIKED, "")
+                            DjSession.rejected = emptySet()
+                            confirmReset = false
+                        }
+                    }) {
+                        Text(if (confirmReset) stringResource(Res.string.dj_confirm_reset, blocked.size)
+                            else stringResource(Res.string.flow_reset))
+                    }
+                }
                 if (quotes.isNotEmpty()) Text(stringResource(Res.string.flow_saved), style = MaterialTheme.typography.titleMedium)
                 quotes.forEach { entry ->
                     Row(verticalAlignment = Alignment.CenterVertically) {

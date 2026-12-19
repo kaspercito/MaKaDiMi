@@ -447,6 +447,29 @@ fun DjSheet(
                     )
                 }
             }
+            val interval by remember(dataStoreManager) { dataStoreManager.djEveryTracks }.collectAsState(3)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(Res.string.dj_every_tracks), style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (listOf(1, 3, 5, 10) + interval).distinct().sorted().forEach { count ->
+                        MusicPill(
+                            if (count == 1) stringResource(Res.string.dj_every_song)
+                            else stringResource(Res.string.dj_every_tracks_value, count.toString()),
+                            count == interval,
+                            { scope.launch {
+                                try {
+                                    dataStoreManager.setDjEveryTracks(count)
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    message = saveError
+                                }
+                            } },
+                            enabled = !starting,
+                        )
+                    }
+                }
+            }
             androidx.compose.material3.OutlinedTextField(
                 value = request, onValueChange = { request = it.take(180) },
                 label = { Text(stringResource(Res.string.studio_request)) },

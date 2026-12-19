@@ -254,6 +254,8 @@ import makadimi.composeapp.generated.resources.author
 import makadimi.composeapp.generated.resources.auto_backup
 import makadimi.composeapp.generated.resources.auto_backup_description
 import makadimi.composeapp.generated.resources.auto_check_for_update
+import makadimi.composeapp.generated.resources.update_wifi
+import makadimi.composeapp.generated.resources.update_wifi_hint
 import makadimi.composeapp.generated.resources.auto_check_for_update_description
 import makadimi.composeapp.generated.resources.data_saver
 import makadimi.composeapp.generated.resources.data_saver_description
@@ -3079,6 +3081,15 @@ fun SettingScreen(
                     subtitle = stringResource(Res.string.auto_check_for_update_description),
                     switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
                 )
+                if (getPlatform() == Platform.Android && autoCheckUpdate) {
+                    val autoDownload by sharedViewModel.autoDownloadUpdates.collectAsStateWithLifecycle(false)
+                    SettingItem(
+                        icon = MaKaDiMiIcons.Update,
+                        title = stringResource(Res.string.update_wifi),
+                        subtitle = stringResource(Res.string.update_wifi_hint),
+                        switch = (autoDownload to { sharedViewModel.setAutoDownloadUpdates(it) }),
+                    )
+                }
                 SettingItem(
                     icon = MaKaDiMiIcons.Update,
                     title = stringResource(Res.string.update_channel),

@@ -12,26 +12,14 @@ import kotlinx.coroutines.flow.flowOn
 internal class UpdateRepositoryImpl(
     private val youTube: YouTube,
 ) : UpdateRepository {
-    override fun checkForGithubReleaseUpdate(): Flow<Resource<UpdateData>> =
+    override fun checkForGithubReleaseUpdate(android: Boolean): Flow<Resource<UpdateData>> =
         flow {
             youTube
                 .checkForGithubReleaseUpdate()
-                .onSuccess { response ->
-                    val apk =
-                        response.assets
-                            ?.filterNotNull()
-                            ?.firstOrNull { it.name?.endsWith(".apk", ignoreCase = true) == true }
-                    emit(
-                        Resource.Success(
-                            UpdateData(
-                                tagName = response.tagName ?: "",
-                                releaseTime = response.publishedAt ?: "",
-                                body = response.body ?: "",
-                                assetUrl = apk?.browserDownloadUrl,
-                                assetName = apk?.name,
-                            ),
-                        ),
-                    )
+                .onSuccess { releases ->
+                    val update = selectRelease(releases, android)
+                    if (update == null) emit(Resource.Error<UpdateData>("No stable release"))
+                    else emit(Resource.Success(update))
                 }.onFailure {
                     emit(Resource.Error<UpdateData>(it.localizedMessage ?: "Unknown error"))
                 }

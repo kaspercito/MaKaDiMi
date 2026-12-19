@@ -1024,7 +1024,7 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="automatic_system">Automatic (follow phone)</string>
     <string name="update_now">Update now</string>
     <string name="update_downloading">Downloading update…</string>
-    <string name="update_allow_install">Allow this app to install updates, then go back and tap Update now again.</string>
+    <string name="update_allow_install">Allow installs from MaKaDiMi in Settings. Return to continue automatically.</string>
     <string name="spotify_playlists">Spotify</string>
     <string name="spotify_liked_songs">Liked Songs</string>
     <string name="spotify_tracks_count">%1$d tracks</string>
@@ -1105,7 +1105,7 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="playlist_move_to_folder">Move to folder</string>
     <string name="playlist_folder_name">Folder name</string>
     <string name="playlist_folder_hint">Leave empty to remove the playlist from its folder.</string>
-    <string name="update_retry_download">Download again</string>
+    <string name="update_retry_download">Try again</string>
     <string name="update_download_failed">The download could not be completed.</string>
     <string name="playlist_smart_title">Smart playlists</string>
     <string name="playlist_offline_favorites">Offline favorites</string>
@@ -1487,4 +1487,22 @@ Built with ❤️ on top of the open source project SimpMusic by Tuan Minh Nguye
     <string name="win_max">Maximize</string>
     <string name="win_restore">Restore window</string>
     <string name="win_back">Back</string>
+    <string name="update_wifi">Download updates over Wi-Fi</string>
+    <string name="update_wifi_hint">Prepare the latest APK on unmetered Wi-Fi when you open the app. You confirm installation.</string>
+    <string name="update_install">Install now</string>
+    <string name="update_invalid">The APK could not be verified. Check the app version and signature before retrying.</string>
+    <string name="update_ready">Update downloaded and verified.</string>
+    <string name="update_not_ready">This update is still being published for your device. Try again later.</string>
+    <string name="update_browser">View releases on GitHub</string>
+    <string name="update_verifying">Verifying update…</string>
+    <string name="mix_time_machine">Time machine</string>
+    <string name="mix_time_note">Revisit the songs you played most that month. Only tracks still downloaded are included.</string>
+    <string name="mix_time_empty">No downloaded songs with recorded plays for this month. Choose another month.</string>
+    <string name="focus_hint">Choose when the mix should pause. Timing starts with the first track.</string>
+    <string name="focus_cancel">Cancel timer</string>
+    <string name="focus_free">No timer</string>
+    <string name="dj_every_song">Every song</string>
+    <string name="dj_restore_song">DJ · Recommend this song again</string>
+    <string name="dj_confirm_reset">Remove all %1$d exclusions? Tap again to confirm.</string>
+    <string name="update_listen">Keep listening</string>
 </resources>

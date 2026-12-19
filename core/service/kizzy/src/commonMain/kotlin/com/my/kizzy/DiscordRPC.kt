@@ -60,8 +60,8 @@ class DiscordRPC(
         private const val APPLICATION_ID = "1530805316894331113"
         private const val APP_NAME: String = "MaKaDiMi"
         // Use a versioned URL so Discord's image proxy gets a new cache key when the artwork changes.
-        private const val DOOM_ICON = "https://raw.githubusercontent.com/kaspercito/MaKaDiMi/v2.0.0/asset/makadimi-doom-rpc-2.0.0.png"
+        private const val DOOM_ICON = "https://raw.githubusercontent.com/kaspercito/MaKaDiMi/v2.5.1/asset/makadimi-doom-rpc-2.0.0.png"
         private const val APP_ICON: String =
-            "https://raw.githubusercontent.com/kaspercito/MaKaDiMi/v2.0.0/asset/makadimi-rpc-2.0.0.png"
+            "https://raw.githubusercontent.com/kaspercito/MaKaDiMi/v2.5.1/asset/makadimi_logo.png"
     }
 }

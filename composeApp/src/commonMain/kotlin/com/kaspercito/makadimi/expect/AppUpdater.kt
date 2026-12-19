@@ -1,26 +1,17 @@
 package com.kaspercito.makadimi.expect
 
-/** Resultado de intentar instalar una actualización desde dentro de la app. */
-enum class UpdateInstallResult {
-    /** El APK se descargó y Android abrió su instalador. */
-    InstallerOpened,
+import com.kaspercito.domain.data.model.update.UpdateData
 
-    /** Falta el permiso "instalar apps desconocidas"; se abrió la pantalla para activarlo. */
-    NeedsPermission,
+enum class UpdateInstallResult { Ready, InstallerOpened, NeedsPermission, InvalidPackage, Failed }
 
-    /** Algo falló (sin internet, archivo dañado...). */
-    Failed,
-}
-
-/** True si esta plataforma puede descargar e instalar el APK sin abrir el navegador (solo Android). */
 expect fun canInstallUpdateInApp(): Boolean
+expect fun canDownloadUpdateAutomatically(): Boolean
+expect fun hasInstallPermission(): Boolean
 
-/**
- * Descarga el APK de [url] y abre el instalador de Android.
- * [onProgress] recibe un valor de 0f a 1f (0f si el servidor no dice el tamaño).
- */
+/** Prepare a verified package. Opening the system installer always requires a user action. */
 expect suspend fun downloadAndInstallUpdate(
-    url: String,
-    fileName: String,
+    release: UpdateData,
+    install: Boolean,
+    canOpen: () -> Boolean,
     onProgress: (Float) -> Unit,
 ): UpdateInstallResult

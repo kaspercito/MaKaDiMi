@@ -984,7 +984,7 @@
     <string name="automatic_system">Automático (según el teléfono)</string>
     <string name="update_now">Actualizar ahora</string>
     <string name="update_downloading">Descargando actualización…</string>
-    <string name="update_allow_install">Permite que esta app instale actualizaciones, vuelve y pulsa Actualizar ahora otra vez.</string>
+    <string name="update_allow_install">Autoriza a MaKaDiMi a instalar aplicaciones en Ajustes. Al volver, la instalación continuará automáticamente.</string>
     <string name="spotify_playlists">Spotify</string>
     <string name="spotify_liked_songs">Canciones que te gustan</string>
     <string name="spotify_tracks_count">%1$d canciones</string>
@@ -1065,7 +1065,7 @@
     <string name="playlist_move_to_folder">Mover a carpeta</string>
     <string name="playlist_folder_name">Nombre de carpeta</string>
     <string name="playlist_folder_hint">Deja el nombre vacío para sacar la playlist de su carpeta.</string>
-    <string name="update_retry_download">Volver a descargar</string>
+    <string name="update_retry_download">Reintentar</string>
     <string name="update_download_failed">No se pudo completar la descarga.</string>
     <string name="playlist_smart_title">Playlists inteligentes</string>
     <string name="playlist_offline_favorites">Favoritas sin conexión</string>
@@ -1447,4 +1447,22 @@
     <string name="win_max">Maximizar</string>
     <string name="win_restore">Restaurar ventana</string>
     <string name="win_back">Atrás</string>
+    <string name="update_wifi">Descargar actualizaciones por Wi‑Fi</string>
+    <string name="update_wifi_hint">Al abrir la app se descarga el último APK por Wi‑Fi sin límite de datos. Tú confirmas la instalación.</string>
+    <string name="update_install">Instalar ahora</string>
+    <string name="update_invalid">No se pudo verificar el APK. Comprueba que la versión sea más reciente y la firma coincida.</string>
+    <string name="update_ready">Actualización descargada y verificada.</string>
+    <string name="update_not_ready">La actualización para tu dispositivo todavía se está publicando. Vuelve a intentarlo más tarde.</string>
+    <string name="update_browser">Ver versiones en GitHub</string>
+    <string name="update_verifying">Verificando actualización…</string>
+    <string name="mix_time_machine">Máquina del tiempo</string>
+    <string name="mix_time_note">Vuelve a lo que más sonó ese mes. Solo aparecen canciones que todavía tienes descargadas.</string>
+    <string name="mix_time_empty">No hay descargas con escuchas registradas ese mes. Prueba con otro mes.</string>
+    <string name="focus_hint">Elige cuándo pausar el mix. El tiempo empieza a contar con la primera canción.</string>
+    <string name="focus_cancel">Cancelar temporizador</string>
+    <string name="focus_free">Sin límite</string>
+    <string name="dj_every_song">Cada canción</string>
+    <string name="dj_restore_song">DJ · Volver a recomendar esta canción</string>
+    <string name="dj_confirm_reset">¿Quitar las %1$d exclusiones? Toca de nuevo para confirmar.</string>
+    <string name="update_listen">Seguir escuchando</string>
 </resources>

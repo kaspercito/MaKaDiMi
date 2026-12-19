@@ -45,7 +45,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +72,12 @@ import com.kaspercito.makadimi.expect.Orientation
 import com.kaspercito.makadimi.expect.currentOrientation
 import com.kaspercito.makadimi.expect.UpdateInstallResult
 import com.kaspercito.makadimi.expect.canInstallUpdateInApp
-import com.kaspercito.makadimi.expect.downloadAndInstallUpdate
+import makadimi.composeapp.generated.resources.update_listen
+import makadimi.composeapp.generated.resources.update_ready
+import makadimi.composeapp.generated.resources.update_install
+import makadimi.composeapp.generated.resources.update_invalid
+import makadimi.composeapp.generated.resources.update_browser
+import makadimi.composeapp.generated.resources.update_verifying
 import com.kaspercito.makadimi.expect.openUrl
 import com.kaspercito.makadimi.expect.ui.layerBackdrop
 import com.kaspercito.makadimi.expect.ui.rememberBackdrop
@@ -121,7 +125,6 @@ import com.kaspercito.makadimi.viewModel.SharedViewModel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -216,7 +219,8 @@ fun App(
         mutableStateOf(true)
     }
 
-    val shouldShowUpdateDialog = updateData != null
+    val updateMinimized by viewModel.updateMinimized.collectAsStateWithLifecycle()
+    val shouldShowUpdateDialog = updateData != null && !updateMinimized
 
     // Every dialog this file raises on its own. Home's launch banner waits until none is up; see
     // LocalAppDialogOpen. (The banner waits for a running update check by itself.)
@@ -819,12 +823,13 @@ fun App(
 
                 if (shouldShowUpdateDialog) {
                     val response = updateData ?: return@Scaffold
-                    // Descarga e instalación dentro de la app (Android). null = sin descarga en curso.
-                    var updateProgress by remember { mutableStateOf<Float?>(null) }
-                    var showAllowInstallHint by remember { mutableStateOf(false) }
-                    var downloadFailed by remember { mutableStateOf(false) }
-                    val updateScope = rememberCoroutineScope()
-                    val installInApp = response.assetUrl != null && canInstallUpdateInApp()
+                    val transfer by viewModel.transfer.collectAsStateWithLifecycle()
+                    val updateProgress = transfer.progress
+                    val showAllowInstallHint = transfer.result == UpdateInstallResult.NeedsPermission
+                    val invalid = transfer.result == UpdateInstallResult.InvalidPackage
+                    val downloadFailed = invalid || transfer.result == UpdateInstallResult.Failed
+                    val ready = transfer.result == UpdateInstallResult.Ready
+                    val installInApp = canInstallUpdateInApp()
                     AlertDialog(
                         shape = MaterialTheme.shapes.extraLarge,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -842,55 +847,32 @@ fun App(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ),
-                                enabled = updateProgress == null,
                                 onClick = {
-                                    val apkUrl = response.assetUrl
-                                    if (installInApp && apkUrl != null) {
-                                        downloadFailed = false
-                                        showAllowInstallHint = false
-                                        updateProgress = 0f
-                                        updateScope.launch {
-                                            val result =
-                                                downloadAndInstallUpdate(
-                                                    url = apkUrl,
-                                                    fileName = response.assetName ?: "update.apk",
-                                                    onProgress = { updateProgress = it },
-                                                )
-                                            updateProgress = null
-                                            when (result) {
-                                                UpdateInstallResult.InstallerOpened -> {
-                                                    viewModel.dismissUpdate()
-                                                }
-
-                                                UpdateInstallResult.NeedsPermission -> {
-                                                    showAllowInstallHint = true
-                                                }
-
-                                                UpdateInstallResult.Failed -> {
-                                                    downloadFailed = true
-                                                }
-                                            }
-                                        }
+                                    if (updateProgress != null) {
+                                        viewModel.minimizeUpdate()
+                                    } else if (installInApp) {
+                                        viewModel.startUpdate(refresh = !ready && !showAllowInstallHint)
                                     } else {
                                         viewModel.dismissUpdate()
-                                        openUrl(com.kaspercito.makadimi.utils.BrandLinks.RELEASES_URL)
+                                        openUrl(response.assetUrl ?: com.kaspercito.makadimi.utils.BrandLinks.RELEASES_URL)
                                     }
                                 },
                             ) {
                                 Text(
                                     stringResource(when {
+                                        updateProgress != null -> Res.string.update_listen
+                                        ready || showAllowInstallHint -> Res.string.update_install
                                         downloadFailed -> Res.string.update_retry_download
                                         installInApp -> Res.string.update_now
                                         else -> Res.string.download
                                     }),
-                                    color = if (updateProgress == null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     style = typo().labelLarge,
                                 )
                             }
                         },
                         dismissButton = {
                             TextButton(
-                                enabled = updateProgress == null,
                                 onClick = {
                                     viewModel.dismissUpdate()
                                 },
@@ -952,15 +934,19 @@ fun App(
                                         rememberScrollState(),
                                     ),
                             ) {
+                                if (ready) {
+                                    Text(stringResource(Res.string.update_ready), color = MaterialTheme.colorScheme.primary)
+                                }
                                 if (downloadFailed) {
-                                    Text(stringResource(Res.string.update_download_failed), color = MaterialTheme.colorScheme.error)
+                                    Text(stringResource(if (invalid) Res.string.update_invalid else Res.string.update_download_failed), color = MaterialTheme.colorScheme.error)
                                     TextButton(onClick = { openUrl(com.kaspercito.makadimi.utils.BrandLinks.RELEASES_URL) }) {
-                                        Text(stringResource(Res.string.download))
+                                        Text(stringResource(Res.string.update_browser))
                                     }
                                 }
                                 updateProgress?.let { progress ->
                                     Text(
-                                        text = "${stringResource(Res.string.update_downloading)} ${(progress * 100).toInt()}%",
+                                        text = if (progress >= 1f) stringResource(Res.string.update_verifying)
+                                            else "${stringResource(Res.string.update_downloading)} ${(progress * 100).toInt()}%",
                                         style = typo().labelMedium,
                                         modifier = Modifier.padding(vertical = 4.dp),
                                     )

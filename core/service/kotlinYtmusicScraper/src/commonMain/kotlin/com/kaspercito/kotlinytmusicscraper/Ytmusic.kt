@@ -715,8 +715,11 @@ class Ytmusic {
         }
 
     suspend fun checkForGithubReleaseUpdate() =
-        httpClient.get("https://api.github.com/repos/kaspercito/MaKaDiMi/releases/latest") {
-            contentType(ContentType.Application.Json)
+        httpClient.get("https://api.github.com/repos/kaspercito/MaKaDiMi/releases") {
+            parameter("per_page", 12)
+            header("Cache-Control", "no-cache")
+            header("User-Agent", "MaKaDiMi-updater")
+            accept(ContentType.Application.Json)
         }
 
     suspend fun checkForFdroidUpdate() =

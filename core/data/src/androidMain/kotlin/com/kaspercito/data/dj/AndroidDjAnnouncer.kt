@@ -179,7 +179,7 @@ internal class AndroidDjAnnouncer(
             return
         }
 
-        if (ready != null && ready.forMediaId == item.mediaId) {
+        if (ready != null && ready.forMediaId == item.mediaId && sinceLastComment + 1 >= everyTracks) {
             sinceLastComment = 0
             introPending = false
             speak(item.mediaId, ready.text, ready.clip)

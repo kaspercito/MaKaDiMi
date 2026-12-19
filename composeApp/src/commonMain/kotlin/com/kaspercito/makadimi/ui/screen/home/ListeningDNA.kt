@@ -1,5 +1,6 @@
 package com.kaspercito.makadimi.ui.screen.home
 
+import com.kaspercito.domain.data.entities.DownloadState
 import com.kaspercito.domain.data.entities.SongEntity
 import com.kaspercito.domain.data.entities.analytics.PlaybackEventEntity
 import com.kaspercito.domain.extension.now
@@ -106,4 +107,30 @@ internal suspend fun personalMix(mode: Int, repo: SongRepository, history: Analy
             (ratings[song.videoId] ?: 0).coerceIn(0, 5) * 2)
     }
     return pulseMix(selected, blocked, recent, weights = weights)
+}
+
+internal fun replayMonthBounds(today: LocalDate, monthsBack: Int): Pair<LocalDateTime, LocalDateTime> {
+    require(monthsBack in 1..12)
+    val start = today.minus(today.day - 1, DateTimeUnit.DAY).minus(monthsBack, DateTimeUnit.MONTH)
+    val end = start.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
+    return start.atTime(0, 0) to end.atTime(23, 59, 59, 999_999_999)
+}
+
+/** Keep the actual monthly ranking, even when the database returns songs in a different order. */
+internal suspend fun replayMonthMix(
+    today: LocalDate, monthsBack: Int, repo: SongRepository, history: AnalyticsRepository, settings: DataStoreManager,
+): List<SongEntity> {
+    if (settings.localTrackingEnabled.first() != DataStoreManager.TRUE) return emptyList()
+    val rejected = settings.musicOption(MusicOption.DISLIKED).first().lines().toSet()
+    val (start, end) = replayMonthBounds(today, monthsBack)
+    val ids = history.queryTopPlayedSongsInRange(start, end).first()
+        .filter { it.totalListeningTime > 0 && it.videoId !in rejected }
+        .sortedWith(compareByDescending<com.kaspercito.domain.data.entities.analytics.query.TopPlayedTracks> { it.playCount }
+            .thenByDescending { it.totalListeningTime }.thenBy { it.videoId })
+        .map { it.videoId }.distinct()
+    if (ids.isEmpty()) return emptyList()
+    val songs = repo.getSongsByListVideoId(ids).first().associateBy { it.videoId }
+    return ids.mapNotNull(songs::get)
+        .filter { it.downloadState == DownloadState.STATE_DOWNLOADED && it.isAvailable }
+        .take(40)
 }

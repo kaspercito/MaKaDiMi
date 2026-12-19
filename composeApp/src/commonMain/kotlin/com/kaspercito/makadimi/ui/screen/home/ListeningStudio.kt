@@ -137,29 +137,61 @@ internal fun ListeningStudio(
                 return@Column
             }
             val labels = listOf(Res.string.studio_hour, Res.string.studio_new, Res.string.studio_return,
-                Res.string.studio_favs, Res.string.daily_pick)
+                Res.string.studio_favs, Res.string.daily_pick, Res.string.mix_time_machine)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(4, 0, 1, 2, 3).forEach { index ->
+                listOf(4, 5, 0, 1, 2, 3).forEach { index ->
                     MusicPill(stringResource(labels[index]), index == mode, { mode = index }, enabled = !busy)
                 }
             }
             if (mode == 4) Text(stringResource(Res.string.daily_note), style = MaterialTheme.typography.bodyMedium)
             var refresh by remember { mutableIntStateOf(0) }
             val day = com.kaspercito.makadimi.ui.theme.LocalSeasonDate.current
-            key(mode, refresh, day) {
+            var monthsBack by remember { mutableIntStateOf(1) }
+            var focusMinutes by remember { mutableIntStateOf(0) }
+            if (mode == 5) {
+                val tracking by remember(settings) { settings.localTrackingEnabled }.collectAsState(null)
+                if (tracking == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    return@Column
+                }
+                if (tracking != DataStoreManager.TRUE) {
+                    Text(stringResource(Res.string.studio_private), color = cs.onSurfaceVariant)
+                    return@Column
+                }
+                val names = listOf(Res.string.month_short_jan, Res.string.month_short_feb, Res.string.month_short_mar,
+                    Res.string.month_short_apr, Res.string.month_short_may, Res.string.month_short_jun,
+                    Res.string.month_short_jul, Res.string.month_short_aug, Res.string.month_short_sep,
+                    Res.string.month_short_oct, Res.string.month_short_nov, Res.string.month_short_dec)
+                Text(stringResource(Res.string.mix_time_note), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1, 3, 6, 12).forEach { n ->
+                        val date = replayMonthBounds(day, n).first.date
+                        MusicPill(stringResource(names[date.month.ordinal]) + " " + date.year,
+                            n == monthsBack, { monthsBack = n }, enabled = !busy)
+                    }
+                }
+            }
+            key(mode, refresh, day, monthsBack) {
                 var preview by remember { mutableStateOf<List<com.kaspercito.domain.data.entities.SongEntity>?>(null) }
                 var failure by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
                     warning = null
                     try {
-                        preview = withContext(Dispatchers.Default) { personalMix(mode, repo, history, settings) }
+                        preview = withContext(Dispatchers.Default) {
+                            if (mode == 5) replayMonthMix(day, monthsBack, repo, history, settings)
+                            else personalMix(mode, repo, history, settings)
+                        }
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { failure = true }
                 }
                 val songs = preview
                 when {
                     failure || songs?.isEmpty() == true -> {
-                        Text(if (failure) error else empty)
+                        Text(when {
+                            failure -> error
+                            mode == 5 -> stringResource(Res.string.mix_time_empty)
+                            else -> empty
+                        })
                         TextButton({ refresh++ }) { Text(stringResource(Res.string.retry)) }
                     }
                     songs == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -170,6 +202,9 @@ internal fun ListeningStudio(
                         Text(stringResource(Res.string.daily_size, songs.size) + length,
                             style = MaterialTheme.typography.titleMedium, color = cs.primary)
                         Text(stringResource(Res.string.studio_mix_note), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        val timer by player.sleepTimerState.collectAsState()
+                        val remaining = timer.timeRemaining
+                        FocusPanel(focusMinutes, remaining, busy, { focusMinutes = it }, { player.stopSleepTimer() })
                         warning?.let { Text(it, color = cs.error) }
                         Button(
                             onClick = {
@@ -178,7 +213,10 @@ internal fun ListeningStudio(
                                     try {
                                         val tracks = songs.map { it.toTrack() }
                                         settings.setAiDj(false)
-                                        player.startDjSession(tracks.first(), emptyList(), flow { for (track in tracks.drop(1)) emit(track) })
+                                        player.startDjSession(
+                                            tracks.first(), emptyList(), flow { for (track in tracks.drop(1)) emit(track) },
+                                            focusMinutes = if (remaining == 0) focusMinutes else 0,
+                                        )
                                         close()
                                     } catch (e: CancellationException) { throw e }
                                     catch (_: Exception) { warning = error }
@@ -396,4 +434,36 @@ private fun TimeCapsule(settings: DataStoreManager, player: SharedViewModel) {
         }
     }
     if (failed) Text(stringResource(Res.string.studio_write_error), color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+private fun FocusPanel(
+    minutes: Int,
+    remaining: Int,
+    busy: Boolean,
+    select: (Int) -> Unit,
+    stopTimer: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerHigh).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("MaKa Focus", style = MaterialTheme.typography.titleMedium, color = cs.primary)
+        if (remaining != 0) {
+            Text(if (remaining < 0) stringResource(Res.string.sleep_timer_end_of_song)
+                else stringResource(Res.string.sleep_timer, remaining.toString()))
+            TextButton(onClick = { select(0); stopTimer() }, enabled = !busy) {
+                Text(stringResource(Res.string.focus_cancel))
+            }
+        } else {
+            Text(stringResource(Res.string.focus_hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 15, 25, 45, 60, 90).forEach { n ->
+                    MusicPill(if (n == 0) stringResource(Res.string.focus_free) else "$n min",
+                        minutes == n, { select(n) }, enabled = !busy)
+                }
+            }
+        }
+    }
 }

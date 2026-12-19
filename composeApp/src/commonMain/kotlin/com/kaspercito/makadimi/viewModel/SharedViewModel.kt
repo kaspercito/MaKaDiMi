@@ -69,7 +69,13 @@ import com.kaspercito.domain.utils.toTrack
 import com.kaspercito.logger.LogLevel
 import com.kaspercito.logger.Logger
 import com.kaspercito.makadimi.Platform
+import com.kaspercito.makadimi.expect.UpdateInstallResult
+import com.kaspercito.makadimi.expect.canDownloadUpdateAutomatically
+import com.kaspercito.makadimi.expect.canInstallUpdateInApp
+import com.kaspercito.makadimi.expect.downloadAndInstallUpdate
+import com.kaspercito.makadimi.expect.hasInstallPermission
 import com.kaspercito.makadimi.expect.getDownloadFolderPath
+import makadimi.composeapp.generated.resources.update_not_ready
 import com.kaspercito.makadimi.expect.ui.toByteArray
 import com.kaspercito.makadimi.getPlatform
 import com.kaspercito.makadimi.utils.VersionManager
@@ -997,6 +1003,7 @@ class SharedViewModel(
         seed: Track,
         own: List<Track>,
         suggestions: Flow<Track>,
+        focusMinutes: Int = 0,
     ) {
         djSessionJob?.cancel()
         djRefillJob?.cancel()
@@ -1004,7 +1011,10 @@ class SharedViewModel(
             // DJ_SESSION no hace nada en el `when` de loadMediaItemFromTrack: así no se pide la radio.
             loadMediaItemFromTrack(seed, DJ_SESSION)
             // Espera a que la canción inicial esté puesta antes de añadir el resto.
-            withTimeoutOrNull(10_000) { mediaPlayerHandler.nowPlaying.first { it?.mediaId == seed.videoId } }
+            val started = withTimeoutOrNull(10_000) { mediaPlayerHandler.nowPlaying.first { it?.mediaId == seed.videoId } }
+            if (focusMinutes > 0 && started != null && mediaPlayerHandler.sleepTimerState.value.timeRemaining == 0) {
+                setSleepTimer(focusMinutes)
+            }
             val ownQueue = ArrayDeque(own.filter { it.videoId != seed.videoId }.distinctBy { it.videoId })
             djQueuedIds.clear()
             djQueuedIds.add(seed.videoId)
@@ -1277,33 +1287,121 @@ class SharedViewModel(
     }
 
     private val _updateResponse = MutableStateFlow<UpdateData?>(null)
-    val updateResponse: StateFlow<UpdateData?> = _updateResponse
+    val updateResponse = _updateResponse.asStateFlow()
     private var lastSuccessfulUpdateCheck: TimeMark? = null
     private var lastOfferedUpdate: String? = null
+    private val _transfer = MutableStateFlow(UpdateTransfer())
+    val transfer = _transfer.asStateFlow()
+    private var updateJob: Job? = null
+    private val _updateMinimized = MutableStateFlow(false)
+    val updateMinimized = _updateMinimized.asStateFlow()
+    private var updaterResumed = false
+    private var pendingInstallation = false
+    val autoDownloadUpdates = dataStoreManager.getString("AutoDownloadUpdatesWifi").map { it == TRUE }
+
+    fun setAutoDownloadUpdates(enabled: Boolean) {
+        viewModelScope.launch { dataStoreManager.putString("AutoDownloadUpdatesWifi", if (enabled) TRUE else FALSE) }
+    }
+
+    fun minimizeUpdate() {
+        if (_transfer.value.progress != null) _updateMinimized.value = true
+    }
 
     fun dismissUpdate() {
+        _updateMinimized.value = false
+        pendingInstallation = false
+        updateJob?.cancel()
+        _transfer.value = UpdateTransfer()
         _updateResponse.value = null
     }
 
+    fun restoreInstallPermissionRequest(release: UpdateData) {
+        if (_updateResponse.value != null || updateJob?.isActive == true || !VersionManager.isBehind(release.tagName)) return
+        _updateResponse.value = release
+        _transfer.value = UpdateTransfer(result = UpdateInstallResult.NeedsPermission)
+    }
+
+    fun updateActivityResumed(resumed: Boolean) {
+        updaterResumed = resumed
+        if (!resumed || updateJob?.isActive == true) return
+        val waiting = _transfer.value.result == UpdateInstallResult.NeedsPermission
+        if (pendingInstallation || (waiting && hasInstallPermission())) {
+            startUpdate(install = true, refresh = false)
+        }
+    }
+
+    fun startUpdate(install: Boolean = true, refresh: Boolean = true) {
+        val offered = _updateResponse.value ?: return
+        if (updateJob?.isActive == true || !canInstallUpdateInApp()) return
+        pendingInstallation = false
+        _updateMinimized.value = !install
+        _transfer.value = UpdateTransfer(progress = 0f)
+        val previous = updateJob
+        updateJob = viewModelScope.launch {
+            try {
+                // Wait for cancellation to close and remove the old partial file before retrying.
+                previous?.join()
+                // A release may have changed since the dialog opened. Resolve the latest compatible APK again on explicit download.
+                val release = if (refresh) {
+                    val current = updateRepository.checkForGithubReleaseUpdate(android = true).firstOrNull()?.data
+                    if (current == null || current.assetUrl == null || !VersionManager.isBehind(current.tagName)) {
+                        _transfer.value = UpdateTransfer(result = UpdateInstallResult.Failed)
+                        return@launch
+                    }
+                    _updateResponse.value = current
+                    lastOfferedUpdate = current.tagName
+                    current
+                } else offered
+                val outcome = downloadAndInstallUpdate(
+                    release, install,
+                    canOpen = { updaterResumed && !_updateMinimized.value },
+                    onProgress = { _transfer.value = UpdateTransfer(progress = it) },
+                )
+                pendingInstallation = install && !_updateMinimized.value && outcome == UpdateInstallResult.Ready
+                _transfer.value = UpdateTransfer(result = outcome)
+                if (outcome == UpdateInstallResult.InstallerOpened) {
+                    _updateResponse.value = null
+                    lastOfferedUpdate = null
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _transfer.value = UpdateTransfer(result = UpdateInstallResult.Failed)
+            } finally {
+                _updateMinimized.value = false
+            }
+        }
+    }
+
     fun checkForUpdate(automatic: Boolean = false) {
-        if (automatic && lastSuccessfulUpdateCheck?.elapsedNow()?.let { it < 1.minutes } == true) return
+        if (!automatic && _updateMinimized.value) {
+            _updateMinimized.value = false
+            return
+        }
+        if (updateJob?.isActive == true || _updateResponse.value != null) return
+        if (automatic && lastSuccessfulUpdateCheck?.elapsedNow()?.let { it < 15.minutes } == true) return
         if (!_isCheckingUpdate.compareAndSet(false, true)) return
         viewModelScope.launch {
             if (automatic && dataStoreManager.autoCheckForUpdates.first() != TRUE) return@launch
-
-            val result = updateRepository.checkForGithubReleaseUpdate().firstOrNull()
+            val android = canInstallUpdateInApp()
+            val result = updateRepository.checkForGithubReleaseUpdate(android).firstOrNull()
             val data = result?.data
             if (result !is Resource.Success || data == null || data.tagName.isBlank()) {
                 log("Check for update error: ${result?.message}", LogLevel.WARN)
                 if (!automatic) makeToast(getString(Res.string.update_check_failed))
                 return@launch
             }
-
             lastSuccessfulUpdateCheck = TimeSource.Monotonic.markNow()
             if (VersionManager.isBehind(data.tagName)) {
-                if (!automatic || lastOfferedUpdate != data.tagName) {
+                if (data.assetUrl == null) {
+                    if (!automatic) makeToast(getString(Res.string.update_not_ready))
+                } else if (!automatic || lastOfferedUpdate != data.tagName) {
                     lastOfferedUpdate = data.tagName
+                    _transfer.value = UpdateTransfer()
                     _updateResponse.value = data
+                    if (automatic && android && autoDownloadUpdates.first() && canDownloadUpdateAutomatically()
+                        && _updateResponse.value == data
+                    ) startUpdate(install = false, refresh = false)
                 }
             } else if (!automatic) {
                 makeToast(getString(Res.string.no_update))
@@ -2345,3 +2443,8 @@ sealed class VoteState {
  * of a track onwards.
  */
 private fun String.isCanvasVideoUrl(): Boolean = contains(".mp4") || contains(".m3u8")
+
+data class UpdateTransfer(
+    val progress: Float? = null,
+    val result: UpdateInstallResult? = null,
+)
