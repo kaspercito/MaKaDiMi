@@ -44,9 +44,11 @@ private const val PROFILE = "space_profile_v1"
 private const val PINS = "space_pins_v1"
 private val layouts = listOf("pd", "pqs", "dpsq", "ps", "qpd")
 private val fields = "spqd"
+internal fun spaceProfileIndex(profile: Int?): Int = profile?.takeIf { it in layouts.indices } ?: 0
+
 internal fun spaceOrder(raw: String?, profile: Int): String {
     val valid = raw?.filter { it in fields }?.toList()?.distinct()?.joinToString("")
-    return valid?.takeIf { it.isNotEmpty() } ?: layouts[profile.coerceIn(layouts.indices)]
+    return valid?.takeIf { it.isNotEmpty() } ?: layouts[spaceProfileIndex(profile)]
 }
 
 @Composable
@@ -57,7 +59,7 @@ private fun setting(store: DataStoreManager, key: String): String? {
 
 @Composable
 private fun profile(store: DataStoreManager) =
-    setting(store, PROFILE)?.toIntOrNull()?.coerceIn(layouts.indices) ?: 0
+    spaceProfileIndex(setting(store, PROFILE)?.toIntOrNull())
 
 private fun defaultLinks(selected: Int) = if (selected == 4) "10" else "0123"
 

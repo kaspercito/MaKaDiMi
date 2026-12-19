@@ -4,6 +4,7 @@ import com.kaspercito.domain.data.entities.SongEntity
 import com.kaspercito.domain.data.entities.analytics.PlaybackEventEntity
 import com.kaspercito.domain.data.player.OutputCurve
 import com.kaspercito.makadimi.ui.screen.home.spaceOrder
+import com.kaspercito.makadimi.ui.screen.home.spaceProfileIndex
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +21,14 @@ class PulseMixTest {
     fun profilesRecoverInvalidValues() {
         assertEquals("sq", spaceOrder("s?sqq", 1))
         assertEquals("pd", spaceOrder("", -1))
-        assertEquals("ps", spaceOrder(null, 400))
+        assertEquals("pd", spaceOrder(null, 400))
+        assertEquals(0, spaceProfileIndex(null))
+        assertEquals(0, spaceProfileIndex(Int.MIN_VALUE))
+        assertEquals(0, spaceProfileIndex(Int.MAX_VALUE))
+        assertEquals("ps", spaceOrder(null, 3))
+        assertEquals("qpd", spaceOrder(null, 4))
+        assertEquals(4, spaceProfileIndex(4))
+        assertEquals("sq", spaceOrder("s?sqq", 400))
     }
 
     @Test
