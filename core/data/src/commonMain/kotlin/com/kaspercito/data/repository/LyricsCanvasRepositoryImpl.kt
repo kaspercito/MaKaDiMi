@@ -592,10 +592,10 @@ internal class LyricsCanvasRepositoryImpl(
         error: Throwable,
     ) {
         val message = "$what: ${error.message}"
-        if ((error as? MakadimiLyricsApiException)?.code == 404) {
-            Logger.d(makadimiLyricsTag, message)
-        } else {
-            Logger.e(makadimiLyricsTag, message)
+        when ((error as? MakadimiLyricsApiException)?.code) {
+            404 -> Logger.d(makadimiLyricsTag, message)
+            403 -> Logger.w(makadimiLyricsTag, message)
+            else -> Logger.e(makadimiLyricsTag, message)
         }
     }
 

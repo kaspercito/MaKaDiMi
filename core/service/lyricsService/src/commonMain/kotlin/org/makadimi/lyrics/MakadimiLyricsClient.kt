@@ -385,7 +385,12 @@ class MakadimiLyricsClient {
                 val error = data.error
                 val message = "Error response: ${error.reason} (code: ${error.code})"
                 // 404 is the normal answer for a song nobody has added lyrics for, not a failure.
-                if (error.code == 404) Logger.d(TAG, message) else Logger.e(TAG, message)
+                // 403 means this API only serves the original SimpMusic client, so it is expected for this fork.
+                when (error.code) {
+                    404 -> Logger.d(TAG, message)
+                    403 -> Logger.w(TAG, message)
+                    else -> Logger.e(TAG, message)
+                }
                 throw MakadimiLyricsApiException(error.code, message)
             }
             return data.data ?: throw Exception("Response data is null")

@@ -536,7 +536,7 @@ internal class DataStoreManagerImpl(
 
     override val lyricsProvider =
         settingsDataStore.data.map { preferences ->
-            preferences[LYRICS_PROVIDER] ?: MAKADIMI
+            preferences[LYRICS_PROVIDER] ?: DataStoreManager.Values.LRCLIB
         }
 
     override suspend fun setLyricsProvider(provider: String) {

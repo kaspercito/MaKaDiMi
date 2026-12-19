@@ -1,6 +1,8 @@
 package org.makadimi.cast
 
+import android.app.Application
 import android.content.Context
+import android.os.Build
 import androidx.media3.cast.CastPlayer
 import androidx.media3.common.Player
 import androidx.mediarouter.media.MediaRouteSelector
@@ -47,6 +49,9 @@ fun initCast(context: Context): Boolean {
     }
 }
 
+private fun isMainProcess(context: Context): Boolean =
+    Build.VERSION.SDK_INT < 28 || Application.getProcessName() == context.packageName
+
 fun isCastAvailable(): Boolean = castAvailable
 
 /**
@@ -58,7 +63,8 @@ fun wrapWithCastPlayer(
     context: Context,
     localPlayer: Player,
 ): Player {
-    if (!castAvailable) return localPlayer
+    // CastPlayer only works in the main process; the crash screen runs in ":error_activity".
+    if (!castAvailable || !isMainProcess(context)) return localPlayer
 
     return try {
         CastPlayer.Builder(context.applicationContext)
