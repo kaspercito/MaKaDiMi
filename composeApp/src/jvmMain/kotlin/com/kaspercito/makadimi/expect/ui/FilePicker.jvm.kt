@@ -1,5 +1,6 @@
 package com.kaspercito.makadimi.expect.ui
 
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -62,3 +63,30 @@ actual fun fileSaverResult(
             onResultUri(File(getHomeFolderPath(emptyList()), fileName).absolutePath)
         }
     }
+
+@Composable
+internal actual fun reportSaver(onResult: (Boolean) -> Unit): FilePickerLauncher {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun save(write: (ByteArray) -> Unit) {
+        scope.launch {
+            try {
+                val bytes = checkNotNull(com.kaspercito.makadimi.ui.screen.other.logReport())
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { write(bytes) }
+                onResult(true)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { onResult(false) }
+        }
+    }
+    return object : FilePickerLauncher {
+        override fun launch() {
+            val dialog = java.awt.FileDialog(null as java.awt.Frame?, "MaKaDiMi", java.awt.FileDialog.SAVE)
+            try {
+                dialog.file = "MaKaDiMi-" + System.currentTimeMillis() + ".txt"
+                dialog.isVisible = true
+                val selected = dialog.file ?: return
+                val destination = File(dialog.directory, selected)
+                save { destination.writeBytes(it) }
+            } finally { dialog.dispose() }
+        }
+    }
+}

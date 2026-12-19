@@ -83,11 +83,12 @@ actual suspend fun shareImage(
                 Intent(Intent.ACTION_SEND).apply {
                     type = mimeType
                     putExtra(Intent.EXTRA_STREAM, uri)
+                    clipData = android.content.ClipData.newUri(context.contentResolver, fileName, uri)
                     // Without this the receiving app gets a uri it is not allowed to open.
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             val chooser = Intent.createChooser(sendIntent, chooserTitle).apply { addFlags(FLAG_ACTIVITY_NEW_TASK) }
-            context.startActivity(chooser)
+            withContext(Dispatchers.Main.immediate) { context.startActivity(chooser) }
             true
         }.getOrElse { error ->
             Logger.e(TAG, "Could not share $fileName: ${error.message}")

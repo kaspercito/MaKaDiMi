@@ -2,6 +2,7 @@ package com.kaspercito.makadimi.ui.component
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -32,7 +33,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
-internal fun ListeningRoomButton(player: SharedViewModel = koinInject()) {
+internal fun ListeningRoomButton(
+    navController: androidx.navigation.NavController? = null,
+    closeParent: () -> Unit = {},
+    player: SharedViewModel = koinInject()) {
     var open by remember { mutableStateOf(false) }
     val current by player.nowPlayingState.collectAsStateWithLifecycle()
     val song = current?.songEntity ?: return
@@ -55,7 +59,12 @@ internal fun ListeningRoomButton(player: SharedViewModel = koinInject()) {
     val back = remember(mode, accent) {
         Brush.verticalGradient(listOf(if (black) Color.Black else accent.copy(alpha = .27f), Color.Black))
     }
+    var queue by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        if (queue && navController != null) {
+            QueueBottomSheet(onDismiss = { queue = false }, navController = navController,
+                onNavigateToOtherScreen = { queue = false; open = false; closeParent() })
+        }
         com.kaspercito.makadimi.ui.theme.ForceDarkContent {
             BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).background(back).safeDrawingPadding()) {
                 val side = minOf(maxWidth * .78f, maxHeight * .37f, 460.dp)
@@ -83,6 +92,15 @@ internal fun ListeningRoomButton(player: SharedViewModel = koinInject()) {
                         IconButton({ open = false }) { Icon(MaKaDiMiIcons.Close, stringResource(Res.string.studio_exit), tint = Color.White) }
                     }
                     Box(Modifier.size(if (black) side * .64f else side)
+                        .pointerInput(song.videoId, navController) {
+                            if (navController == null) return@pointerInput
+                            var rise = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { rise = 0f },
+                                onDragCancel = { rise = 0f },
+                                onDragEnd = { if (rise > 54.dp.toPx()) queue = true },
+                            ) { change, dy -> change.consume(); rise -= dy }
+                        }
                         .pointerInput(song.videoId) {
                             var distance = 0f
                             detectHorizontalDragGestures(

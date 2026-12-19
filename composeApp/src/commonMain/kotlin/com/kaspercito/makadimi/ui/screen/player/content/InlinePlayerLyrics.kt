@@ -48,6 +48,10 @@ internal fun InlinePlayerLyrics(state: NowPlayingContentState, onExpand: (() -> 
         else -> translated
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (visible && com.kaspercito.makadimi.ui.theme.winterEffect("winter_lyrics")) {
+            Text("❄ ", color = if (state.currentLyricLineIndex % 2 == 0) androidx.compose.ui.graphics.Color(0xFF97EBDA)
+                else androidx.compose.ui.graphics.Color(0xFFFFDDA8))
+        }
         Text(if (visible) text else "", Modifier.weight(1f).clickable { if (onExpand != null) onExpand() else options = true },
             style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         TextButton(onClick = { scope.launch { settings.setMusicOption(MusicOption.LYRICS, if (visible) "0" else "3") } }) {

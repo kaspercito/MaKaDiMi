@@ -1,6 +1,7 @@
 package com.kaspercito.domain.data.model.analytics
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 /**
  * Everything the Analytics screen needs about ONE span of time.
@@ -28,7 +29,23 @@ data class AnalyticsPeriodStats(
     /** Plays whose album carried a usable year — the decade chart's real denominator. */
     val datedPlays: Int = 0,
     val fingerprint: ListeningFingerprint = ListeningFingerprint(),
+    val dailyRecordId: String? = null,
+    val dailyRecordDate: LocalDate? = null,
+    val dailyRecordCount: Int = 0,
+    val playsByDate: Map<LocalDate, Int> = emptyMap(),
 ) {
+    val longestStreak: Int by lazy {
+        var run = 0
+        var last: LocalDate? = null
+        var best = 0
+        for (day in playsByDate.filterValues { it > 0 }.keys.sorted()) {
+            run = if (last?.daysUntil(day) == 1) run + 1 else 1
+            last = day
+            best = maxOf(best, run)
+        }
+        best
+    }
+
     /** Plays per day over the days that had any, not over the calendar span. */
     val playsPerActiveDay: Int
         get() = if (activeDays > 0) (plays / activeDays).toInt() else 0

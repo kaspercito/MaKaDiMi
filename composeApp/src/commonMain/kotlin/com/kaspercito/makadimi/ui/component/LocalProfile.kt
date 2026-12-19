@@ -46,7 +46,6 @@ import com.kaspercito.makadimi.ui.icon.Settings
 import com.kaspercito.makadimi.ui.navigation.destination.home.AnalyticsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.SettingsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.NotificationDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.WrappedDestination
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -88,12 +87,6 @@ internal fun LocalProfileButton(
                         style = MaterialTheme.typography.titleMedium)
                     RatingSummary()
                     ProfileMenuItem(MaKaDiMiIcons.StarBorder, stringResource(Res.string.song_ratings)) { showRatings = true }
-                    if (com.kaspercito.makadimi.ui.screen.home.wrapped.isWrappedSeason()) {
-                        ProfileMenuItem(MaKaDiMiIcons.CalendarToday, stringResource(Res.string.wrapped)) {
-                            open = false
-                            navController.navigate(WrappedDestination)
-                        }
-                    }
                     if (tracking == DataStoreManager.TRUE) {
                         ProfileMenuItem(MaKaDiMiIcons.GraphicEq, stringResource(Res.string.analytics)) {
                             open = false

@@ -85,6 +85,7 @@ import org.koin.compose.koinInject
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickPlaybackSheet(
+    navController: androidx.navigation.NavController? = null,
     onDismiss: () -> Unit,
     dataStoreManager: DataStoreManager = koinInject<DataStoreManager>(),
     handler: MediaPlayerHandler = koinInject<MediaPlayerHandler>(),
@@ -162,7 +163,7 @@ fun QuickPlaybackSheet(
                 }
             }
             com.kaspercito.makadimi.ui.screen.home.PinCurrentSong()
-            ListeningRoomButton()
+            ListeningRoomButton(navController = navController, closeParent = onDismiss)
             SegmentControls()
             if (videoTab) {
                 // --- Modo vídeo ---

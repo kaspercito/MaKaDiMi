@@ -64,6 +64,7 @@ private fun LocalBlend(player: SharedViewModel, proposed: List<RemoteSong>? = nu
     val store = koinInject<DataStoreManager>()
     val scope = rememberCoroutineScope()
     val raw by remember(store) { store.getString(BLEND_KEY) }.collectAsState(null)
+    var copiedBlend by remember(raw) { mutableStateOf(false) }
     val saved = remember(raw) {
         runCatching { Json.decodeFromString<List<RemoteSong>>(raw.orEmpty()) }
             .getOrDefault(emptyList()).filter { it.valid() }.distinctBy { it.id }.take(32)
@@ -92,6 +93,11 @@ private fun LocalBlend(player: SharedViewModel, proposed: List<RemoteSong>? = nu
             FilledTonalButton({ player.addListToQueue(ArrayList(saved.map { it.track() })) }) {
                 Text(stringResource(Res.string.add_to_queue))
             }
+            TextButton({
+                val list = saved.joinToString("\n") { it.title.replace('\n', ' ') + " · https://music.youtube.com/watch?v=" + it.id }
+                com.kaspercito.makadimi.expect.copyToClipboard("MaKa Match", list)
+                copiedBlend = true
+            }) { Text(stringResource(if (copiedBlend) Res.string.copied_to_clipboard else Res.string.blend_copy)) }
             TextButton({ pending = true }) { Text(stringResource(Res.string.studio_clear)) }
         }
     }
@@ -183,6 +189,11 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
     var remote by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var chat by remember { mutableStateOf(listOf<String>()) }
+    val reactions = listOf("♡", "🔥", "🎧", "✨")
+    var reactionsSent by remember { mutableStateOf(0) }
+    var reactionsReceived by remember { mutableStateOf(0) }
+    var sharedTitles by remember { mutableStateOf(emptyList<String>()) }
+    var summaryVisible by remember { mutableStateOf(false) }
     var queue by remember { mutableStateOf<RemoteFrame?>(null) }
     var grant by remember { mutableStateOf(false) }
     var allowed by remember { mutableStateOf(false) }
@@ -216,6 +227,7 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
     fun post(s: String) {
         if (s.isNotBlank() && pipe.trySend(RemoteFrame("chat", s.take(180))).isSuccess) {
             chat = (chat + "$me · $s").takeLast(12)
+            if (s in reactions) reactionsSent++
             if (s == message) message = ""
         }
     }
@@ -232,7 +244,10 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
                         peerVote = false
                     }
                     "vote" -> if (hostSong.isNotBlank() && frame.text == hostSong) peerVote = frame.number == 1
-                    "chat" -> chat = (chat + "$other · " + frame.text.take(180)).takeLast(12)
+                    "chat" -> {
+                        if (frame.text in reactions) reactionsReceived++
+                        chat = (chat + "$other · " + frame.text.take(180)).takeLast(12)
+                    }
                     "state" -> remote = frame.text.take(300)
                     "queue" -> if (frame.songs.size in 1..16 && frame.songs.all { it.valid() }) queue = frame
                     "play" -> if (host && grant) player.onUIEvent(UIEvent.PlayPause)
@@ -252,6 +267,26 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
     }
     Text(stringResource(Res.string.peer_ready), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(Res.string.peer_other) + " · " + remote)
+    val controlState by player.controllerState.collectAsState()
+    val title = own?.songEntity?.title.orEmpty().trim()
+    val together = controlState.isPlaying && title.length in 1..159 &&
+        remote.startsWith("▶ ") && remote.drop(2).trim().equals(title, ignoreCase = true)
+    LaunchedEffect(together, title, ownId) {
+        if (together) {
+            kotlinx.coroutines.delay(10_000L)
+            if (sharedTitles.none { it.equals(title, ignoreCase = true) }) {
+                sharedTitles = (sharedTitles + title).takeLast(100)
+            }
+        }
+    }
+    TextButton({ summaryVisible = !summaryVisible }) {
+        Text(stringResource(Res.string.session_together, sharedTitles.size))
+    }
+    if (summaryVisible) {
+        Text(stringResource(Res.string.session_hint), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(Res.string.session_reactions, reactionsSent, reactionsReceived))
+        sharedTitles.takeLast(5).asReversed().forEach { name -> Text("♪  " + name) }
+    }
     LaunchedEffect(player) {
         combine(player.nowPlayingState, player.controllerState) { track, control ->
             (if (control.isPlaying) "▶ " else "Ⅱ ") + track?.songEntity?.title.orEmpty().take(160)
@@ -344,7 +379,7 @@ internal fun ConnectPanel(player: SharedViewModel, settings: DataStoreManager) {
         TextButton({ queue = null }) { Text(stringResource(Res.string.studio_clear)) }
     }
     chat.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    Row { listOf("♡", "🔥", "🎧", "✨").forEach { reaction -> TextButton({ post(reaction) }) { Text(reaction) } } }
+    Row { reactions.forEach { reaction -> TextButton({ post(reaction) }) { Text(reaction) } } }
     OutlinedTextField(message, { message = it.take(180) }, modifier = Modifier.fillMaxWidth(),
         label = { Text(stringResource(Res.string.peer_chat)) }, trailingIcon = {
             IconButton({ post(message) }) { Icon(MaKaDiMiIcons.ArrowForwardIos, stringResource(Res.string.peer_message)) }

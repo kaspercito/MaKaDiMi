@@ -19,7 +19,7 @@ class PromoSelectionTest {
         Promo(
             id = "wrapped",
             image = mapOf("en" to "https://x/wrapped-en.png"),
-            link = "makadimi://library?tab=wrapped",
+            link = "makadimi://library?tab=your_library",
         )
 
     private fun eligible(
@@ -145,9 +145,9 @@ class PromoSelectionTest {
             youTubeLoggedIn: Boolean,
         ) = eligible(promos = all, localTracking = localTracking, youTubeLoggedIn = youTubeLoggedIn).map { it.first.id }
 
-        assertEquals(all.map { it.id }, ids(localTracking = true, youTubeLoggedIn = true))
+        assertEquals(all.filterNot { it.id == "wrapped" }.map { it.id }, ids(localTracking = true, youTubeLoggedIn = true))
         assertEquals(listOf("youtube", "library", "favorite"), ids(localTracking = false, youTubeLoggedIn = true))
-        assertEquals(listOf("analytics", "wrapped", "taste", "library", "favorite"), ids(localTracking = true, youTubeLoggedIn = false))
+        assertEquals(listOf("analytics", "taste", "library", "favorite"), ids(localTracking = true, youTubeLoggedIn = false))
     }
 
     @Test

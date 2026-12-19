@@ -1420,7 +1420,7 @@ fun NowPlayingBottomSheet(
     }
 
     if (quickPlayback) {
-        QuickPlaybackSheet(onDismiss = { quickPlayback = false })
+        QuickPlaybackSheet(navController = navController, onDismiss = { quickPlayback = false })
     }
 
     if (changePlaybackSpeedPitch) {

@@ -61,12 +61,12 @@ internal fun HomeListeningCard(openPlayer: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
     val muted = colors.onSurfaceVariant
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         shape = shape,
         color = colors.surface,
-        border = BorderStroke(1.dp, if (dark) colors.outline.copy(alpha = 0.76f) else colors.outlineVariant),
+        border = BorderStroke(1.dp, if (dark) colors.outline.copy(alpha = 0.32f) else colors.outlineVariant),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = openPlayer).padding(10.dp)) {
             val coverSize = minOf(116.dp, maxWidth * 0.29f)
@@ -293,6 +293,7 @@ private fun CatalogScope.labelResource() = when (this) {
     CatalogScope.OfflineNew -> Res.string.studio_fresh
     CatalogScope.OfflineLikes -> Res.string.studio_download_likes
     CatalogScope.OfflineReturn -> Res.string.shelf_revisit
+    CatalogScope.OfflineSkipped -> Res.string.shelf_skip
     CatalogScope.OfflineTwins -> Res.string.shelf_dupes
     CatalogScope.OfflineMissingArt -> Res.string.shelf_covers
     CatalogScope.OfflineShort -> Res.string.shelf_short

@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import com.kaspercito.makadimi.ui.theme.LocalSeasonDate
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.draw.drawWithCache
-import com.kaspercito.makadimi.ui.screen.home.wrapped.WrappedSeasonCard
+import com.kaspercito.makadimi.ui.icon.MoreVert
+import com.kaspercito.makadimi.ui.icon.Tune
 import com.kaspercito.makadimi.ui.theme.LocalDoomsday
 import com.kaspercito.makadimi.ui.theme.LocalChristmas
 import androidx.compose.ui.geometry.Offset
@@ -95,7 +96,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 
 @Composable
-internal fun HomeTopAppBar(navController: NavController, accountName: String?, accountAvatar: String?) {
+internal fun HomeTopAppBar(navController: NavController, accountName: String?, accountAvatar: String?, toggleMoods: () -> Unit) {
     val doomsday = LocalDoomsday.current
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
@@ -122,7 +123,7 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(38.dp).graphicsLayer {
+                if (com.kaspercito.makadimi.getPlatform() != com.kaspercito.makadimi.Platform.Desktop) Image(painterResource(Res.drawable.makadimi_desktop_icon), null, modifier = Modifier.size(38.dp).graphicsLayer {
                     val entry = logoEntrance.value
                     rotationZ = -12f * (1f - entry)
                     scaleX = 0.82f + 0.18f * entry
@@ -131,7 +132,7 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                 Column(Modifier.weight(1f)) {
                     Text(greeting, color = text, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val name = accountName?.takeIf { it.isNotBlank() }?.let(::profileDisplayName)
-                    Text(
+                    if (name != null || doomsday || com.kaspercito.makadimi.getPlatform() != com.kaspercito.makadimi.Platform.Desktop) Text(
                         listOfNotNull(name, "Doomsday".takeIf { doomsday }).joinToString(" · ").ifEmpty { "MaKaDiMi" },
                         color = if (doomsday) accent else colors.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
@@ -165,68 +166,38 @@ internal fun HomeTopAppBar(navController: NavController, accountName: String?, a
                     }
                 }
             }
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val compact = maxWidth / LocalDensity.current.fontScale < 402.dp
-            val actionSize = if (maxWidth < 250.dp) 36.dp else 42.dp
-            val actions: @Composable () -> Unit = {
-                Surface(shape = CircleShape, color = Color.Transparent, border = BorderStroke(1.dp, stroke)) {
-                    Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HomeHeaderAction(MaKaDiMiIcons.Notifications, stringResource(Res.string.notification), text, actionSize) {
-                            navController.navigate(NotificationDestination)
-                        }
-                        HomeHeaderAction(MaKaDiMiIcons.History, stringResource(Res.string.home_history), text, actionSize) {
-                            navController.navigate(RecentlySongsDestination)
-                        }
-                        ListenTogetherIconButton(Modifier.size(actionSize), tint = text) {
-                            navController.navigate(ListenTogetherDestination)
-                        }
-                        CatalogButton(modifier = Modifier.size(actionSize), tint = accent)
-                        HomeHeaderAction(MaKaDiMiIcons.Settings, stringResource(Res.string.settings), text, actionSize) {
-                            navController.navigate(SettingsDestination)
-                        }
+            CatalogButton(modifier = Modifier.size(44.dp), tint = accent)
+            val menu = remember { mutableStateOf(false) }
+            val studio = remember { mutableStateOf(false) }
+            Box {
+                HomeHeaderAction(MaKaDiMiIcons.MoreVert, stringResource(Res.string.more), text, 44.dp) { menu.value = true }
+                androidx.compose.material3.DropdownMenu(menu.value, { menu.value = false }) {
+                    @Composable fun entry(label: String, icon: ImageVector, click: () -> Unit) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(label) }, leadingIcon = { Icon(icon, null, tint = accent) },
+                            onClick = { menu.value = false; click() })
                     }
+                    entry(stringResource(Res.string.home_moods), MaKaDiMiIcons.Tune, toggleMoods)
+                    entry(stringResource(Res.string.home_history), MaKaDiMiIcons.History) { navController.navigate(RecentlySongsDestination) }
+                    entry(stringResource(Res.string.listen_together), MaKaDiMiIcons.Groups) { navController.navigate(ListenTogetherDestination) }
+                    entry(stringResource(Res.string.studio_title), MaKaDiMiIcons.GraphicEq) { studio.value = true }
+                    entry(stringResource(Res.string.notification), MaKaDiMiIcons.Notifications) { navController.navigate(NotificationDestination) }
+                    entry(stringResource(Res.string.app_log), MaKaDiMiIcons.GraphicEq) {
+                        navController.navigate(com.kaspercito.makadimi.ui.navigation.destination.home.AppLogDestination)
+                    }
+                    entry(stringResource(Res.string.settings), MaKaDiMiIcons.Settings) { navController.navigate(SettingsDestination) }
                 }
             }
-            actions()
+            if (studio.value) ListeningStudio({ studio.value = false }, 0)
         }
-        if (festive && com.kaspercito.makadimi.ui.theme.LocalDecorations.current != "off") {
-            val day = LocalSeasonDate.current
-            val openMix = remember { mutableStateOf(false) }
-            val badge = when {
-                day.month != kotlinx.datetime.Month.DECEMBER -> stringResource(Res.string.daily_pick)
-                day.day < 24 -> stringResource(Res.string.season_count, 25 - day.day)
-                day.day == 24 -> stringResource(Res.string.season_eve)
-                day.day == 25 -> stringResource(Res.string.season_merry)
-                else -> stringResource(Res.string.daily_pick)
-            }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.daily_pick)) { openMix.value = true }
-                .background(Color(0xFF101831)), contentAlignment = Alignment.CenterStart) {
-                HolidayLights(colors.primary)
-                Text(badge + "  ›", color = Color.White, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp).clip(CircleShape)
-                        .background(Color(0xEC111E35)).padding(horizontal = 12.dp, vertical = 6.dp))
-            }
-            if (openMix.value) ListeningStudio({ openMix.value = false }, 3)
-        } else if (doomsday) {
-            Canvas(Modifier.fillMaxWidth().height(10.dp)) {
-                val step = 12.dp.toPx()
-                var x = 0f
-                while (x < size.width) {
-                    drawLine(accent.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + step / 2, 0f), 2.dp.toPx())
-                    x += step
-                }
-            }
-        } else {
-            HorizontalDivider(color = stroke.copy(alpha = 0.58f))
+        if (festive && com.kaspercito.makadimi.ui.theme.winterEffect("winter_gift")) {
+            WinterGift()
         }
-        WrappedSeasonCard(navController)
     }
 }
 
 @Composable
-private fun HolidayLights(mint: Color) {
+internal fun HolidayLights(mint: Color, phase: androidx.compose.runtime.IntState) {
     val snow = Color(0xFFDFF4FF)
     val amber = Color(0xFFFFD381)
     val bulbs = remember { listOf(amber, Color(0xFF8EE4FF), Color(0xFF83FFCA), Color(0xFFFF9186)) }
@@ -280,7 +251,7 @@ private fun HolidayLights(mint: Color) {
             repeat(groups * 5) { index ->
                 val f = (index % 5 + .5f) / 5f
                 val center = Offset((index + .5f) * width / 5f, 1.16f * f * (1f-f) * h + 1.dp.toPx())
-                val tint = bulbs[index % bulbs.size]
+                val tint = bulbs[index % bulbs.size].copy(alpha = if ((index + phase.intValue) % 5 < 2) 1f else .44f)
                 drawCircle(tint.copy(alpha = .17f), 5.dp.toPx(), center)
                 drawCircle(tint, 2.2.dp.toPx(), center)
                 drawCircle(Color.White, .8.dp.toPx(), center - Offset(.5.dp.toPx(), .5.dp.toPx()))
@@ -316,25 +287,28 @@ internal fun HomeMoodChip(text: String, selected: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-internal fun HomeQuickAccess(navController: NavController) {
+internal fun HomeQuickAccess(navController: NavController, shortcuts: String) {
     val doomsday = LocalDoomsday.current
     val dark = LocalIsDarkTheme.current
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
     val stroke = if (dark) colors.outline.copy(alpha = 0.73f) else colors.outlineVariant
-    val items = listOf(
+    val allShortcuts = listOf(
         Triple(MaKaDiMiIcons.FavoriteBorder, stringResource(Res.string.favorite), LibraryDynamicPlaylistType.Favorite),
         Triple(MaKaDiMiIcons.DownloadForOffline, stringResource(Res.string.downloaded), LibraryDynamicPlaylistType.Downloaded),
         Triple(MaKaDiMiIcons.GraphicEq, stringResource(Res.string.most_played), LibraryDynamicPlaylistType.MostPlayed),
         Triple(MaKaDiMiIcons.History, stringResource(Res.string.home_history), null),
     )
+    val items = shortcuts.toList().distinct().mapNotNull { key ->
+        key.digitToIntOrNull()?.let { allShortcuts.getOrNull(it) }
+    }.ifEmpty { allShortcuts }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth / LocalDensity.current.fontScale < 235.dp) 1 else 2
         val festive = LocalChristmas.current
         val tileHeight = with(LocalDensity.current) { 40.sp.toDp() } + 18.dp
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { (icon, label, destination) ->
                         Surface(
                             modifier = Modifier.weight(1f).height(tileHeight),

@@ -181,8 +181,25 @@ internal class AnalyticsRepositoryImpl(
             // this screen's busiest hour at 03:00 on a UTC+7 machine.
             val hours = IntArray(24)
             val perDay = mutableMapOf<LocalDate, Int>()
+            // Samples arrive in date order. Only the current day needs a song counter.
+            val counts = mutableMapOf<String, Int>()
+            var day: LocalDate? = null
+            var recordId: String? = null
+            var recordDay: LocalDate? = null
+            var recordCount = 0
             var listened = 0L
             samples.forEach { sample ->
+                if (sample.timestamp.date != day) {
+                    counts.clear()
+                    day = sample.timestamp.date
+                }
+                val count = (counts[sample.videoId] ?: 0) + 1
+                counts[sample.videoId] = count
+                if (count >= 2 && count > recordCount) {
+                    recordId = sample.videoId
+                    recordDay = day
+                    recordCount = count
+                }
                 hours[sample.timestamp.hour]++
                 perDay[sample.timestamp.date] = (perDay[sample.timestamp.date] ?: 0) + 1
                 listened += sample.listenedSecond
@@ -205,6 +222,10 @@ internal class AnalyticsRepositoryImpl(
                 distinctArtists = distinctArtists,
                 newArtists = newArtists,
                 activeDays = perDay.size,
+                playsByDate = perDay.toMap(),
+                dailyRecordCount = recordCount,
+                dailyRecordId = recordId,
+                dailyRecordDate = recordDay,
                 busiestDay = busiest?.key,
                 busiestDayPlays = busiest?.value ?: 0,
                 playsByHour = hours.toList(),

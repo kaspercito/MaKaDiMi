@@ -98,7 +98,6 @@ import com.kaspercito.makadimi.ui.component.ImageData
 import com.kaspercito.makadimi.ui.component.LiquidGlassIconButton
 import com.kaspercito.makadimi.ui.component.NowPlayingBottomSheet
 import com.kaspercito.makadimi.ui.component.SongFullWidthItems
-import com.kaspercito.makadimi.ui.component.WrappedEntryCard
 import com.kaspercito.makadimi.ui.component.liquidGlass
 import com.kaspercito.makadimi.ui.component.selection.SelectedSongsBottomSheet
 import com.kaspercito.makadimi.ui.component.selection.SongSelectionTopAppBar
@@ -108,7 +107,6 @@ import com.kaspercito.makadimi.ui.icon.KeyboardArrowDown
 import com.kaspercito.makadimi.ui.icon.ReceiptLong
 import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.navigation.destination.home.RecentlySongsDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.WrappedDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.AlbumDestination
 import com.kaspercito.makadimi.ui.navigation.destination.list.ArtistDestination
@@ -119,8 +117,6 @@ import com.kaspercito.makadimi.viewModel.AnalyticsUiState
 import com.kaspercito.makadimi.viewModel.AnalyticsViewModel
 import com.kaspercito.makadimi.viewModel.SharedViewModel
 import com.kaspercito.makadimi.viewModel.SongSelectionViewModel
-import com.kaspercito.makadimi.viewModel.WrappedUiState
-import com.kaspercito.makadimi.viewModel.WrappedViewModel
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -175,7 +171,6 @@ fun AnalyticsScreen(
     innerPadding: PaddingValues,
     navController: NavController,
     analyticsViewModel: AnalyticsViewModel = koinViewModel(),
-    wrappedViewModel: WrappedViewModel = koinViewModel(),
     sharedViewModel: SharedViewModel = koinInject(),
 ) {
     val screenSizeInfo = getScreenSizeInfo()
@@ -184,10 +179,6 @@ fun AnalyticsScreen(
     var showReceipt by rememberSaveable { mutableStateOf(false) }
     // The receipt has something to print once the period's top tracks and its totals are both in.
     val receiptReady = uiState.topTracks.data?.isNotEmpty() == true && uiState.stats.data != null
-    // Held only to decide whether the Wrapped banner has anything to point at. The entry needs
-    // this year's own figures to say what is waiting, so there is no cheaper question to ask —
-    // and the banner must be absent, not empty, when the year is too thin to fill a reel.
-    val wrappedState by wrappedViewModel.uiState.collectAsStateWithLifecycle()
     val playingTrack by sharedViewModel.nowPlayingState.map { it?.track?.videoId }.collectAsState(null)
 
     // Which header is used depends on the window's aspect ratio alone, exactly as on Album and
@@ -338,8 +329,7 @@ fun AnalyticsScreen(
             // Declared outside `item` on purpose: an item that renders nothing is still an item,
             // and the list's 32dp SECTION_GAP would leave a hole where no banner is shown. The two
             // banners share ONE item so they sit 12dp apart as a pair, not a section gap apart.
-            val wrappedReady = wrappedState as? WrappedUiState.Ready
-            if (receiptReady || wrappedReady != null) {
+            if (receiptReady) {
                 item {
                     Column(
                         modifier =
@@ -349,16 +339,11 @@ fun AnalyticsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (receiptReady) {
+                            Replay(uiState)
                             ReceiptEntryCard(
                                 uiState = uiState,
                                 accountName = accountName,
                                 onClick = { showReceipt = true },
-                            )
-                        }
-                        wrappedReady?.let { ready ->
-                            WrappedEntryCard(
-                                wrapped = ready.wrapped,
-                                onClick = { navController.navigate(WrappedDestination) },
                             )
                         }
                     }

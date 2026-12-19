@@ -4,7 +4,7 @@ import androidx.room.ColumnInfo
 import kotlinx.datetime.LocalDateTime
 
 /**
- * One play, reduced to the two columns every derived statistic needs.
+ * One play, reduced to the columns every derived statistic needs.
  *
  * [timestamp] is a `LocalDateTime` so that Room's converter decodes it, and nothing here has to
  * know how the column is encoded. That is not a detail worth re-deriving: `Converters` writes every
@@ -14,6 +14,7 @@ import kotlinx.datetime.LocalDateTime
  * London. Asking for the type the converter understands removes the choice, and the mistake with it.
  */
 data class PlaybackSample(
+    @ColumnInfo(name = "videoId") val videoId: String,
     @ColumnInfo(name = "timestamp") val timestamp: LocalDateTime,
     @ColumnInfo(name = "listenedSecond") val listenedSecond: Long,
 )

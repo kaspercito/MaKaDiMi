@@ -287,6 +287,20 @@ fun SearchScreen(
         showBottomSheet = true
     }
 
+    val toolbarQuery = LocalToolbarQuery.current
+    val incoming = toolbarQuery?.value.orEmpty()
+    LaunchedEffect(incoming) {
+        if (incoming.isNotBlank()) {
+            toolbarQuery?.value = ""
+            isFocused = false
+            searchText = incoming
+            isSearchSubmitted = true
+            isExpanded = false
+            searchViewModel.insertSearchHistory(incoming)
+            searchViewModel.searchAll(incoming)
+        }
+    }
+
     LaunchedEffect(searchText) {
         if (isFocused) {
             isSearchSubmitted = false
@@ -1341,3 +1355,5 @@ enum class SearchUIType {
     SEARCH_SUGGESTIONS,
     SEARCH_RESULTS,
 }
+
+internal val LocalToolbarQuery = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableState<String>?> { null }

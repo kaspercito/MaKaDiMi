@@ -19,7 +19,7 @@ class PulseMixTest {
     @Test
     fun profilesRecoverInvalidValues() {
         assertEquals("sq", spaceOrder("s?sqq", 1))
-        assertEquals("spqd", spaceOrder("", -1))
+        assertEquals("pd", spaceOrder("", -1))
         assertEquals("ps", spaceOrder(null, 400))
     }
 

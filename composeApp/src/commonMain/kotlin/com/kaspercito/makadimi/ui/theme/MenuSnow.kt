@@ -48,6 +48,39 @@ private const val DEFAULT = "deep"
 internal expect fun batterySaverActive(): Boolean
 
 @Composable
+internal fun winterEffect(key: String): Boolean {
+    if (!LocalChristmas.current || LocalDecorations.current == "off") return false
+    val store = koinInject<DataStoreManager>()
+    val value by remember(store, key) { store.getString(key) }.collectAsStateWithLifecycle(null)
+    return value != "0"
+}
+
+@Composable
+internal fun Modifier.snowCap(): Modifier {
+    if (!winterEffect("winter_cards")) return this
+    val still = LocalReducedEffects.current || LocalDecorations.current == "still" || batterySaverActive()
+    val depth = remember { mutableFloatStateOf(.25f) }
+    LaunchedEffect(still) {
+        if (still) depth.floatValue = 1f
+        else repeat(12) {
+            delay(1100)
+            depth.floatValue = (.25f + (it + 1) / 16f).coerceAtMost(1f)
+        }
+    }
+    return drawWithCache {
+        val snow = Color(0xAADAF4FF)
+        val cap = 3.dp.toPx()
+        onDrawWithContent {
+            drawContent()
+            repeat(9) { n ->
+                val r = cap * (1f + (n * 5 % 7) * .13f) * depth.floatValue
+                drawOval(snow, Offset(size.width * .12f + n * cap * 2.7f, -r), androidx.compose.ui.geometry.Size(cap * 4.4f, r * 2))
+            }
+        }
+    }
+}
+
+@Composable
 internal fun SnowControls() {
     val settings = koinInject<DataStoreManager>()
     val intensity = LocalDecorations.current
@@ -68,6 +101,24 @@ internal fun SnowControls() {
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 MenuSnow(Modifier.matchParentSize(), profile, preview = true)
             }
+        }
+        if (LocalSeason.current == Season.Christmas && intensity != "off") {
+            listOf("winter_sky" to Res.string.winter_sky, "winter_cards" to Res.string.winter_cards,
+                "winter_gift" to Res.string.winter_calendar, "winter_lyrics" to Res.string.winter_lyrics).forEach { (key, label) ->
+                val enabled = winterEffect(key)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(stringResource(label), Modifier.weight(1f))
+                    androidx.compose.material3.Switch(enabled, {
+                        scope.launch { settings.putString(key, if (it) "1" else "0") }
+                    })
+                }
+            }
+        }
+        if (LocalSeason.current == Season.Christmas && com.kaspercito.makadimi.getPlatform() == com.kaspercito.makadimi.Platform.Android) {
+            val icon by remember(settings) { settings.getString("winter_icon") }.collectAsStateWithLifecycle(null)
+            FilterChip(selected = icon == "1", onClick = {
+                scope.launch { settings.putString("winter_icon", if (icon == "1") "0" else "1") }
+            }, label = { Text(stringResource(Res.string.winter_icon)) })
         }
         Text(stringResource(Res.string.snow_note), style = MaterialTheme.typography.bodySmall)
     }
@@ -168,6 +219,7 @@ internal fun MenuSnow(modifier: Modifier, profile: String, preview: Boolean = fa
     val selection = LocalDecorations.current
     if (selection == "off") return
     val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val sky = winterEffect("winter_sky")
     val still = LocalReducedEffects.current || profile == "0" || selection == "still"
     val dark = LocalIsDarkTheme.current
     val soft = selection == "soft"
@@ -215,8 +267,20 @@ internal fun MenuSnow(modifier: Modifier, profile: String, preview: Boolean = fa
             Season.NewYear -> .3f
             else -> 1f
         }
+        val aurora = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            listOf(Color.Transparent, Color(0x113DECC6), Color(0x107894F9), Color.Transparent))
         onDrawBehind {
             val seconds = elapsed.floatValue
+            if (sky && event == Season.Christmas && !preview) {
+                val y = size.height * (.13f + .06f * sin(seconds * .32f))
+                drawOval(aurora, Offset(-size.width * .15f, y - size.height * .18f),
+                    androidx.compose.ui.geometry.Size(size.width * 1.3f, size.height * .35f))
+                val progress = seconds % 19f
+                if (!still && seconds > 0f && progress < 1.1f) {
+                    val tip = Offset(size.width * (1f - progress), size.height * (.05f + .21f * progress))
+                    drawLine(Color.White.copy(alpha = .62f), tip, tip + Offset(42.dp.toPx(), -10.dp.toPx()), 1.dp.toPx())
+                }
+            }
             for (flake in dust) {
                 val travel = (flake.y * span + seconds * flake.speed * speedFactor) % span - margin
                 val y = if (event == Season.Ocean || event == Season.Doom) size.height - travel else travel

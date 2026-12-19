@@ -504,6 +504,7 @@ fun ArtistScreen(
                                                     )
                                                 }
                                             }
+                                            com.kaspercito.makadimi.ui.screen.home.PinDestination("a" + channelId, state.data.title.orEmpty())
                                             val meta =
                                                 listOfNotNull(
                                                     state.data.subscribers?.takeIf { it.isNotBlank() },

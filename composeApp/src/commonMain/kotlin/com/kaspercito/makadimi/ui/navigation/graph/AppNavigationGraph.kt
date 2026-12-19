@@ -16,7 +16,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.kaspercito.makadimi.ui.navigation.destination.home.AnalyticsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.HomeDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.WrappedDestination
 import com.kaspercito.makadimi.ui.theme.ForceDarkContent
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.MixForYouDestination
@@ -24,7 +23,6 @@ import com.kaspercito.makadimi.ui.navigation.destination.player.FullscreenDestin
 import com.kaspercito.makadimi.ui.navigation.destination.search.SearchDestination
 import com.kaspercito.makadimi.ui.screen.home.HomeScreen
 import com.kaspercito.makadimi.ui.screen.home.analytics.AnalyticsScreen
-import com.kaspercito.makadimi.ui.screen.home.wrapped.WrappedScreen
 import com.kaspercito.makadimi.ui.screen.library.LibraryScreen
 import com.kaspercito.makadimi.ui.screen.library.MixForYouScreen
 import com.kaspercito.makadimi.ui.screen.other.SearchScreen
@@ -99,22 +97,6 @@ fun AppNavigationGraph(
                 AnalyticsScreen(
                     navController = navController,
                     innerPadding = innerPadding,
-                )
-            }
-        }
-        // Reached only from the Analytics screen's entry banner, so it inherits that screen's
-        // gate on local tracking. ForceDarkContent for a different reason than Analytics: the reel
-        // is drawn on its own near-black ground whatever the user's theme is, because it is an
-        // event and because every card is also a share image that has to survive leaving the app.
-        composable<WrappedDestination> {
-            ForceDarkContent {
-                WrappedScreen(
-                    navController = navController,
-                    hideNavBar = hideNavBar,
-                    // Deliberately not the fullscreen player's `showNavBar(true)` + open sheet:
-                    // leaving the reel goes back to Analytics, and raising the Now Playing sheet
-                    // over it would be a screen the user never asked for.
-                    showNavBar = { showNavBar(false) },
                 )
             }
         }

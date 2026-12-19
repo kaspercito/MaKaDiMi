@@ -462,6 +462,7 @@ fun PlaylistScreen(
                                                             maxLines = 2,
                                                             textAlign = TextAlign.Center,
                                                         )
+                                                        com.kaspercito.makadimi.ui.screen.home.PinDestination((if (isYourYouTubePlaylist) "y" else "p") + playlistId, data.title)
                                                         Spacer(modifier = Modifier.height(4.dp))
                                                         CompositionLocalProvider(
                                                             LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
@@ -624,6 +625,7 @@ fun PlaylistScreen(
                                                                 color = Color.White,
                                                                 maxLines = 2,
                                                             )
+                                                            com.kaspercito.makadimi.ui.screen.home.PinDestination((if (isYourYouTubePlaylist) "y" else "p") + playlistId, data.title)
                                                             Spacer(modifier = Modifier.height(4.dp))
                                                             Text(
                                                                 text = data.author.name,

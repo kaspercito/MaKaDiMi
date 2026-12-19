@@ -603,6 +603,7 @@ fun LocalPlaylistScreen(
                                             maxLines = 2,
                                             textAlign = TextAlign.Center,
                                         )
+                                        com.kaspercito.makadimi.ui.screen.home.PinDestination("l" + uiState.id, uiState.title)
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = stringResource(Res.string.your_playlist),
@@ -787,6 +788,7 @@ fun LocalPlaylistScreen(
                                                 color = Color.White,
                                                 maxLines = 2,
                                             )
+                                            com.kaspercito.makadimi.ui.screen.home.PinDestination("l" + uiState.id, uiState.title)
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = stringResource(Res.string.your_playlist),

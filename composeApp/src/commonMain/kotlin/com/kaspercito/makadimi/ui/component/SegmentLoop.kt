@@ -11,6 +11,10 @@ import com.kaspercito.makadimi.viewModel.SharedViewModel
 import com.kaspercito.makadimi.viewModel.UIEvent
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
+import com.kaspercito.domain.utils.toTrack
 import kotlinx.coroutines.launch
 import com.kaspercito.domain.manager.DataStoreManager
 import com.kaspercito.makadimi.expect.shareUrl
@@ -20,10 +24,24 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 private data class Segment(val id: String, val start: Long, val end: Long? = null)
+private var pending by mutableStateOf<Segment?>(null)
 private var segment by mutableStateOf<Segment?>(null)
 
 @Composable
 internal fun SegmentObserver(player: SharedViewModel) {
+    val request = pending
+    if (request != null) LaunchedEffect(request, player) {
+        segment = null
+        kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+            player.nowPlayingState.first { it?.mediaItem?.mediaId == request.id }
+            val timeline = player.timeline.first { !it.loading && !it.isCrossfading && it.total > request.start }
+            if (player.nowPlayingState.value?.mediaItem?.mediaId == request.id && !timeline.isLive) {
+                player.onUIEvent(UIEvent.UpdateProgress(request.start * 100f / timeline.total))
+                if (request.end != null && request.end < timeline.total) segment = request
+            }
+        }
+        if (pending == request) pending = null
+    }
     val selected = segment ?: return
     LaunchedEffect(selected, player) {
         player.nowPlayingState.collect { track ->
@@ -143,6 +161,58 @@ private fun MomentList(
                 save(entries - item)
                 if (segment == Segment(id, start, end)) segment = null
             }, enabled = !writing) { Icon(MaKaDiMiIcons.Delete, stringResource(Res.string.studio_clear) + " " + caption) }
+        }
+    }
+}
+
+@Composable
+internal fun ColumnScope.MomentShelf(
+    query: String, store: DataStoreManager, repo: com.kaspercito.domain.repository.SongRepository,
+    player: SharedViewModel, close: () -> Unit,
+) {
+    var retry by remember { mutableIntStateOf(0) }
+    var failed by remember(retry) { mutableStateOf(false) }
+    val source = remember(store, repo, retry) {
+        store.savedMoments.map { saved ->
+            val songs = saved.keys.chunked(400).flatMap { repo.getSongsByListVideoId(it).first() }
+            songs.sortedBy { it.title.lowercase() }.flatMap { song ->
+                decodeMoments(saved[song.videoId].orEmpty(), Long.MAX_VALUE).map { (start, end) ->
+                    song to Segment(song.videoId, start, end)
+                }
+            }
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default).catch { failed = true }
+    }
+    val all by source.collectAsStateWithLifecycle(null)
+    val rows = remember(all, query) {
+        all?.filter { (song, _) ->
+            song.title.contains(query.trim(), true) || song.artistName.orEmpty().any { it.contains(query.trim(), true) }
+        }
+    }
+    when {
+        failed -> TextButton({ retry++ }) { Text(stringResource(Res.string.catalog_retry)) }
+        rows == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        rows.isEmpty() -> Text(stringResource(if (query.isBlank()) Res.string.moment_empty else Res.string.catalog_empty))
+        else -> androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(rows.size) { index ->
+                val (song, point) = rows[index]
+                val caption = positionLabel(point.start) + (point.end?.let { " – " + positionLabel(it) } ?: "")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(caption, color = MaterialTheme.colorScheme.primary)
+                    }
+                    IconButton({
+                        pending = point
+                        if (player.nowPlayingState.value?.mediaItem?.mediaId != point.id) {
+                            player.loadMediaItemFromTrack(song.toTrack(), com.kaspercito.common.Config.SONG_CLICK)
+                        } else if (!player.controllerState.value.isPlaying) player.onUIEvent(UIEvent.PlayPause)
+                        close()
+                    }) { Icon(MaKaDiMiIcons.PlayArrow, stringResource(Res.string.pulse_play) + " " + caption) }
+                    if (shareableId.matches(song.videoId)) IconButton({
+                        shareUrl("MaKaDiMi · $caption", "https://music.youtube.com/watch?v=${song.videoId}&t=${point.start / 1000}s")
+                    }) { Icon(MaKaDiMiIcons.Share, stringResource(Res.string.moment_share)) }
+                }
+            }
         }
     }
 }

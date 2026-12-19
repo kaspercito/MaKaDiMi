@@ -65,6 +65,7 @@ class AnalyticsViewModel(
     // inside its own launch, and nothing used to stop the previous one: step back two periods
     // quickly and the first load could land after the second and overwrite it, putting the wrong
     // period's list on screen. Replacing the job makes the latest request the only one that writes.
+    private var statsJob: Job? = null
     private var topTracksJob: Job? = null
     private var topArtistsJob: Job? = null
     private var topAlbumsJob: Job? = null
@@ -150,15 +151,20 @@ class AnalyticsViewModel(
         dayRange: AnalyticsUiState.DayRange,
         offset: Int,
     ) {
-        viewModelScope.launch {
-            _analyticsUIState.update { it.copy(stats = LocalResource.Loading()) }
+        statsJob?.cancel()
+        statsJob = viewModelScope.launch {
+            _analyticsUIState.update { it.copy(stats = LocalResource.Loading(), dailyRecordTitle = null, previousStats = null) }
             val (start, end) = rangeFor(dayRange, offset)
             val (prevStart, prevEnd) = rangeFor(dayRange, offset + 1)
             val current = analyticsRepository.getPeriodStats(start, end)
             val previous = analyticsRepository.getPeriodStats(prevStart, prevEnd)
+            val recordTitle = current.dailyRecordId?.let { id ->
+                songRepository.getSongById(id).firstOrNull()?.title
+            }
             _analyticsUIState.update {
                 it.copy(
                     stats = LocalResource.Success(current),
+                    dailyRecordTitle = recordTitle,
                     previousStats = previous.takeIf { p -> !p.isEmpty },
                 )
             }
@@ -254,13 +260,13 @@ class AnalyticsViewModel(
             analyticsRepository
                 .queryTopPlayedSongsInRange(startTimestamp = start, endTimestamp = end)
                 .collect { topPlayedTracks ->
-                    topPlayedTracks
-                        .mapNotNull {
-                            val song = songRepository.getSongById(it.videoId).lastOrNull() ?: return@mapNotNull null
-                            it to song
-                        }.let { pairs ->
-                            _analyticsUIState.update { it.copy(topTracks = LocalResource.Success(pairs)) }
-                        }
+                    val ids = topPlayedTracks.map { it.videoId }
+                    val byId = if (ids.isEmpty()) emptyMap() else
+                        songRepository.getSongsByListVideoId(ids).firstOrNull().orEmpty().associateBy { it.videoId }
+                    val pairs = topPlayedTracks.mapNotNull { item ->
+                        byId[item.videoId]?.let { song -> item to song }
+                    }
+                    _analyticsUIState.update { it.copy(topTracks = LocalResource.Success(pairs)) }
                 }
         }
     }
@@ -510,6 +516,7 @@ data class AnalyticsUiState(
     val stats: LocalResource<AnalyticsPeriodStats> = LocalResource.Loading(),
     /** Null when the previous period held nothing — the screen then shows no deltas at all. */
     val previousStats: AnalyticsPeriodStats? = null,
+    val dailyRecordTitle: String? = null,
     val recentlyRecord: LocalResource<List<Pair<PlaybackEventEntity, SongEntity>>> = LocalResource.Loading(),
     val topTracks: LocalResource<List<Pair<TopPlayedTracks, SongEntity>>> = LocalResource.Loading(),
     val topArtists: LocalResource<List<Pair<TopPlayedArtist, ArtistEntity>>> = LocalResource.Loading(),

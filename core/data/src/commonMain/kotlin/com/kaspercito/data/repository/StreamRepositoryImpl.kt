@@ -22,6 +22,7 @@ import com.kaspercito.kotlinytmusicscraper.YouTube
 import com.kaspercito.kotlinytmusicscraper.models.MediaType
 import com.kaspercito.kotlinytmusicscraper.models.response.PlayerResponse
 import com.kaspercito.logger.Logger
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,26 @@ internal class StreamRepositoryImpl(
     private val localDataSource: LocalDataSource,
     private val youTube: YouTube,
 ) : StreamRepository {
+    private val metadataScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val metadataSlot = kotlinx.coroutines.sync.Mutex()
+
+    private fun enrichMix(settings: DataStoreManager, id: String, query: String, duration: Int) {
+        metadataScope.launch {
+            try {
+                if (settings.crossfadeEnabled.first() != DataStoreManager.TRUE ||
+                    settings.crossfadeDuration.first() != DataStoreManager.CROSSFADE_DURATION_AUTO) return@launch
+                kotlinx.coroutines.withTimeoutOrNull(15_000L) {
+                    metadataSlot.lock()
+                    try {
+                        if (OfflineMode.enabled || localDataSource.getNewFormat(id)?.bpm != null) return@withTimeoutOrNull
+                        val meta = youTube.searchTidalMetadata(query, duration).getOrNull() ?: return@withTimeoutOrNull
+                        localDataSource.saveMixMetadata(id, meta.bpm, meta.musicKey, meta.keyScale)
+                    } finally { metadataSlot.unlock() }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { Logger.w("Stream", "Optional mix metadata unavailable") }
+        }
+    }
     override suspend fun insertNewFormat(newFormat: NewFormatEntity) =
         withContext(Dispatchers.IO) {
             localDataSource.insertNewFormat(newFormat)
@@ -103,6 +124,7 @@ internal class StreamRepositoryImpl(
             }
             // Ahorro de datos: solo afecta a la reproducción en streaming; las descargas conservan la
             // calidad que el usuario eligió para ellas.
+            val started = kotlin.time.TimeSource.Monotonic.markNow()
             val dataSaver = !isDownloading && dataStoreManager.dataSaver.first() == DataStoreManager.TRUE
             val itag =
                 if (isDownloading) {
@@ -207,42 +229,12 @@ internal class StreamRepositoryImpl(
                     // listener's IP address.
                     Logger.i(
                         "Stream",
-                        "$videoId: ${data.third}, itag ${format?.itag} ${format?.mimeType?.substringBefore(';')}" +
+                        "resolutionMs=${started.elapsedNow().inWholeMilliseconds} $videoId: ${data.third}, itag ${format?.itag} ${format?.mimeType?.substringBefore(';')}" +
                             (if (muxed) ", HLS" else "") +
                             ", expires in ${response.streamingData?.expiresInSeconds}s",
                     )
                     val durationSecond = response.videoDetails?.lengthSeconds?.toIntOrNull()
-                    // AutoMix metadata from Tidal official API
-                    var tidalBpm: Int? = null
-                    var tidalMusicKey: String? = null
-                    var tidalKeyScale: String? = null
-                    if (!isVideo && durationSecond != null && data.third == MediaType.Song) {
-                        val title = response.videoDetails?.title ?: ""
-                        val author = response.videoDetails?.author ?: ""
-                        val q =
-                            "$title $author"
-                                .replace(
-                                    Regex("\\((feat\\.|ft.|cùng với|con|mukana|com|avec|合作音乐人: ) "),
-                                    " ",
-                                ).replace(
-                                    Regex("( và | & | и | e | und |, |和| dan)"),
-                                    " ",
-                                ).replace("  ", " ")
-                                .replace(Regex("([()])"), "")
-                                .replace(".", " ")
-                                .replace("  ", " ")
-                        Logger.d("Stream", "Search Tidal metadata for: $q")
-                        youTube
-                            .searchTidalMetadata(q, durationSecond)
-                            .onSuccess { metadata ->
-                                Logger.d("Stream", "Tidal metadata: $metadata")
-                                tidalBpm = metadata.bpm
-                                tidalMusicKey = metadata.musicKey
-                                tidalKeyScale = metadata.keyScale
-                            }.onFailure {
-                                Logger.e("Stream", "Tidal metadata error: ${it.message}", it)
-                            }
-                    }
+                    val known = if (!isVideo && !muxed) localDataSource.getNewFormat(videoId) else null
                     insertNewFormat(
                         NewFormatEntity(
                             videoId = if (isVideo && !muxed) "${MERGING_DATA_TYPE.VIDEO}$videoId" else videoId,
@@ -287,11 +279,28 @@ internal class StreamRepositoryImpl(
                             expiredTime = now().plusSeconds(response.streamingData?.expiresInSeconds?.toLong() ?: 0L),
                             audioUrl = if (muxed) response.streamingData?.hlsManifestUrl else format?.url,
                             videoUrl = if (muxed) response.streamingData?.hlsManifestUrl else videoFormat?.url,
-                            bpm = tidalBpm,
-                            musicKey = tidalMusicKey,
-                            keyScale = tidalKeyScale,
+                            bpm = known?.bpm,
+                            musicKey = known?.musicKey,
+                            keyScale = known?.keyScale,
                         ),
                     )
+                    if (!dataSaver && !isVideo && !muxed && known?.bpm == null && durationSecond != null && data.third == MediaType.Song) {
+                        val title = response.videoDetails?.title ?: ""
+                        val author = response.videoDetails?.author ?: ""
+                        val q =
+                            "$title $author"
+                                .replace(
+                                    Regex("\\((feat\\.|ft.|cùng với|con|mukana|com|avec|合作音乐人: ) "),
+                                    " ",
+                                ).replace(
+                                    Regex("( và | & | и | e | und |, |和| dan)"),
+                                    " ",
+                                ).replace("  ", " ")
+                                .replace(Regex("([()])"), "")
+                                .replace(".", " ")
+                                .replace("  ", " ")
+                        enrichMix(dataStoreManager, videoId, q, durationSecond)
+                    }
                     if (data.first != null) {
                         emit(
                             if (muxed) {

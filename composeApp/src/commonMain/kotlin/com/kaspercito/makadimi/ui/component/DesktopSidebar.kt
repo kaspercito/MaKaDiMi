@@ -99,7 +99,7 @@ internal fun DesktopSidebar(
             }
         }
         val destinations = listOfNotNull(
-            BottomNavScreen.Spot, BottomNavScreen.Home, BottomNavScreen.Search,
+            BottomNavScreen.Home, BottomNavScreen.Search, BottomNavScreen.Spot,
             BottomNavScreen.Analytics.takeIf { showAnalytics },
             BottomNavScreen.MixForYou.takeIf { showMixes },
         )
@@ -136,15 +136,12 @@ private fun SidebarItem(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
     var focused by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                if (selected) listOf(colors.primaryContainer, colors.primaryContainer.copy(alpha = .70f))
-                else listOf(Color.Transparent, Color.Transparent)
-            ))
-            .border(1.dp, if (focused) colors.secondary else if (selected) colors.outlineVariant else Color.Transparent, shape)
+            .background(if (selected) colors.primary.copy(alpha = .13f) else Color.Transparent)
+            .border(1.dp, if (focused) colors.secondary else Color.Transparent, shape)
             .onFocusChanged { focused = it.isFocused }
             .selectable(selected, role = Role.Tab, onClick = onClick)
             .then(if (expanded) Modifier.padding(horizontal = 12.dp) else Modifier.semantics {
@@ -154,7 +151,7 @@ private fun SidebarItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides
-            if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            if (selected) colors.primary else colors.onSurfaceVariant,
         ) {
             icon()
             if (expanded) Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,

@@ -90,7 +90,6 @@ import com.kaspercito.makadimi.ui.icon.MaKaDiMiIcons
 import com.kaspercito.makadimi.ui.navigation.destination.home.AnalyticsDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.HomeDestination
 import com.kaspercito.makadimi.ui.navigation.destination.home.NotificationDestination
-import com.kaspercito.makadimi.ui.navigation.destination.home.WrappedDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.kaspercito.makadimi.ui.navigation.destination.library.MixForYouDestination
@@ -156,11 +155,11 @@ import kotlin.time.ExperimentalTime
 fun App(
     viewModel: SharedViewModel = koinInject(),
     showDesktopNotificationPermissionDialog: Boolean = false,
+    navController: androidx.navigation.NavHostController = rememberNavController(),
     onDismissDesktopNotificationPermissionDialog: (doNotShowAgain: Boolean) -> Unit = {},
     onOpenDesktopNotificationSettings: (doNotShowAgain: Boolean) -> Unit = {},
 ) {
     val windowSize = currentWindowAdaptiveInfo().windowSizeClass
-    val navController = rememberNavController()
     val isDesktopShell = getPlatform() == Platform.Desktop
 
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
@@ -458,11 +457,8 @@ fun App(
         if (navBackStackEntry?.destination?.route?.contains("FullscreenDestination") == true) {
             isShowNowPlaylistScreen = false
         }
-        // Wrapped counts as fullscreen for the same reason the video player does: it is a
-        // full-bleed reel, and the rail and the mini player would sit on top of the card the user
-        // is meant to be reading — and on top of every card captured as a share image.
         isInFullscreen = navBackStackEntry?.destination?.hierarchy?.any {
-            it.hasRoute(FullscreenDestination::class) || it.hasRoute(WrappedDestination::class)
+            it.hasRoute(FullscreenDestination::class)
         } == true
     }
     LaunchedEffect(showAnalyticsTab) {

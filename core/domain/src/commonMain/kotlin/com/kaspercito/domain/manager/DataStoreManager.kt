@@ -71,6 +71,8 @@ interface DataStoreManager {
     val playlistFolders: Flow<Map<Long, String>>
     suspend fun setPlaylistFolder(playlistId: Long, folder: String)
 
+    val savedMoments: Flow<Map<String, String>> get() = kotlinx.coroutines.flow.flowOf(emptyMap())
+
     fun getString(key: String): Flow<String?>
 
     suspend fun putString(

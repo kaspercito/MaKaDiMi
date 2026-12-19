@@ -738,6 +738,7 @@ internal class CrossfadeExoPlayerAdapter(
                         player.play()
                         transitionToState(InternalState.PLAYING)
                         internalPlayWhenReady = true
+                        triggerPrecachingInternal()
                     } ?: Logger.w(TAG, "Play called but currentPlayer is null")
                 }
 
@@ -752,6 +753,7 @@ internal class CrossfadeExoPlayerAdapter(
 
                 InternalState.PREPARING -> {
                     internalPlayWhenReady = true
+                    triggerPrecachingInternal()
                     Logger.d(TAG, "Play: During PREPARING - will auto-play when ready")
                 }
 
@@ -1022,7 +1024,6 @@ internal class CrossfadeExoPlayerAdapter(
 
         if (playlist.size - 1 - currentMediaItemIndex <= maxPrecacheCount) {
             coroutineScope.launch {
-                clearPrecacheExceptCurrentInternal()
                 triggerPrecachingInternal()
             }
         }
@@ -1057,7 +1058,6 @@ internal class CrossfadeExoPlayerAdapter(
 
             if (index - 1 - currentMediaItemIndex <= maxPrecacheCount) {
                 coroutineScope.launch {
-                    clearPrecacheExceptCurrentInternal()
                     triggerPrecachingInternal()
                 }
             }
@@ -1087,7 +1087,6 @@ internal class CrossfadeExoPlayerAdapter(
             when {
                 index < localCurrentMediaItemIndex -> {
                     localCurrentMediaItemIndex--
-                    clearPrecacheExceptCurrentInternal()
                     triggerPrecachingInternal()
                 }
 
@@ -1108,7 +1107,6 @@ internal class CrossfadeExoPlayerAdapter(
                 }
 
                 else -> {
-                    clearPrecacheExceptCurrentInternal()
                     triggerPrecachingInternal()
                 }
             }
@@ -1208,7 +1206,6 @@ internal class CrossfadeExoPlayerAdapter(
 
             notifyTimelineChanged("TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED")
 
-            clearPrecacheExceptCurrentInternal()
             triggerPrecachingInternal()
         }
     }
@@ -1238,7 +1235,6 @@ internal class CrossfadeExoPlayerAdapter(
             notifyTimelineChanged("TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED")
 
             // What plays next may have changed.
-            clearPrecacheExceptCurrentInternal()
             triggerPrecachingInternal()
         }
     }
@@ -1481,6 +1477,7 @@ internal class CrossfadeExoPlayerAdapter(
             listeners.forEach { it.onShuffleModeEnabledChanged(value, mediaItemList) }
             notifyTimelineChanged("TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED")
 
+            triggerPrecachingInternal()
             Logger.d(TAG, "Shuffle mode ${if (value) "enabled" else "disabled"}")
         }
 
@@ -1489,6 +1486,7 @@ internal class CrossfadeExoPlayerAdapter(
         set(value) {
             if (internalRepeatMode == value) return
             internalRepeatMode = value
+            triggerPrecachingInternal()
             listeners.forEach { it.onRepeatModeChanged(value) }
         }
 
@@ -3258,30 +3256,41 @@ internal class CrossfadeExoPlayerAdapter(
         precacheJob =
             coroutineScope.launch {
                 try {
-                    val indicesToPrecache = mutableListOf<Int>()
-
+                    // Let the selected source start before competing for network and decoders.
                     val index = localCurrentMediaItemIndex
-                    for (i in 1..maxPrecacheCount) {
-                        val nextIndex =
-                            when (internalRepeatMode) {
-                                PlayerConstants.REPEAT_MODE_ALL -> {
-                                    (index + i) % playlist.size
-                                }
-                                else -> {
-                                    val next = index + i
-                                    if (next < playlist.size) next else break
-                                }
-                            }
+                    val source = currentPlayer ?: return@launch
+                    val id = playlist.getOrNull(index)?.mediaId ?: return@launch
+                    var waits = 0
+                    while (isActive && currentPlayer === source && source.playerError == null &&
+                        source.playbackState != Player.STATE_ENDED &&
+                        (source.playbackState != Player.STATE_READY ||
+                            (source.bufferedPosition - source.currentPosition < 1500L &&
+                                (source.duration <= 0L || source.bufferedPosition < source.duration)))) {
+                        if (!internalPlayWhenReady || ++waits > 120) return@launch
+                        delay(180L)
+                    }
+                    if (!isActive || currentPlayer !== source || index != localCurrentMediaItemIndex ||
+                        playlist.getOrNull(index)?.mediaId != id || source.playerError != null ||
+                        !internalPlayWhenReady || source.playbackState != Player.STATE_READY || !canPreload() || isCastActive) return@launch
 
-                        val nextVideoId = playlist.getOrNull(nextIndex)?.mediaId
-                        // A live broadcast is not precached: buffered ahead, it would start behind
-                        // the live edge by however long it waited in the queue.
-                        if (nextIndex != localCurrentMediaItemIndex &&
-                            !precachedPlayers.containsKey(nextVideoId) &&
-                            nextVideoId?.let(LiveStreamRegistry::isLive) != true
-                        ) {
-                            indicesToPrecache.add(nextIndex)
+                    val shuffled = internalShuffleModeEnabled && shuffleOrder.size == playlist.size
+                    val pos = if (shuffled) shuffleIndices.getOrNull(index) ?: return@launch else index
+                    val indicesToPrecache = buildList<Int> {
+                        if (internalRepeatMode != PlayerConstants.REPEAT_MODE_ONE) {
+                            for (step in 1..maxPrecacheCount) {
+                                if (pos + step >= playlist.size && internalRepeatMode != PlayerConstants.REPEAT_MODE_ALL) break
+                                val slot = (pos + step) % playlist.size
+                                val idx = if (shuffled) shuffleOrder[slot] else slot
+                                val track = playlist.getOrNull(idx) ?: continue
+                                if (idx != index && track.mediaId != id && !LiveStreamRegistry.isLive(track.mediaId)) add(idx)
+                            }
                         }
+                    }
+                    val targets = indicesToPrecache.mapNotNull { playlist.getOrNull(it)?.mediaId }.toSet()
+                    precachedPlayers.entries.removeIf { (key, cached) ->
+                        val drop = key !in targets || cached.player.playerError != null
+                        if (drop) cleanupPlayerInternal(cached.player)
+                        drop
                     }
 
                     for (idx in indicesToPrecache.distinct()) {

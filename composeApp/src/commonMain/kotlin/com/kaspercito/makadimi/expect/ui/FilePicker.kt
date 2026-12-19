@@ -19,3 +19,6 @@ expect fun fileSaverResult(
     mimeType: String,
     onResultUri: (String?) -> Unit,
 ): FilePickerLauncher
+
+@Composable
+internal expect fun reportSaver(onResult: (Boolean) -> Unit): FilePickerLauncher

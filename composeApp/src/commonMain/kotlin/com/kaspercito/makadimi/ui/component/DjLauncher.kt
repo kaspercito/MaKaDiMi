@@ -7,6 +7,7 @@ import com.kaspercito.domain.dj.DjVoice
 import com.kaspercito.makadimi.Platform
 import com.kaspercito.makadimi.getPlatform
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
 import makadimi.composeapp.generated.resources.*
 
 import androidx.compose.animation.core.LinearEasing
@@ -449,10 +450,31 @@ fun DjSheet(
             androidx.compose.material3.OutlinedTextField(
                 value = request, onValueChange = { request = it.take(180) },
                 label = { Text(stringResource(Res.string.studio_request)) },
+                trailingIcon = { DjDictation { request = it.take(180) } },
                 placeholder = { Text(stringResource(Res.string.studio_example)) },
                 supportingText = { Text(stringResource(Res.string.studio_request_note)) },
                 modifier = Modifier.fillMaxWidth(), maxLines = 3,
             )
+            var explain by remember { mutableStateOf(false) }
+            androidx.compose.material3.TextButton(onClick = { explain = !explain }) {
+                Text(stringResource(Res.string.dj_learning))
+            }
+            if (explain) {
+                val tracking by dataStoreManager.localTrackingEnabled.collectAsState(DataStoreManager.FALSE)
+                if (tracking == DataStoreManager.TRUE) {
+                    val sample by remember(history) {
+                        kotlinx.coroutines.flow.flow {
+                            emit(history.getPlaybackEventsByOffset(0, 200).first())
+                        }.catch { emit(emptyList()) }
+                    }.collectAsState(null)
+                    sample?.let { rows ->
+                        val complete = rows.count { it.durationSecond > 0 && it.listenedSecond >= .85 * it.durationSecond }
+                        val skipped = rows.count { it.durationSecond >= 60 && it.listenedSecond in 1L..12L }
+                        Text(stringResource(Res.string.dj_evidence, rows.size, complete, skipped), color = cs.primary)
+                    }
+                    Text(stringResource(Res.string.dj_explain), style = MaterialTheme.typography.bodyMedium)
+                } else Text(stringResource(Res.string.dj_private))
+            }
             if (getPlatform() == Platform.Android) {
                 val choice by remember(dataStoreManager) { dataStoreManager.getString(DjVoice.KEY) }.collectAsState(null)
                 val backup by remember(dataStoreManager) { dataStoreManager.getString(DjVoice.SYSTEM) }.collectAsState(null)
@@ -718,3 +740,6 @@ private fun buildTasteProfile(
         }.trim()
     return text.ifEmpty { null }
 }
+
+@Composable
+internal expect fun DjDictation(onText: (String) -> Unit)

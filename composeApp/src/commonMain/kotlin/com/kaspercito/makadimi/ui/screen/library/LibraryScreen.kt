@@ -161,7 +161,6 @@ fun LibraryScreen(
     // Wrapped and its recaps are built entirely from playback_event, so the chip follows the same
     // setting the Analytics tab does.
     val localTrackingEnabled by viewModel.localTrackingEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val monthlyRecaps by viewModel.monthlyRecaps.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlayingVideoId.collectAsStateWithLifecycle()
     val youTubePlaylist by viewModel.youTubePlaylist.collectAsStateWithLifecycle()
     val listCanvasSong by viewModel.listCanvasSong.collectAsStateWithLifecycle()
@@ -254,7 +253,7 @@ fun LibraryScreen(
             }
 
             LibraryChipType.WRAPPED -> {
-                viewModel.getMonthlyRecaps()
+                viewModel.setCurrentScreen(LibraryChipType.YOUR_LIBRARY)
             }
         }
     }
@@ -476,16 +475,7 @@ fun LibraryScreen(
                 }
             }
 
-            LibraryChipType.WRAPPED -> {
-                LibraryWrappedTab(
-                    navController = navController,
-                    contentPadding = innerPadding.copy(top = topAppBarHeight),
-                    recaps = monthlyRecaps,
-                    onScrolling = onScrolling,
-                ) {
-                    viewModel.getMonthlyRecaps()
-                }
-            }
+            LibraryChipType.WRAPPED -> Unit
         }
     }
     sharingTaste?.let { profile ->
@@ -654,22 +644,22 @@ fun LibraryScreen(
                 LibraryChipType.YOUTUBE_MIX_FOR_YOU -> false
                 LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> loggedIn
                 LibraryChipType.SPOTIFY_PLAYLIST -> spotifyLoggedIn
-                LibraryChipType.WRAPPED -> localTrackingEnabled
+                LibraryChipType.WRAPPED -> false
                 else -> true
             }
         }
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            androidx.compose.material3.FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = { sectionsOpen = true }) {
-                androidx.compose.material3.Icon(MaKaDiMiIcons.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.FilledTonalButton(modifier = Modifier.weight(1f), onClick = { sectionsOpen = true }) {
+                androidx.compose.material3.Icon(MaKaDiMiIcons.LibraryMusic, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(sectionLabel(currentFilter), modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
                 androidx.compose.material3.Icon(MaKaDiMiIcons.KeyboardArrowDown, contentDescription = null)
             }
+            androidx.compose.material3.TextButton(onClick = { smartOpen = true }, modifier = Modifier.weight(1f)) {
+                androidx.compose.material3.Icon(MaKaDiMiIcons.Tune, null, modifier = Modifier.size(18.dp))
+                Text(stringResource(Res.string.shelf_title), modifier = Modifier.padding(start = 6.dp))
+            }
             androidx.compose.material3.DropdownMenu(expanded = sectionsOpen, onDismissRequest = { sectionsOpen = false }) {
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.shelf_title)) },
-                    leadingIcon = { androidx.compose.material3.Icon(MaKaDiMiIcons.Tune, null) },
-                    onClick = { sectionsOpen = false; smartOpen = true },
-                )
                 sections.forEach { type ->
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text(sectionLabel(type)) },
@@ -747,5 +737,5 @@ private fun sectionLabel(type: LibraryChipType): String =
         LibraryChipType.DOWNLOADED_PLAYLIST -> stringResource(Res.string.downloaded_playlists)
         LibraryChipType.FAVORITE_PODCAST -> stringResource(Res.string.favorite_podcasts)
         LibraryChipType.CHART -> stringResource(Res.string.makadimi_charts)
-        LibraryChipType.WRAPPED -> stringResource(Res.string.wrapped)
+        LibraryChipType.WRAPPED -> stringResource(Res.string.shelf_title)
     }

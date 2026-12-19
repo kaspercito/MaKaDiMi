@@ -469,6 +469,9 @@ internal class LocalDataSource(
 
     suspend fun getNewFormat(videoId: String) = databaseDao.getNewFormat(videoId)
 
+    suspend fun saveMixMetadata(id: String, bpm: Int?, musicKey: String?, scale: String?) =
+        databaseDao.saveMixMetadata(id, bpm, musicKey, scale)
+
     suspend fun updateNewFormat(newFormatEntity: NewFormatEntity) = databaseDao.updateNewFormat(newFormatEntity)
 
     suspend fun getNewFormatAsFlow(videoId: String) = databaseDao.getNewFormatAsFlow(videoId)

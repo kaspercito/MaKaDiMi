@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:orientation="horizontal" android:background="@drawable/widget_night" android:padding="5dp">
+    <TextView android:id="@+id/widget_dj" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:maxLines="2"
+        android:ellipsize="end" android:padding="4dp" android:textSize="13sp" android:textStyle="bold"
+        android:textColor="#A2F1DB" android:text="@string/tile_dj" />
+    <TextView android:id="@+id/widget_mix" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:maxLines="2"
+        android:ellipsize="end" android:padding="4dp" android:textSize="13sp" android:textStyle="bold"
+        android:textColor="#D8CAFF" android:text="@string/shortcut_daily" />
+    <TextView android:id="@+id/widget_group" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:gravity="center" android:maxLines="2"
+        android:ellipsize="end" android:padding="4dp" android:textSize="13sp" android:textStyle="bold"
+        android:textColor="#B9DBFF" android:text="@string/shortcut_together" />
+</LinearLayout>

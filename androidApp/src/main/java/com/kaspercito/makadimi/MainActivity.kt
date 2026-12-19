@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -61,13 +62,11 @@ import java.util.concurrent.TimeUnit
 
 @Suppress("DEPRECATION")
 class MainActivity : AppCompatActivity() {
-    private fun syncLauncher(doom: Boolean) {
-        val selected = if (doom) "DoomLauncher" else "StandardLauncher"
-        val previous = if (doom) "StandardLauncher" else "DoomLauncher"
+    private fun syncLauncher(selected: String) {
         val enabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         val disabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         val flags = android.content.pm.PackageManager.DONT_KILL_APP
-        for ((alias, state) in listOf(selected to enabled, previous to disabled)) {
+        for ((alias, state) in listOf(selected to enabled) + listOf("StandardLauncher", "DoomLauncher", "WinterLauncher").filterNot { it == selected }.map { it to disabled }) {
             val component = android.content.ComponentName(this, "${MainActivity::class.java.packageName}.$alias")
             if (packageManager.getComponentEnabledSetting(component) != state) {
                 packageManager.setComponentEnabledSetting(component, state, flags)
@@ -162,10 +161,24 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
-            dataStoreManager.getString(com.kaspercito.domain.extension.SEASON_KEY)
-                .map { it == com.kaspercito.domain.extension.Season.Doom.id }
-                .distinctUntilChanged()
-                .collect { syncLauncher(it) }
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                kotlinx.coroutines.flow.combine(
+                    dataStoreManager.getString(com.kaspercito.domain.extension.SEASON_KEY),
+                    dataStoreManager.getString("winter_icon"),
+                    kotlinx.coroutines.flow.flow {
+                        while (true) {
+                            emit(com.kaspercito.domain.extension.now().date)
+                            kotlinx.coroutines.delay(60_000L)
+                        }
+                    }.distinctUntilChanged(),
+                ) { mode, winter, date ->
+                    when (com.kaspercito.domain.extension.seasonFor(mode, date)) {
+                        com.kaspercito.domain.extension.Season.Doom -> "DoomLauncher"
+                        com.kaspercito.domain.extension.Season.Christmas -> if (winter == "1") "WinterLauncher" else "StandardLauncher"
+                        else -> "StandardLauncher"
+                    }
+                }.distinctUntilChanged().collect { syncLauncher(it) }
+            }
         }
         VersionManager.initialize()
         // Antes de arrancar el servicio, la comprobación de versión o la portada: así ya está decidido el

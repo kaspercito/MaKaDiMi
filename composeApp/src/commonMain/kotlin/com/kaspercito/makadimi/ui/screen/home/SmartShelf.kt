@@ -37,7 +37,7 @@ internal fun SmartShelf(close: () -> Unit) {
     val repo = koinInject<SongRepository>()
     val player = koinInject<SharedViewModel>()
     val tabs = listOf(Res.string.studio_new, Res.string.studio_return, Res.string.shelf_dupes,
-        Res.string.shelf_covers, Res.string.shelf_short)
+        Res.string.shelf_covers, Res.string.shelf_short, Res.string.shelf_skip, Res.string.moment_title)
     var tab by remember { mutableIntStateOf(0) }
     var retry by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
@@ -62,6 +62,10 @@ internal fun SmartShelf(close: () -> Unit) {
                     catch (_: Exception) { /* Current session still works without saved preferences. */ }
                 }
             }, icon = MaKaDiMiIcons.Tune)
+            if (tab == 6) {
+                MomentShelf(query, store, repo, player, close)
+                return@Column
+            }
             if (tab == 2 || tab == 1) Text(stringResource(if (tab == 2) Res.string.shelf_note else Res.string.shelf_return),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             key(tab, retry) {
@@ -79,7 +83,7 @@ internal fun SmartShelf(close: () -> Unit) {
                 }
                 val filter = remember(mode, term) {
                     val kind = listOf(CatalogScope.OfflineNew, CatalogScope.OfflineReturn, CatalogScope.OfflineTwins,
-                        CatalogScope.OfflineMissingArt, CatalogScope.OfflineShort)[mode]
+                        CatalogScope.OfflineMissingArt, CatalogScope.OfflineShort, CatalogScope.OfflineSkipped)[mode]
                     val order = when (mode) {
                         1 -> CatalogOrder.ListeningTime
                         2 -> CatalogOrder.TitleAscending

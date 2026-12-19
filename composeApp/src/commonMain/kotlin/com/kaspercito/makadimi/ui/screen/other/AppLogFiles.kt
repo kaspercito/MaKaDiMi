@@ -195,6 +195,7 @@ internal fun nowEpochMillis(): Long = Clock.System.now().toEpochMilliseconds()
  */
 private val SECRETS =
     listOf(
+        Regex("""(?i)\b(x-api-key|api[_-]?key|access_token|refresh_token|password|client_secret|authorization|cookie|set-cookie)["']?\s*[:=]\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}]+)""") to "$1=[redacted]",
         Regex("""(?i)\b(authorization|cookie|set-cookie)(\s*[:=]\s*)[^\r\n]+""") to "$1$2[redacted]",
         Regex("""\b(SAPISID|APISID|HSID|SSID|SID|SIDCC|LOGIN_INFO|sp_dc|sp_key|__Secure-[\w-]+)=[^;\s&"']+""") to "$1=[redacted]",
         Regex("""(?i)([?&](?:key|token|access_token|refresh_token|api_key|sig|signature)=)[^&\s"']+""") to "$1[redacted]",
@@ -207,23 +208,34 @@ private val SECRETS =
         Regex("""(?i)([?&/]ip[=/])[0-9a-f:.]+""") to "$1[redacted]",
     )
 
-private fun redactSecrets(text: String): String = SECRETS.fold(text) { acc, (pattern, replacement) -> pattern.replace(acc, replacement) }
+internal fun redactSecrets(text: String): String = SECRETS.fold(text) { acc, (pattern, replacement) -> pattern.replace(acc, replacement) }
 
-/** Every log file, oldest first, as one redacted text file handed to [shareImage]. */
-internal suspend fun exportLog(chooserTitle: String): Boolean {
-    val bytes =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                buildString {
-                    appendLine("MaKaDiMi ${VersionManager.getVersionName()} · ${getPlatform().osName()}")
-                    for (name in listOf(Logger.APP_LOG, Logger.ERROR_LOG)) {
-                        appendLine()
-                        appendLine("===== $name.log =====")
-                        Logger.logFiles(name).map(::File).filter(File::exists).forEach { append(it.readText()) }
+/** One redacted report for both the save dialog and the share sheet. */
+internal suspend fun logReport(): ByteArray? = withContext(Dispatchers.IO) {
+    val report = StringBuilder("MaKaDiMi ${VersionManager.getVersionName()} · ${getPlatform().osName()}\n")
+    var found = false
+    for (name in listOf(Logger.ERROR_LOG, Logger.APP_LOG)) {
+        report.appendLine("===== $name.log =====")
+        for (path in Logger.logFiles(name)) {
+            val file = File(path)
+            if (!file.isFile) continue
+            try {
+                file.bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        report.appendLine(redactSecrets(line))
+                        found = true
                     }
-                }.let(::redactSecrets).encodeToByteArray()
-            }.getOrNull()
-        } ?: return false
+                }
+            } catch (_: java.io.IOException) {
+                report.appendLine("[${file.name} unavailable]")
+            }
+        }
+    }
+    if (found) report.toString().encodeToByteArray() else null
+}
+
+internal suspend fun exportLog(chooserTitle: String): Boolean {
+    val bytes = logReport() ?: return false
     val stamp = now()
     val fileName =
         "makadimi-log-${stamp.year}${stamp.month.number.pad()}${stamp.day.pad()}-" +

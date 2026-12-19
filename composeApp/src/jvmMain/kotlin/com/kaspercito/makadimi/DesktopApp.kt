@@ -12,6 +12,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.*
+import androidx.navigation.compose.rememberNavController
+import com.kaspercito.makadimi.ui.component.WindowsMusicBar
+import com.kaspercito.makadimi.ui.screen.other.LocalToolbarQuery
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -319,9 +324,9 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                 exitApplication()
             }
         }
-        // Windows and Linux keep the native title bar (on Linux, undecorated + transparent
-        // breaks on some distros/WMs). Only macOS draws the custom one.
-        val nativeTitleBar = !isMacOS
+        val windowsBar = System.getProperty("os.name", "").startsWith("Windows", true) &&
+            !java.lang.Boolean.getBoolean("makadimi.nativeFrame")
+        val nativeTitleBar = !isMacOS && !windowsBar
         // Publish whether the custom title bar will be mounted so getScreenSizeInfo() can
         // subtract the 40dp strip it occupies above the content (see DesktopWindowChrome).
         LaunchedEffect(nativeTitleBar) {
@@ -334,11 +339,11 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             title = stringResource(Res.string.app_name),
             icon = painterResource(Res.drawable.makadimi_desktop_icon),
             undecorated = !nativeTitleBar,
-            transparent = !nativeTitleBar,
+            transparent = isMacOS,
             state = windowState,
             visible = isVisible,
         ) {
-            if (System.getProperty("os.name", "").startsWith("Windows", ignoreCase = true)) {
+            if (nativeTitleBar && System.getProperty("os.name", "").startsWith("Windows", ignoreCase = true)) {
                 val themeMode by sharedViewModel.getThemeMode().collectAsState(DataStoreManager.THEME_MODE_DARK)
                 val darkTitleBar = isDarkTheme(themeMode)
                 DisposableEffect(window, darkTitleBar) {
@@ -419,19 +424,32 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                     }
                 }
             }
+            val navigation = rememberNavController()
+            val searchFocus = remember { FocusRequester() }
+            val pendingQuery = remember { mutableStateOf("") }
             Column(
                 modifier =
                     Modifier
                         .fillMaxSize()
+                        .onPreviewKeyEvent { event ->
+                            if (windowsBar && event.isCtrlPressed && event.key == Key.K && event.type == KeyEventType.KeyDown) {
+                                searchFocus.requestFocus()
+                                true
+                            } else false
+                        }
                         .then(
-                            if (!nativeTitleBar) {
+                            if (isMacOS) {
                                 Modifier.clip(RoundedCornerShape(12.dp))
                             } else {
                                 Modifier
                             },
                         ),
             ) {
-                if (!nativeTitleBar) {
+                if (windowsBar) {
+                    val mode by sharedViewModel.getThemeMode().collectAsState(DataStoreManager.THEME_MODE_DARK)
+                    WindowsMusicBar(navigation, window, windowState, isDarkTheme(mode), searchFocus,
+                        onQuery = { pendingQuery.value = it }, onClose = { isVisible = false })
+                } else if (isMacOS) {
                     // The bar sits outside AppTheme, so the colours are resolved here from the
                     // same stored setting AppTheme uses and handed down. Pure black / pure white
                     // to match the window colour the shell paints behind the panels.
@@ -491,13 +509,16 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                             .build()
                     imageLoader
                 }
-                App(
+                androidx.compose.runtime.CompositionLocalProvider(LocalToolbarQuery provides pendingQuery) {
+                    App(
+                    navController = navigation,
                     showDesktopNotificationPermissionDialog = showNotificationPermissionDialog,
                     onDismissDesktopNotificationPermissionDialog =
                         desktopNotificationManager::dismissPermissionDialog,
                     onOpenDesktopNotificationSettings =
                         desktopNotificationManager::openNotificationSettings,
-                )
+                    )
+                }
                 ToastHost()
             }
         }

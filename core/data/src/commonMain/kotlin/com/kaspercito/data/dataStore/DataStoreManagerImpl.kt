@@ -221,6 +221,18 @@ internal class DataStoreManagerImpl(
         }
     }
 
+    override val savedMoments: Flow<Map<String, String>>
+        get() = settingsDataStore.data.map { preferences ->
+            val prefix = "music_moments_v1_"
+            buildMap<String, String> {
+                for ((key, value) in preferences.asMap()) {
+                    if (key.name.startsWith(prefix) && value is String && value.isNotBlank()) {
+                        put(key.name.removePrefix(prefix), value)
+                    }
+                }
+            }
+        }.distinctUntilChanged()
+
     override fun getString(key: String): Flow<String?> =
         settingsDataStore.data.map { preferences ->
             preferences[stringPreferencesKey(key)]

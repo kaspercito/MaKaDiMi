@@ -101,7 +101,7 @@ import makadimi.composeapp.generated.resources.copied_to_clipboard
 import makadimi.composeapp.generated.resources.error
 import makadimi.composeapp.generated.resources.log_empty
 import makadimi.composeapp.generated.resources.log_errors
-import makadimi.composeapp.generated.resources.log_export_failed
+import makadimi.composeapp.generated.resources.*
 import makadimi.composeapp.generated.resources.log_hide_stack_trace
 import makadimi.composeapp.generated.resources.log_level_info
 import makadimi.composeapp.generated.resources.log_level_warn
@@ -153,7 +153,7 @@ fun AppLogScreen(
     var restarts by remember { mutableIntStateOf(0) }
 
     val appTail = remember { LogTail(Logger.APP_LOG, keep = MAX_SHOWN_LINES) }
-    val errorTail = remember { LogTail(Logger.ERROR_LOG, keep = Int.MAX_VALUE) }
+    val errorTail = remember { LogTail(Logger.ERROR_LOG, keep = MAX_SHOWN_LINES) }
     // The tails are not thread-safe, and a restart cancels a loop that may still be reading on IO.
     val tailLock = remember { Mutex() }
     var appLines by remember { mutableStateOf(emptyList<LogLine>()) }
@@ -222,8 +222,61 @@ fun AppLogScreen(
     val exportFailed = stringResource(Res.string.log_export_failed)
     val shareTitle = stringResource(Res.string.share)
     val copy = { line: LogLine ->
-        copyToClipboard("App log", line.render())
+        copyToClipboard("App log", redactSecrets(line.render()).take(48000))
         showToast(copied, ToastGravity.Bottom)
+    }
+
+    var options by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    val saved = stringResource(Res.string.report_saved)
+    val saver = com.kaspercito.makadimi.expect.ui.reportSaver { success ->
+        showToast(if (success) saved else exportFailed, ToastGravity.Bottom)
+    }
+    if (options) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { options = false },
+            title = { Text(stringResource(Res.string.report_title)) },
+            text = {
+                Column {
+                    Text(stringResource(Res.string.report_hint))
+                    androidx.compose.material3.TextButton(onClick = {
+                        options = false
+                        scope.launch {
+                            try {
+                                val summary = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    val entries = errorLines.filter { it.epochMillis > clearedAt }
+                                        .ifEmpty { shownLines }.takeLast(25)
+                                    entries.joinToString("\n") { redactSecrets(it.render().take(3000)) }.takeLast(48000)
+                                }
+                                if (summary.isBlank()) showToast(exportFailed, ToastGravity.Bottom)
+                                else {
+                                    copyToClipboard("MaKaDiMi", summary)
+                                    showToast(copied, ToastGravity.Bottom)
+                                }
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (_: Exception) { showToast(exportFailed, ToastGravity.Bottom) }
+                        }
+                    }) { Text(stringResource(Res.string.report_copy)) }
+                    if (!isDesktop) androidx.compose.material3.TextButton(onClick = {
+                        options = false
+                        exporting = true
+                        scope.launch {
+                            try {
+                                if (!exportLog(shareTitle)) showToast(exportFailed, ToastGravity.Bottom)
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (_: Exception) { showToast(exportFailed, ToastGravity.Bottom) }
+                            finally { exporting = false }
+                        }
+                    }) { Text(shareTitle) }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(onClick = {
+                    options = false
+                    try { saver.launch() } catch (_: Exception) { showToast(exportFailed, ToastGravity.Bottom) }
+                }) { Text(stringResource(Res.string.report_save)) }
+            },
+        )
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -277,9 +330,7 @@ fun AppLogScreen(
                         }
                     }
                     RippleIconButton(if (isDesktop) MaKaDiMiIcons.Download else MaKaDiMiIcons.Share, tint = onSurface) {
-                        scope.launch {
-                            if (!exportLog(shareTitle)) showToast(exportFailed, ToastGravity.Bottom)
-                        }
+                        if (!exporting) options = true
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

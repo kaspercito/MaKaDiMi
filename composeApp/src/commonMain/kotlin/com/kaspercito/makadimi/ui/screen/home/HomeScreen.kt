@@ -259,12 +259,13 @@ fun HomeScreen(
     // colorScheme.background — so a gradient tail aimed at colorScheme.background ends on the
     // wrong colour and draws a seam where the first item stops. Same light check as App.kt's
     // isLightScheme.
-    val pageBackground =
+    val baseBackground =
         if (getPlatform() == Platform.Desktop) {
             if (isLightTheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
         } else {
             backgroundColor
         }
+    val pageBackground = spaceBackground(baseBackground)
     var topHeaderColor by remember {
         mutableStateOf(backgroundColor)
     }
@@ -628,9 +629,10 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
         )
     }
 
+    var showMoods by rememberSaveable { mutableStateOf(false) }
     val homeHeader: @Composable () -> Unit = {
-        HomeTopAppBar(navController, accountName = accountInfo?.first, accountAvatar = accountInfo?.second)
-        Row(
+        HomeTopAppBar(navController, accountName = accountInfo?.first, accountAvatar = accountInfo?.second) { showMoods = !showMoods }
+        if (showMoods || !params.isNullOrBlank()) Row(
             modifier =
                 Modifier
                     .padding(horizontal = 14.dp)
@@ -697,7 +699,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                     if (homeData.isEmpty()) {
                         LazyColumn(state = scrollState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             item(key = "home_header") { homeHeader() }
-                            item { SpaceDashboard(navController, openPlayer) }
+                            item { SpaceDashboard(navController, openPlayer, viewModel) }
                             item { HomeLibraryShelf(navController) }
                             item {
                                 OfflineErrorState(
@@ -721,7 +723,7 @@ shape = com.kaspercito.makadimi.ui.theme.LeafShapeLarge,
                     ) {
                         item(key = "home_header") { homeHeader() }
                         item(key = "home_dashboard") {
-                            SpaceDashboard(navController, openPlayer)
+                            SpaceDashboard(navController, openPlayer, viewModel)
                         }
                         item(key = "home_library_shelf") { HomeLibraryShelf(navController) }
                         itemsIndexed(homeData, key = { _, item ->

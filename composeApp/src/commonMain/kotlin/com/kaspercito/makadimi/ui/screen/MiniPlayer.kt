@@ -277,7 +277,7 @@ fun MiniPlayer(
         // the Card's own background draw, so the larger radius wins and silently becomes the
         // visible one.
         var showQuickControls by rememberSaveable { mutableStateOf(false) }
-        if (showQuickControls) QuickPlaybackSheet(onDismiss = { showQuickControls = false })
+        if (showQuickControls) QuickPlaybackSheet(navController = navController, onDismiss = { showQuickControls = false })
         val doomsday = com.kaspercito.makadimi.ui.theme.LocalDoomsday.current
         val capsule by remember(flowSettings) { flowSettings.musicOption(MusicOption.CAPSULE) }.collectAsStateWithLifecycle("1")
     val miniPlayerShape = RoundedCornerShape(if (capsule == "1") 30.dp else if (doomsday) 18.dp else 16.dp)

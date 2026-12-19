@@ -750,6 +750,9 @@ interface DatabaseDao {
     @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
     suspend fun insertNewFormat(format: NewFormatEntity)
 
+    @Query("UPDATE new_format SET bpm = :bpm, music_key = :musicKey, keyScale = :scale WHERE videoId = :id")
+    suspend fun saveMixMetadata(id: String, bpm: Int?, musicKey: String?, scale: String?)
+
     @Update
     suspend fun updateNewFormat(format: NewFormatEntity)
 
@@ -1478,8 +1481,8 @@ interface DatabaseDao {
      * the process timezone; doing them in Kotlin costs one scan and is timezone-correct.
      */
     @Query(
-        "SELECT timestamp, listenedSecond FROM playback_event" +
-            " WHERE timestamp BETWEEN :startTimestamp AND :endTimestamp",
+        "SELECT timestamp, listenedSecond, videoId FROM playback_event" +
+            " WHERE timestamp BETWEEN :startTimestamp AND :endTimestamp ORDER BY timestamp ASC, videoId ASC",
     )
     suspend fun getPlaybackSamplesInRange(
         startTimestamp: LocalDateTime,
