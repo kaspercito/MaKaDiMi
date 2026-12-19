@@ -1,4 +1,4 @@
-package com.kaspercito.makadimi.service.test.notification
+﻿package com.kaspercito.makadimi.service.test.notification
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -47,7 +47,7 @@ object NotificationHandler {
             )
 
         val releases = noti.single + noti.album
-        val cover = releases.firstNotNullOfOrNull { it.thumbnails?.lastOrNull()?.url?.takeIf(String::isNotBlank) }
+        val cover = releases.firstNotNullOfOrNull { it.thumbnails.lastOrNull()?.url?.takeIf(String::isNotBlank) }
         val bitmap = cover?.let {
             val request = ImageRequest.Builder(context).data(it).size(128, 128).allowHardware(false).build()
             (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
@@ -122,7 +122,7 @@ object NotificationHandler {
 
     /**
      * Posts a local notification for a new blog post. Tapping opens [url] in the browser
-     * (ACTION_VIEW). No image is loaded — the feed carries no per-item thumbnail.
+     * (ACTION_VIEW). No image is loaded â€” the feed carries no per-item thumbnail.
      * The notification id is derived from [url] so the same post never stacks duplicates.
      */
     fun createBlogNotification(
